@@ -1,0 +1,467 @@
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { App } from '@capacitor/app';
+import { CapacitorSQLite } from '@capacitor-community/sqlite';
+import { TextToSpeech } from '@capacitor-community/text-to-speech';
+import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+
+const DB_NAME = 'kotodama';
+const isNative = Capacitor.isNativePlatform();
+
+// Embedded migrations/001_init.sql (IMMUTABLE)
+const MIGRATION_001 = `
+CREATE TABLE IF NOT EXISTS reviews (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  card_guid    TEXT    NOT NULL,
+  ts           INTEGER NOT NULL,
+  correct      INTEGER NOT NULL CHECK (correct IN (0,1)),
+  qtype        TEXT    NOT NULL,
+  hinted       INTEGER NOT NULL DEFAULT 0,
+  srs_counted  INTEGER NOT NULL DEFAULT 1,
+  session_id   TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_reviews_card ON reviews(card_guid, ts);
+CREATE INDEX IF NOT EXISTS idx_reviews_ts   ON reviews(ts);
+CREATE TABLE IF NOT EXISTS sessions (
+  id         TEXT PRIMARY KEY,
+  started_at INTEGER NOT NULL,
+  ended_at   INTEGER,
+  kind       TEXT NOT NULL,
+  state_json TEXT
+);
+CREATE TABLE IF NOT EXISTS settings (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS user_notes (
+  card_guid  TEXT PRIMARY KEY,
+  note       TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  version    INTEGER PRIMARY KEY,
+  applied_at INTEGER NOT NULL
+);
+`;
+
+// Embedded migrations/002_custom_cards.sql (IMMUTABLE)
+const MIGRATION_002 = `
+CREATE TABLE IF NOT EXISTS custom_cards (
+  guid           TEXT PRIMARY KEY,
+  kind           TEXT NOT NULL,
+  term           TEXT NOT NULL,
+  reading_kana   TEXT NOT NULL,
+  reading_romaji TEXT NOT NULL,
+  meaning_en     TEXT NOT NULL,
+  meaning_id     TEXT,
+  jlpt_source    TEXT NOT NULL,
+  jlpt_display   TEXT NOT NULL,
+  source_name    TEXT,
+  source_ref     TEXT,
+  example_jp     TEXT,
+  example_id     TEXT,
+  note           TEXT,
+  tags_json      TEXT NOT NULL DEFAULT '[]',
+  imported_at    INTEGER NOT NULL
+);
+`;
+
+let dbOpened = false;
+
+// In-memory dev fallback for browser preview only (D-011; persistent web = M5)
+const mem = {
+  reviews: [],
+  sessions: new Map(),
+  settings: new Map(),
+  customCards: new Map(),
+  userNotes: new Map(),
+};
+
+function toErr(code, err) {
+  return { code, message: err?.message || String(err) };
+}
+
+const db = {
+  async open() {
+    if (dbOpened) return;
+    if (!isNative) {
+      dbOpened = true;
+      return;
+    }
+    try {
+      try {
+        await CapacitorSQLite.createConnection({
+          database: DB_NAME,
+          version: 1,
+          encrypted: false,
+          mode: 'no-encryption',
+          readonly: false,
+        });
+      } catch (connErr) {
+        const msg = String(connErr?.message || connErr || '');
+        if (!/already\s+exists/i.test(msg)) {
+          throw connErr;
+        }
+      }
+      const openCheck = await CapacitorSQLite.isDBOpen({ database: DB_NAME, readonly: false });
+      if (!openCheck.result) {
+        await CapacitorSQLite.open({ database: DB_NAME, readonly: false });
+      }
+      // Apply immutable migrations 001 & 002 idempotently
+      await CapacitorSQLite.execute({
+        database: DB_NAME,
+        statements: MIGRATION_001 + '\n' + MIGRATION_002,
+        transaction: true,
+        readonly: false,
+      });
+      await CapacitorSQLite.run({
+        database: DB_NAME,
+        statement: 'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)',
+        values: [1, Date.now()],
+        transaction: true,
+        readonly: false,
+      });
+      await CapacitorSQLite.run({
+        database: DB_NAME,
+        statement: 'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)',
+        values: [2, Date.now()],
+        transaction: true,
+        readonly: false,
+      });
+      dbOpened = true;
+    } catch (err) {
+      throw toErr('DB_OPEN', err);
+    }
+  },
+
+  async exec(sql, paramsJson = '[]') {
+    const values = JSON.parse(paramsJson || '[]');
+    if (!isNative) {
+      if (/INSERT\s+INTO\s+reviews/i.test(sql) && values.length >= 7) {
+        mem.reviews.push({
+          card_guid: values[0],
+          ts: values[1],
+          correct: values[2],
+          qtype: values[3],
+          hinted: values[4],
+          srs_counted: values[5],
+          session_id: values[6],
+        });
+      } else if (/INSERT\s+OR\s+REPLACE\s+INTO\s+sessions/i.test(sql) && values.length >= 5) {
+        mem.sessions.set(values[0], {
+          id: values[0],
+          started_at: values[1],
+          ended_at: values[2],
+          kind: values[3],
+          state_json: values[4],
+        });
+      } else if (/UPDATE\s+sessions/i.test(sql) && values.length >= 2) {
+        const s = mem.sessions.get(values[1]);
+        if (s) {
+          s.ended_at = values[0];
+          s.state_json = null;
+        }
+      } else if (/INSERT\s+OR\s+REPLACE\s+INTO\s+settings/i.test(sql) && values.length >= 2) {
+        mem.settings.set(values[0], String(values[1]));
+      } else if (/INSERT\s+OR\s+REPLACE\s+INTO\s+user_notes/i.test(sql) && values.length >= 3) {
+        mem.userNotes.set(values[0], { card_guid: values[0], note: String(values[1]), updated_at: values[2] });
+      } else if (/DELETE\s+FROM\s+user_notes/i.test(sql) && values.length >= 1) {
+        mem.userNotes.delete(values[0]);
+      } else if (/DELETE\s+FROM\s+custom_cards/i.test(sql)) {
+        mem.customCards.clear();
+      }
+      return JSON.stringify({ changes: 1, lastId: mem.reviews.length });
+    }
+    try {
+      const res = await CapacitorSQLite.run({
+        database: DB_NAME,
+        statement: sql,
+        values,
+        transaction: true,
+        readonly: false,
+      });
+      return JSON.stringify(res.changes || { changes: 0, lastId: 0 });
+    } catch (err) {
+      throw toErr('DB_EXEC', err);
+    }
+  },
+
+  async query(sql, paramsJson = '[]') {
+    const values = JSON.parse(paramsJson || '[]');
+    if (!isNative) {
+      if (/FROM\s+reviews/i.test(sql)) return JSON.stringify(mem.reviews);
+      if (/FROM\s+custom_cards/i.test(sql)) {
+        return JSON.stringify(Array.from(mem.customCards.values()));
+      }
+      if (/FROM\s+settings/i.test(sql)) {
+        return JSON.stringify(
+          Array.from(mem.settings.entries()).map(([key, value]) => ({ key, value }))
+        );
+      }
+      if (/FROM\s+user_notes/i.test(sql)) {
+        return JSON.stringify(Array.from(mem.userNotes.values()));
+      }
+      if (/FROM\s+sessions/i.test(sql)) {
+        const active = Array.from(mem.sessions.values()).filter((s) => s.state_json != null);
+        active.sort((a, b) => b.started_at - a.started_at);
+        return JSON.stringify(active.slice(0, 1));
+      }
+      return '[]';
+    }
+    try {
+      const res = await CapacitorSQLite.query({
+        database: DB_NAME,
+        statement: sql,
+        values,
+        readonly: false,
+      });
+      return JSON.stringify(res.values || []);
+    } catch (err) {
+      throw toErr('DB_QUERY', err);
+    }
+  },
+
+  async execBatch(stmtsJson = '[]') {
+    const set = JSON.parse(stmtsJson || '[]');
+    if (!isNative) {
+      for (const item of set) {
+        if (/INTO\s+custom_cards/i.test(item.statement) && Array.isArray(item.values) && item.values.length >= 16) {
+          const v = item.values;
+          mem.customCards.set(v[0], {
+            guid: v[0], kind: v[1], term: v[2], reading_kana: v[3], reading_romaji: v[4],
+            meaning_en: v[5], meaning_id: v[6], jlpt_source: v[7], jlpt_display: v[8],
+            source_name: v[9], source_ref: v[10], example_jp: v[11], example_id: v[12],
+            note: v[13], tags_json: v[14], imported_at: v[15],
+          });
+        }
+      }
+      return JSON.stringify({ changes: set.length });
+    }
+    try {
+      const res = await CapacitorSQLite.executeSet({
+        database: DB_NAME,
+        set,
+        transaction: true,
+        readonly: false,
+      });
+      return JSON.stringify(res.changes || { changes: set.length });
+    } catch (err) {
+      throw toErr('DB_BATCH', err);
+    }
+  },
+};
+
+const files = {
+  async saveText(filename, text) {
+    if (!isNative) {
+      const mime = filename.endsWith('.csv') ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8';
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      return filename;
+    }
+    try {
+      const written = await Filesystem.writeFile({
+        path: filename,
+        data: text,
+        directory: Directory.Cache,
+        encoding: Encoding.UTF8,
+      });
+      await Share.share({
+        title: filename.endsWith('.csv') ? 'Ekspor Kartu CSV Kotodama' : 'Backup Kotodama',
+        url: written.uri,
+        dialogTitle: 'Simpan atau bagikan berkas Kotodama',
+      });
+      return written.uri;
+    } catch (err) {
+      throw toErr('FILE_SAVE', err);
+    }
+  },
+
+  async pickText() {
+    const res = await files.pickFile('.json,application/json,text/plain');
+    return res ? JSON.parse(res).text : null;
+  },
+
+  async pickFile(accept = '.csv,.json,text/csv,application/json,text/plain') {
+    return new Promise((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = accept;
+      let settled = false;
+      const done = (val) => {
+        if (!settled) {
+          settled = true;
+          resolve(val);
+        }
+      };
+      input.onchange = async () => {
+        const file = input.files && input.files[0];
+        if (!file) return done(null);
+        try {
+          const text = await file.text();
+          done(JSON.stringify({ name: file.name, size: file.size, text }));
+        } catch {
+          done(null);
+        }
+      };
+      input.oncancel = () => done(null);
+      input.click();
+    });
+  },
+};
+
+const tts = {
+  async isJapaneseAvailable() {
+    if (!isNative) return typeof window !== 'undefined' && 'speechSynthesis' in window;
+    try {
+      const res = await TextToSpeech.isLanguageSupported({ lang: 'ja-JP' });
+      return Boolean(res.supported);
+    } catch (err) {
+      throw toErr('TTS_CHECK', err);
+    }
+  },
+  async speak(text) {
+    if (!isNative) {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ja-JP';
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+      }
+      return;
+    }
+    try {
+      await TextToSpeech.speak({ text, lang: 'ja-JP', rate: 1.0, pitch: 1.0, volume: 1.0 });
+    } catch (err) {
+      throw toErr('TTS_SPEAK', err);
+    }
+  },
+  async stop() {
+    if (!isNative) {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      return;
+    }
+    try {
+      await TextToSpeech.stop();
+    } catch (err) {
+      throw toErr('TTS_STOP', err);
+    }
+  },
+};
+
+let backHandler = null;
+let lastNativeBackAt = 0;
+if (isNative) {
+  App.addListener('backButton', () => {
+    const now = Date.now();
+    // Guard against duplicate hardware/gesture back dispatch within 120ms
+    if (now - lastNativeBackAt < 120) return;
+    lastNativeBackAt = now;
+    if (typeof backHandler === 'function') {
+      backHandler();
+    }
+  });
+}
+
+// Accurate Android WebView soft-keyboard detector via viewport height (never gets stuck on blur)
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  let maxViewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const syncKeyboardClass = () => {
+    const curH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    if (curH > maxViewportH) maxViewportH = curH;
+    const isKbOpen = maxViewportH - curH > 150;
+    document.body.classList.toggle('kb-open', isKbOpen);
+  };
+  window.addEventListener('resize', syncKeyboardClass);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncKeyboardClass);
+  }
+}
+
+const app = {
+  async onPause(cb) {
+    if (!isNative) return;
+    await App.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive) cb();
+    });
+  },
+  onBack(cb) {
+    backHandler = typeof cb === 'function' ? cb : null;
+  },
+  async exitApp() {
+    if (!isNative) return;
+    await App.exitApp();
+  },
+  async loadContent() {
+    const res = await fetch('./content.json');
+    if (!res.ok) throw toErr('CONTENT_LOAD', new Error(`HTTP ${res.status}`));
+    return await res.text();
+  },
+};
+
+const ai = {
+  async chatJson(apiKey, systemPrompt, userPrompt) {
+    const key = String(apiKey || '').trim();
+    if (!key) throw toErr('AI_NO_KEY', new Error('API Key DeepSeek belum diatur di Pengaturan.'));
+    const url = 'https://api.deepseek.com/chat/completions';
+    const headers = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${key}`,
+    };
+    const payload = {
+      model: 'deepseek-chat',
+      temperature: 0.7,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+    };
+    try {
+      let status = 0;
+      let body = null;
+      if (isNative) {
+        const res = await CapacitorHttp.post({ url, headers, data: payload });
+        status = res.status;
+        body = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+      } else {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+        });
+        status = res.status;
+        body = await res.json().catch(() => null);
+      }
+      if (status === 401) throw new Error('API Key DeepSeek tidak valid (401).');
+      if (status === 402) throw new Error('Saldo kredit DeepSeek habis (402).');
+      if (status === 429) throw new Error('Batas permintaan DeepSeek tercapai (429). Coba sebentar lagi.');
+      if (status < 200 || status >= 300) {
+        const apiMsg = body?.error?.message || `HTTP ${status}`;
+        throw new Error(`DeepSeek error: ${apiMsg}`);
+      }
+      const content = body?.choices?.[0]?.message?.content;
+      if (!content || typeof content !== 'string') {
+        throw new Error('Respons DeepSeek kosong.');
+      }
+      return content;
+    } catch (err) {
+      const msg = err?.message || String(err);
+      if (/failed to fetch|network|unable to resolve|timeout/i.test(msg)) {
+        throw toErr('AI_OFFLINE', new Error('Tidak ada koneksi internet untuk menghubungi DeepSeek.'));
+      }
+      throw toErr('AI_ERR', err);
+    }
+  },
+};
+
+window.kd = { db, files, tts, app, ai };

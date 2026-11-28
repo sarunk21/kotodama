@@ -1,0 +1,528 @@
+use kotodama_core::anki_csv::{export_cards_csv, parse_anki_csv};
+use kotodama_core::backup::{export_backup, merge_reviews, parse_backup};
+use kotodama_core::card::{QType, ReviewEvent, SessionKind};
+use kotodama_core::drill::{
+    DrillConfig, advance_session, build_free_practice_session, build_session, submit_answer,
+};
+use kotodama_core::load_kana_seed;
+use kotodama_core::srs::{INTERVAL_DAYS, MASTERED_STAGE, MAX_STAGE, MS_PER_DAY, derive_state};
+use kotodama_core::streak::compute_streak;
+use std::collections::{BTreeMap, HashSet};
+
+fn ev(guid: &str, ts: i64, correct: u8, srs_counted: u8, sid: &str) -> ReviewEvent {
+    ReviewEvent {
+        card_guid: guid.to_string(),
+        ts,
+        correct,
+        qtype: "kana_to_romaji".to_string(),
+        hinted: 0,
+        srs_counted,
+        session_id: sid.to_string(),
+    }
+}
+
+#[test]
+fn golden_kana_seed_is_exact_208_unique_guids() {
+    let cards = load_kana_seed().expect("load 208 kana cards");
+    assert_eq!(cards.len(), 208);
+
+    let guids: HashSet<&str> = cards.iter().map(|c| c.guid.as_str()).collect();
+    assert_eq!(guids.len(), 208, "all kana guids must be unique");
+
+    let hira = cards
+        .iter()
+        .filter(|c| c.kana_script_tag() == Some("hiragana"))
+        .count();
+    let kata = cards
+        .iter()
+        .filter(|c| c.kana_script_tag() == Some("katakana"))
+        .count();
+    assert_eq!(hira, 104);
+    assert_eq!(kata, 104);
+}
+
+#[test]
+fn golden_srs_progression_reset_cap_and_retry_ignored() {
+    let base = 1_700_000_000_000_i64;
+    let g = "kotodama:kana:hira:あ";
+
+    // New card
+    let st0 = derive_state(&[], base);
+    assert_eq!(st0.stage, 0);
+    assert!(st0.is_new);
+    assert!(!st0.is_due);
+    assert!(st0.due_at.is_none());
+
+    // 1st correct -> stage 1, due +1 day
+    let e1 = ev(g, base, 1, 1, "s1");
+    let st1 = derive_state(&[e1.clone()], base);
+    assert_eq!(st1.stage, 1);
+    assert_eq!(st1.due_at, Some(base + INTERVAL_DAYS[0] * MS_PER_DAY));
+    assert!(!st1.mastered);
+
+    // 2nd & 3rd correct -> stage 3 (mastered), due +7 days
+    let e2 = ev(g, base + MS_PER_DAY, 1, 1, "s2");
+    let e3 = ev(g, base + 4 * MS_PER_DAY, 1, 1, "s3");
+    let st3 = derive_state(&[e1.clone(), e2.clone(), e3.clone()], base + 4 * MS_PER_DAY);
+    assert_eq!(st3.stage, MASTERED_STAGE);
+    assert!(st3.mastered);
+    assert_eq!(
+        st3.due_at,
+        Some(base + 4 * MS_PER_DAY + INTERVAL_DAYS[2] * MS_PER_DAY)
+    );
+
+    // Wrong answer resets stage to 1, due +1 day
+    let t_wrong = base + 12 * MS_PER_DAY;
+    let e4_wrong = ev(g, t_wrong, 0, 1, "s4");
+    // Retry right after with srs_counted = 0 MUST be ignored for stage & due_at
+    let e4_retry = ev(g, t_wrong + 5_000, 1, 0, "s4");
+    let st_after_wrong = derive_state(
+        &[
+            e1.clone(),
+            e2.clone(),
+            e3.clone(),
+            e4_wrong.clone(),
+            e4_retry.clone(),
+        ],
+        t_wrong + 10_000,
+    );
+    assert_eq!(st_after_wrong.stage, 1);
+    assert_eq!(st_after_wrong.due_at, Some(t_wrong + MS_PER_DAY));
+    assert!(!st_after_wrong.is_due);
+
+    // Next day: now due!
+    let st_due = derive_state(
+        &[
+            e1.clone(),
+            e2.clone(),
+            e3.clone(),
+            e4_wrong.clone(),
+            e4_retry,
+        ],
+        t_wrong + MS_PER_DAY,
+    );
+    assert!(st_due.is_due);
+
+    // Cap at MAX_STAGE (5)
+    let many_correct: Vec<ReviewEvent> = (0..8)
+        .map(|i| ev(g, base + i * MS_PER_DAY, 1, 1, &format!("cap{i}")))
+        .collect();
+    let st_max = derive_state(&many_correct, base + 10 * MS_PER_DAY);
+    assert_eq!(st_max.stage, MAX_STAGE);
+    assert_eq!(
+        st_max.due_at,
+        Some(base + 7 * MS_PER_DAY + INTERVAL_DAYS[4] * MS_PER_DAY)
+    );
+}
+
+#[test]
+fn golden_streak_respects_local_timezone_and_yesterday() {
+    // UTC+7 (420 min): 2026-11-27 00:30 WIB = 2026-11-26 17:30 UTC
+    let tz = 420;
+    let day0 = 1_795_700_000_000_i64;
+    let events = vec![
+        ev("a", day0 - 2 * MS_PER_DAY, 1, 1, "s1"),
+        ev("a", day0 - MS_PER_DAY, 1, 1, "s2"),
+        ev("a", day0, 1, 1, "s3"),
+    ];
+    assert_eq!(compute_streak(&events, day0, tz), 3);
+    // Yesterday still counts as active streak
+    assert_eq!(compute_streak(&events, day0 + MS_PER_DAY, tz), 3);
+    // Missing 2 days breaks streak
+    assert_eq!(compute_streak(&events, day0 + 2 * MS_PER_DAY, tz), 0);
+}
+
+#[test]
+fn golden_drill_deterministic_no_dup_options_ji_zu_safe_and_retry() {
+    let cards = load_kana_seed().expect("load kana");
+    let cfg = DrillConfig {
+        session_size: 20,
+        new_per_day: 20,
+        tz_offset_minutes: 420,
+        extra_new_today: 0,
+    };
+    let now = 1_795_700_000_000_i64;
+
+    let s1 = build_session(
+        &cards,
+        &[],
+        SessionKind::Kana,
+        now,
+        &cfg,
+        42,
+        "sess1".into(),
+    )
+    .expect("session 1");
+    let s2 = build_session(
+        &cards,
+        &[],
+        SessionKind::Kana,
+        now,
+        &cfg,
+        42,
+        "sess1".into(),
+    )
+    .expect("session 2");
+    assert_eq!(s1, s2, "same seed must produce identical session");
+    assert_eq!(s1.questions.len(), 20);
+
+    // Check every question has 4 unique option labels, 1 correct, and ji/zu rule holds
+    for q in &s1.questions {
+        assert_eq!(q.options.len(), 4);
+        let uniq: HashSet<&str> = q.options.iter().map(|o| o.label.as_str()).collect();
+        assert_eq!(uniq.len(), 4, "duplicate option label in {:?}", q);
+        assert_eq!(q.options.iter().filter(|o| o.is_correct).count(), 1);
+        if q.qtype == QType::RomajiToKana {
+            for opt in &q.options {
+                assert!(!matches!(opt.label.as_str(), "ぢ" | "づ" | "ヂ" | "ヅ"));
+            }
+        }
+    }
+
+    // Wrong answer appends 1 retry at end with srs_counted = 0,
+    // guaranteed DIFFERENT correct option position, and flipped qtype
+    let mut sess = s1;
+    let prev_correct_idx = sess.questions[0]
+        .options
+        .iter()
+        .position(|o| o.is_correct)
+        .expect("prev correct");
+    let prev_qtype = sess.questions[0].qtype;
+    let wrong_idx = sess.questions[0]
+        .options
+        .iter()
+        .position(|o| !o.is_correct)
+        .expect("wrong option");
+    let (ok, first_ev) =
+        submit_answer(&mut sess, wrong_idx, now + 1000, &cards, 777).expect("submit");
+    assert!(!ok);
+    assert_eq!(first_ev.srs_counted, 1);
+    assert_eq!(sess.questions.len(), 21);
+    assert!(sess.questions[20].is_retry);
+
+    let retry_correct_idx = sess.questions[20]
+        .options
+        .iter()
+        .position(|o| o.is_correct)
+        .expect("retry correct");
+    assert_ne!(
+        retry_correct_idx, prev_correct_idx,
+        "retry must move correct answer to a different position"
+    );
+    assert_ne!(
+        sess.questions[20].qtype, prev_qtype,
+        "retry should flip kana qtype when non-ambiguous"
+    );
+
+    // Jump to retry question and answer correctly -> srs_counted must be 0
+    sess.current_index = 20;
+    let (ok2, retry_ev) =
+        submit_answer(&mut sess, retry_correct_idx, now + 2000, &cards, 888).expect("retry");
+    assert!(ok2);
+    assert_eq!(retry_ev.srs_counted, 0);
+    advance_session(&mut sess);
+    assert!(sess.finished);
+}
+
+#[test]
+fn golden_backup_round_trip_and_merge_dedupe() {
+    let base = 1_795_700_000_000_i64;
+    let g = "kotodama:kana:hira:あ";
+    let reviews = vec![
+        ev(g, base, 1, 1, "s1"),
+        ev(g, base + MS_PER_DAY, 1, 1, "s2"),
+    ];
+    let mut settings = BTreeMap::new();
+    settings.insert("new_per_day".to_string(), "10".to_string());
+
+    let json = export_backup(
+        "2026-11-28T00:00:00Z".into(),
+        "0.2.0".into(),
+        settings.clone(),
+        reviews.clone(),
+        vec![],
+    )
+    .expect("export");
+
+    let parsed = parse_backup(&json).expect("parse");
+    assert_eq!(parsed.settings, settings);
+    assert_eq!(parsed.reviews, reviews);
+
+    // Derived SRS state identical after round-trip
+    assert_eq!(
+        derive_state(&reviews, base + 5 * MS_PER_DAY),
+        derive_state(&parsed.reviews, base + 5 * MS_PER_DAY)
+    );
+
+    // Merge deduplicates identical (card_guid, ts, session_id)
+    let merged = merge_reviews(&reviews, &parsed.reviews);
+    assert_eq!(merged.len(), 2);
+
+    // Reject unknown format/version
+    assert!(
+        parse_backup(r#"{"format":"other","version":1,"exported_at":"","app_version":""}"#)
+            .is_err()
+    );
+    assert!(
+        parse_backup(
+            r#"{"format":"kotodama-backup","version":99,"exported_at":"","app_version":""}"#
+        )
+        .is_err()
+    );
+}
+
+const SAMPLE_ANKI_CSV: &str = r#"#columns:Front,Back,Tags,Deck,GUID
+"<div><ruby>学生<rt>がくせい</rt></ruby></div><div>gakusei</div>","<div>pelajar, mahasiswa</div>","N5","NTJ::Pelajaran 05 Salam","g_gakusei_1"
+"<div><ruby>学生<rt>がくせい</rt></ruby></div><div>gakusei</div>","<div>pelajar, mahasiswa</div>","N5","NTJ::Pelajaran 05 Salam","g_gakusei_dup"
+"<div><ruby>先生<rt>せんせい</rt></ruby></div><div>sensei</div>","<div>guru, dosen</div>","N5","NTJ::Pelajaran 05 Salam","g_sensei"
+"<div><ruby>学校<rt>がっこう</rt></ruby></div><div>gakkou</div>","<div>sekolah</div>","N5","NTJ::Pelajaran 05 Salam","g_gakkou"
+"<div><ruby>日本<rt>にほん</rt></ruby></div><div>nihon</div>","<div>Jepang</div>","N5","NTJ::Pelajaran 05 Salam","g_nihon"
+"<div>ありがとう</div><div>arigatou</div>","<div>terima kasih</div>","N5","NTJ::Pelajaran 06 Dasar","g_arigatou"
+"#;
+
+#[test]
+fn golden_anki_csv_parses_sample_fixture() {
+    let preview = parse_anki_csv(SAMPLE_ANKI_CSV, "Sample N5").expect("parse sample csv");
+    assert_eq!(preview.total_rows, 6);
+    assert_eq!(preview.unique_cards, 5);
+    assert_eq!(preview.merged_duplicates, 1);
+    assert_eq!(preview.lessons_count, 2);
+    assert!(preview.errors.is_empty(), "errors: {:?}", preview.errors);
+
+    // Spot check kanji + <ruby> card 学生
+    let gakusei = preview
+        .cards
+        .iter()
+        .find(|c| c.term == "学生")
+        .expect("gakusei card");
+    assert_eq!(gakusei.term, "学生");
+    assert_eq!(gakusei.reading_kana, "がくせい");
+    assert_eq!(gakusei.reading_romaji, "gakusei");
+    assert_eq!(gakusei.display_meaning(), "pelajar, mahasiswa");
+
+    // Round-trip CSV export produces valid header + 5 data lines
+    let exported = export_cards_csv(&preview.cards);
+    assert!(exported.starts_with("GUID,Kind,Term,"));
+    assert_eq!(exported.lines().count(), 6);
+
+    // Dangerous HTML is rejected per row
+    let bad = "#columns:Front,Back,Tags,Deck,GUID\n\"<div><script>alert(1)</script></div>\",\"<div>x</div>\",t,d,g1\n";
+    let bad_res = parse_anki_csv(bad, "bad").expect("parse bad");
+    assert_eq!(bad_res.errors.len(), 1);
+    assert_eq!(bad_res.unique_cards, 0);
+}
+
+#[test]
+fn golden_free_practice_never_counts_for_srs() {
+    let cards = load_kana_seed().expect("load kana");
+    let now = 1_795_700_000_000_i64;
+    let mut sess =
+        build_free_practice_session(&cards, &[], SessionKind::Kana, now, 10, 99, "fp1".into())
+            .expect("free practice");
+    assert_eq!(sess.questions.len(), 10);
+    let (_, ev) = submit_answer(&mut sess, 0, now + 500, &cards, 123).expect("answer");
+    assert_eq!(
+        ev.srs_counted, 0,
+        "free practice must record srs_counted = 0"
+    );
+}
+
+#[test]
+fn golden_mark_known_and_leech_and_single_card_session() {
+    use kotodama_core::drill::{
+        build_leech_session, build_single_card_session, make_mark_known_event,
+    };
+
+    let cards = load_kana_seed().expect("load kana");
+    let now = 1_795_700_000_000_i64;
+    let g0 = cards[0].guid.clone();
+    let g1 = cards[1].guid.clone();
+
+    // mark_known jumps straight to MASTERED_STAGE (3)
+    let mk = make_mark_known_event(g0.clone(), now);
+    let st_mk = derive_state(&[mk], now);
+    assert_eq!(st_mk.stage, MASTERED_STAGE);
+    assert!(st_mk.mastered);
+
+    // 2 consecutive wrong answers mark card as leech -> picked by build_leech_session
+    let leech_evs = vec![
+        ev(&g1, now - 2000, 0, 1, "ls1"),
+        ev(&g1, now - 1000, 0, 1, "ls2"),
+    ];
+    let st_leech = derive_state(&leech_evs, now);
+    assert!(st_leech.is_leech);
+
+    let ls = build_leech_session(&cards, &leech_evs, now, 10, 7, "leech1".into())
+        .expect("leech session");
+    assert_eq!(ls.questions.len(), 1);
+    assert_eq!(ls.questions[0].card_guid, g1);
+
+    // Single-card session has 1 question with is_retry=true
+    let sc =
+        build_single_card_session(&cards[0], &cards, now, 11, "sc1".into()).expect("single card");
+    assert_eq!(sc.questions.len(), 1);
+    assert!(sc.questions[0].is_retry);
+}
+
+#[test]
+fn golden_reset_due_and_lesson_scoped_drill() {
+    use kotodama_core::drill::{
+        build_lesson_free_session, build_lesson_srs_session, make_mark_known_event,
+        make_reset_due_event,
+    };
+
+    let preview = parse_anki_csv(SAMPLE_ANKI_CSV, "Sample N5").expect("parse sample");
+    let all_kotoba = preview.cards;
+    let lesson_cards: Vec<_> = all_kotoba
+        .iter()
+        .filter(|c| c.tags.iter().any(|t| t.starts_with("Pelajaran 05")))
+        .cloned()
+        .collect();
+    assert!(!lesson_cards.is_empty());
+
+    let now = 1_795_700_000_000_i64;
+    let g0 = lesson_cards[0].guid.clone();
+
+    // Mark known -> stage 3, not due; then reset_due -> stage 1, immediately due, total_wrong stays 0
+    let mk = make_mark_known_event(g0.clone(), now - 10_000);
+    let rd = make_reset_due_event(g0.clone(), now - 1_000);
+    let st = derive_state(&[mk, rd], now);
+    assert_eq!(st.stage, 1);
+    assert!(st.is_due, "reset_due must make card immediately due");
+    assert_eq!(st.total_wrong, 0, "reset_due must not inflate total_wrong");
+    assert!(!st.is_leech);
+
+    // Lesson SRS session selects only cards from lesson_cards and counts for SRS
+    let srs_sess = build_lesson_srs_session(
+        &lesson_cards,
+        &all_kotoba,
+        &[],
+        now,
+        20,
+        42,
+        "les_srs_1".into(),
+    )
+    .expect("lesson srs");
+    assert_eq!(srs_sess.questions.len(), lesson_cards.len().min(20));
+    let lesson_guids: HashSet<&str> = lesson_cards.iter().map(|c| c.guid.as_str()).collect();
+    for q in &srs_sess.questions {
+        assert!(lesson_guids.contains(q.card_guid.as_str()));
+        assert!(!q.is_retry);
+        assert_eq!(q.options.len(), 4);
+    }
+
+    // Lesson Free session marks all questions is_retry = true (srs_counted = 0)
+    let free_sess =
+        build_lesson_free_session(&lesson_cards, &all_kotoba, now, 10, 77, "fp_les_1".into())
+            .expect("lesson free");
+    assert_eq!(free_sess.questions.len(), lesson_cards.len().min(10));
+    assert!(free_sess.questions.iter().all(|q| q.is_retry));
+}
+
+#[test]
+fn golden_m2_content_bundle_kanji_deck_order_and_in_word_reading() {
+    use kotodama_core::card::{Kind, QType};
+    use kotodama_core::parse_content_json;
+
+    let raw = include_str!("../../app/assets/content.json");
+    let cards = parse_content_json(raw).expect("parse content.json");
+    assert_eq!(cards.len(), 1819);
+
+    let kana_cnt = cards.iter().filter(|c| c.kind == Kind::Kana).count();
+    let kanji_cnt = cards.iter().filter(|c| c.kind == Kind::Kanji).count();
+    let kotoba_cnt = cards.iter().filter(|c| c.kind == Kind::Kotoba).count();
+    assert_eq!(kana_cnt, 208);
+    assert_eq!(kanji_cnt, 307);
+    assert_eq!(kotoba_cnt, 1304);
+
+    // Unique GUIDs invariant (CP2.2)
+    let unique: HashSet<&str> = cards.iter().map(|c| c.guid.as_str()).collect();
+    assert_eq!(unique.len(), cards.len());
+
+    // Kanji drill follows physical card deck_order (D-018: #1 一, #2 二, #3 三...)
+    let now = 1_795_700_000_000_i64;
+    let cfg = DrillConfig {
+        session_size: 10,
+        new_per_day: 10,
+        tz_offset_minutes: 420,
+        extra_new_today: 0,
+    };
+    let sess = build_session(
+        &cards,
+        &[],
+        SessionKind::Kanji,
+        now,
+        &cfg,
+        42,
+        "k_m2_1".into(),
+    )
+    .expect("kanji session");
+    assert_eq!(sess.questions.len(), 10);
+    assert_eq!(sess.questions[0].card_guid, "kotodama:kanji:一");
+    assert_eq!(sess.questions[1].card_guid, "kotodama:kanji:二");
+    assert_eq!(sess.questions[2].card_guid, "kotodama:kanji:三");
+    assert!(
+        sess.questions
+            .iter()
+            .any(|q| q.qtype == QType::KanjiInWordReading),
+        "Kanji session should include at least one KanjiInWordReading question (D-017)"
+    );
+    for q in &sess.questions {
+        assert_eq!(q.options.len(), 4);
+        let uniq_opts: HashSet<&str> = q.options.iter().map(|o| o.label.as_str()).collect();
+        assert_eq!(uniq_opts.len(), 4);
+    }
+}
+
+#[test]
+fn golden_m3_furigana_parser_and_listening_session() {
+    use kotodama_core::card::QType;
+    use kotodama_core::drill::build_listening_session;
+    use kotodama_core::furigana::{parse_furigana, strip_furigana};
+    use kotodama_core::parse_content_json;
+
+    let segs = parse_furigana("もうスミスさんに{会|あ}われましたね。");
+    assert_eq!(segs.len(), 3);
+    assert_eq!(segs[0].base, "もうスミスさんに");
+    assert_eq!(segs[0].reading, None);
+    assert_eq!(segs[1].base, "会");
+    assert_eq!(segs[1].reading.as_deref(), Some("あ"));
+    assert_eq!(segs[2].base, "われましたね。");
+    assert_eq!(
+        strip_furigana("もうスミスさんに{会|あ}われましたね。"),
+        "もうスミスさんに会われましたね。"
+    );
+
+    let raw = include_str!("../../app/assets/content.json");
+    let cards = parse_content_json(raw).expect("parse content.json");
+    let now = 1_795_700_000_000_i64;
+    let sess = build_listening_session(&cards, &[], now, 10, 123, "listen_1".into())
+        .expect("listening session");
+    assert_eq!(sess.questions.len(), 10);
+    for q in &sess.questions {
+        assert_eq!(q.qtype, QType::Listening);
+        assert_eq!(q.options.len(), 4);
+    }
+}
+
+#[test]
+fn golden_m4_corrupt_imports_never_panic_or_corrupt_state() {
+    use kotodama_core::parse_content_json;
+
+    // 1. Corrupt / truncated JSON backup returns explicit Err
+    assert!(parse_backup("").is_err());
+    assert!(parse_backup("{broken json").is_err());
+    assert!(parse_backup("[]").is_err());
+
+    // 2. Corrupt content.json returns explicit Err
+    assert!(parse_content_json("{not valid").is_err());
+
+    // 3. Malformed / empty / XSS CSV never panics and isolates errors cleanly
+    let empty_csv = parse_anki_csv("", "empty").expect("empty csv ok");
+    assert_eq!(empty_csv.unique_cards, 0);
+
+    let bad_csv = "#columns:Front,Back,Tags,Deck,GUID\n\"<img src=x onerror=alert(1)>\",\"arti\",tag,deck,g1\n\"ok\",\"\",\"tag\",\"deck\",\"g2\"\n";
+    let res = parse_anki_csv(bad_csv, "bad").expect("bad csv handled");
+    assert_eq!(res.unique_cards, 0);
+    assert_eq!(res.errors.len(), 2);
+}

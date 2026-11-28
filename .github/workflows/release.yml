@@ -1,0 +1,149 @@
+name: Release Android APK
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.5.0)"
+        required: true
+        default: "v0.5.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build & Publish Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve release version
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VER="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Rust + wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Trunk (prebuilt binary)
+        uses: jetli/trunk-action@v0.5.0
+        with:
+          version: "v0.21.14"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup JDK 21 (required by Capacitor 8 / Gradle 8.14+)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Run kotodama-core tests
+        run: cargo test -p kotodama-core
+
+      - name: Install Node dependencies & bundle glue.js
+        run: |
+          npm ci
+          npx esbuild glue/index.js --bundle --minify --format=iife --outfile=crates/app/assets/glue.js
+
+      - name: Build Leptos WASM release
+        working-directory: crates/app
+        run: trunk build --release
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Build Android Release APK (R8 minified)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - name: Zipalign & Sign APK
+        id: sign
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          BT=$(ls -d "${ANDROID_HOME}/build-tools/"* | sort -V | tail -n 1)
+          UNSIGNED="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          ALIGNED="kotodama-aligned.apk"
+          FINAL="kotodama-${{ steps.meta.outputs.tag }}.apk"
+
+          "${BT}/zipalign" -p 4 "${UNSIGNED}" "${ALIGNED}"
+
+          if [ -n "${KEYSTORE_B64}" ]; then
+            echo "${KEYSTORE_B64}" | base64 --decode > release.keystore
+            SIGN_MODE="Release Keystore (GitHub Secrets)"
+            "${BT}/apksigner" sign \
+              --ks release.keystore \
+              --ks-pass "pass:${KEYSTORE_PASS}" \
+              --ks-key-alias "${KEY_ALIAS}" \
+              --key-pass "pass:${KEY_PASS}" \
+              --out "${FINAL}" "${ALIGNED}"
+            rm -f release.keystore
+          else
+            keytool -genkey -v -keystore fallback.keystore -alias kotodama \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=Kotodama,O=Kotodama,C=ID"
+            SIGN_MODE="Auto-signed APK (fallback — set ANDROID_KEYSTORE_BASE64 secret for persistent signing)"
+            "${BT}/apksigner" sign \
+              --ks fallback.keystore \
+              --ks-pass pass:android \
+              --ks-key-alias kotodama \
+              --key-pass pass:android \
+              --out "${FINAL}" "${ALIGNED}"
+            rm -f fallback.keystore
+          fi
+
+          "${BT}/apksigner" verify --verbose "${FINAL}"
+          SHA=$(sha256sum "${FINAL}" | awk '{print $1}')
+          BYTES=$(stat -c%s "${FINAL}")
+          MB=$(awk "BEGIN {printf \"%.2f\", ${BYTES}/1048576}")
+          echo "apk=${FINAL}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${SHA}" >> "$GITHUB_OUTPUT"
+          echo "size_mb=${MB}" >> "$GITHUB_OUTPUT"
+          echo "sign_mode=${SIGN_MODE}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "Kotodama ${{ steps.meta.outputs.tag }}"
+          generate_release_notes: true
+          body: |
+            ## Kotodama `${{ steps.meta.outputs.tag }}` — Android APK
+
+            Aplikasi latihan bahasa Jepang harian (Kana Gojūon, 307 Kanji N5–N4, 1.304 Kotoba Bahasa Indonesia + Furigana, Listening, Cerita Saya, & DeepSeek AI opsional) **100% offline-first**.
+
+            ### Info Berkas APK
+            - **File:** `${{ steps.sign.outputs.apk }}`
+            - **Ukuran:** `${{ steps.sign.outputs.size_mb }} MB`
+            - **SHA-256:** `${{ steps.sign.outputs.sha256 }}`
+            - **Signing:** ${{ steps.sign.outputs.sign_mode }}
+
+            > **Cara install:** Unduh berkas `.apk` di bawah pada perangkat Android (Android 7.0+), lalu buka untuk memasang.
+          files: |
+            ${{ steps.sign.outputs.apk }}

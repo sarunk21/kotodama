@@ -1,0 +1,3122 @@
+[
+  {
+    "guid": "kotodama:kana:hira:あ",
+    "kind": "kana",
+    "term": "あ",
+    "reading_kana": "あ",
+    "reading_romaji": "a",
+    "meaning_en": "a",
+    "meaning_id": "a",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:い",
+    "kind": "kana",
+    "term": "い",
+    "reading_kana": "い",
+    "reading_romaji": "i",
+    "meaning_en": "i",
+    "meaning_id": "i",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:う",
+    "kind": "kana",
+    "term": "う",
+    "reading_kana": "う",
+    "reading_romaji": "u",
+    "meaning_en": "u",
+    "meaning_id": "u",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:え",
+    "kind": "kana",
+    "term": "え",
+    "reading_kana": "え",
+    "reading_romaji": "e",
+    "meaning_en": "e",
+    "meaning_id": "e",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:お",
+    "kind": "kana",
+    "term": "お",
+    "reading_kana": "お",
+    "reading_romaji": "o",
+    "meaning_en": "o",
+    "meaning_id": "o",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:か",
+    "kind": "kana",
+    "term": "か",
+    "reading_kana": "か",
+    "reading_romaji": "ka",
+    "meaning_en": "ka",
+    "meaning_id": "ka",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:き",
+    "kind": "kana",
+    "term": "き",
+    "reading_kana": "き",
+    "reading_romaji": "ki",
+    "meaning_en": "ki",
+    "meaning_id": "ki",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:く",
+    "kind": "kana",
+    "term": "く",
+    "reading_kana": "く",
+    "reading_romaji": "ku",
+    "meaning_en": "ku",
+    "meaning_id": "ku",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:け",
+    "kind": "kana",
+    "term": "け",
+    "reading_kana": "け",
+    "reading_romaji": "ke",
+    "meaning_en": "ke",
+    "meaning_id": "ke",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:こ",
+    "kind": "kana",
+    "term": "こ",
+    "reading_kana": "こ",
+    "reading_romaji": "ko",
+    "meaning_en": "ko",
+    "meaning_id": "ko",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:さ",
+    "kind": "kana",
+    "term": "さ",
+    "reading_kana": "さ",
+    "reading_romaji": "sa",
+    "meaning_en": "sa",
+    "meaning_id": "sa",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:し",
+    "kind": "kana",
+    "term": "し",
+    "reading_kana": "し",
+    "reading_romaji": "shi",
+    "meaning_en": "shi",
+    "meaning_id": "shi",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:す",
+    "kind": "kana",
+    "term": "す",
+    "reading_kana": "す",
+    "reading_romaji": "su",
+    "meaning_en": "su",
+    "meaning_id": "su",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:せ",
+    "kind": "kana",
+    "term": "せ",
+    "reading_kana": "せ",
+    "reading_romaji": "se",
+    "meaning_en": "se",
+    "meaning_id": "se",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:そ",
+    "kind": "kana",
+    "term": "そ",
+    "reading_kana": "そ",
+    "reading_romaji": "so",
+    "meaning_en": "so",
+    "meaning_id": "so",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:た",
+    "kind": "kana",
+    "term": "た",
+    "reading_kana": "た",
+    "reading_romaji": "ta",
+    "meaning_en": "ta",
+    "meaning_id": "ta",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ち",
+    "kind": "kana",
+    "term": "ち",
+    "reading_kana": "ち",
+    "reading_romaji": "chi",
+    "meaning_en": "chi",
+    "meaning_id": "chi",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:つ",
+    "kind": "kana",
+    "term": "つ",
+    "reading_kana": "つ",
+    "reading_romaji": "tsu",
+    "meaning_en": "tsu",
+    "meaning_id": "tsu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:て",
+    "kind": "kana",
+    "term": "て",
+    "reading_kana": "て",
+    "reading_romaji": "te",
+    "meaning_en": "te",
+    "meaning_id": "te",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:と",
+    "kind": "kana",
+    "term": "と",
+    "reading_kana": "と",
+    "reading_romaji": "to",
+    "meaning_en": "to",
+    "meaning_id": "to",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:な",
+    "kind": "kana",
+    "term": "な",
+    "reading_kana": "な",
+    "reading_romaji": "na",
+    "meaning_en": "na",
+    "meaning_id": "na",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:に",
+    "kind": "kana",
+    "term": "に",
+    "reading_kana": "に",
+    "reading_romaji": "ni",
+    "meaning_en": "ni",
+    "meaning_id": "ni",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぬ",
+    "kind": "kana",
+    "term": "ぬ",
+    "reading_kana": "ぬ",
+    "reading_romaji": "nu",
+    "meaning_en": "nu",
+    "meaning_id": "nu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ね",
+    "kind": "kana",
+    "term": "ね",
+    "reading_kana": "ね",
+    "reading_romaji": "ne",
+    "meaning_en": "ne",
+    "meaning_id": "ne",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:の",
+    "kind": "kana",
+    "term": "の",
+    "reading_kana": "の",
+    "reading_romaji": "no",
+    "meaning_en": "no",
+    "meaning_id": "no",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:は",
+    "kind": "kana",
+    "term": "は",
+    "reading_kana": "は",
+    "reading_romaji": "ha",
+    "meaning_en": "ha",
+    "meaning_id": "ha",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ひ",
+    "kind": "kana",
+    "term": "ひ",
+    "reading_kana": "ひ",
+    "reading_romaji": "hi",
+    "meaning_en": "hi",
+    "meaning_id": "hi",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ふ",
+    "kind": "kana",
+    "term": "ふ",
+    "reading_kana": "ふ",
+    "reading_romaji": "fu",
+    "meaning_en": "fu",
+    "meaning_id": "fu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:へ",
+    "kind": "kana",
+    "term": "へ",
+    "reading_kana": "へ",
+    "reading_romaji": "he",
+    "meaning_en": "he",
+    "meaning_id": "he",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ほ",
+    "kind": "kana",
+    "term": "ほ",
+    "reading_kana": "ほ",
+    "reading_romaji": "ho",
+    "meaning_en": "ho",
+    "meaning_id": "ho",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ま",
+    "kind": "kana",
+    "term": "ま",
+    "reading_kana": "ま",
+    "reading_romaji": "ma",
+    "meaning_en": "ma",
+    "meaning_id": "ma",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:み",
+    "kind": "kana",
+    "term": "み",
+    "reading_kana": "み",
+    "reading_romaji": "mi",
+    "meaning_en": "mi",
+    "meaning_id": "mi",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:む",
+    "kind": "kana",
+    "term": "む",
+    "reading_kana": "む",
+    "reading_romaji": "mu",
+    "meaning_en": "mu",
+    "meaning_id": "mu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:め",
+    "kind": "kana",
+    "term": "め",
+    "reading_kana": "め",
+    "reading_romaji": "me",
+    "meaning_en": "me",
+    "meaning_id": "me",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:も",
+    "kind": "kana",
+    "term": "も",
+    "reading_kana": "も",
+    "reading_romaji": "mo",
+    "meaning_en": "mo",
+    "meaning_id": "mo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:や",
+    "kind": "kana",
+    "term": "や",
+    "reading_kana": "や",
+    "reading_romaji": "ya",
+    "meaning_en": "ya",
+    "meaning_id": "ya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ゆ",
+    "kind": "kana",
+    "term": "ゆ",
+    "reading_kana": "ゆ",
+    "reading_romaji": "yu",
+    "meaning_en": "yu",
+    "meaning_id": "yu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:よ",
+    "kind": "kana",
+    "term": "よ",
+    "reading_kana": "よ",
+    "reading_romaji": "yo",
+    "meaning_en": "yo",
+    "meaning_id": "yo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ら",
+    "kind": "kana",
+    "term": "ら",
+    "reading_kana": "ら",
+    "reading_romaji": "ra",
+    "meaning_en": "ra",
+    "meaning_id": "ra",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:り",
+    "kind": "kana",
+    "term": "り",
+    "reading_kana": "り",
+    "reading_romaji": "ri",
+    "meaning_en": "ri",
+    "meaning_id": "ri",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:る",
+    "kind": "kana",
+    "term": "る",
+    "reading_kana": "る",
+    "reading_romaji": "ru",
+    "meaning_en": "ru",
+    "meaning_id": "ru",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:れ",
+    "kind": "kana",
+    "term": "れ",
+    "reading_kana": "れ",
+    "reading_romaji": "re",
+    "meaning_en": "re",
+    "meaning_id": "re",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ろ",
+    "kind": "kana",
+    "term": "ろ",
+    "reading_kana": "ろ",
+    "reading_romaji": "ro",
+    "meaning_en": "ro",
+    "meaning_id": "ro",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:わ",
+    "kind": "kana",
+    "term": "わ",
+    "reading_kana": "わ",
+    "reading_romaji": "wa",
+    "meaning_en": "wa",
+    "meaning_id": "wa",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:を",
+    "kind": "kana",
+    "term": "を",
+    "reading_kana": "を",
+    "reading_romaji": "wo",
+    "meaning_en": "wo",
+    "meaning_id": "wo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ん",
+    "kind": "kana",
+    "term": "ん",
+    "reading_kana": "ん",
+    "reading_romaji": "n",
+    "meaning_en": "n",
+    "meaning_id": "n",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:が",
+    "kind": "kana",
+    "term": "が",
+    "reading_kana": "が",
+    "reading_romaji": "ga",
+    "meaning_en": "ga",
+    "meaning_id": "ga",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぎ",
+    "kind": "kana",
+    "term": "ぎ",
+    "reading_kana": "ぎ",
+    "reading_romaji": "gi",
+    "meaning_en": "gi",
+    "meaning_id": "gi",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぐ",
+    "kind": "kana",
+    "term": "ぐ",
+    "reading_kana": "ぐ",
+    "reading_romaji": "gu",
+    "meaning_en": "gu",
+    "meaning_id": "gu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:げ",
+    "kind": "kana",
+    "term": "げ",
+    "reading_kana": "げ",
+    "reading_romaji": "ge",
+    "meaning_en": "ge",
+    "meaning_id": "ge",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ご",
+    "kind": "kana",
+    "term": "ご",
+    "reading_kana": "ご",
+    "reading_romaji": "go",
+    "meaning_en": "go",
+    "meaning_id": "go",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ざ",
+    "kind": "kana",
+    "term": "ざ",
+    "reading_kana": "ざ",
+    "reading_romaji": "za",
+    "meaning_en": "za",
+    "meaning_id": "za",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:じ",
+    "kind": "kana",
+    "term": "じ",
+    "reading_kana": "じ",
+    "reading_romaji": "ji",
+    "meaning_en": "ji",
+    "meaning_id": "ji",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ず",
+    "kind": "kana",
+    "term": "ず",
+    "reading_kana": "ず",
+    "reading_romaji": "zu",
+    "meaning_en": "zu",
+    "meaning_id": "zu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぜ",
+    "kind": "kana",
+    "term": "ぜ",
+    "reading_kana": "ぜ",
+    "reading_romaji": "ze",
+    "meaning_en": "ze",
+    "meaning_id": "ze",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぞ",
+    "kind": "kana",
+    "term": "ぞ",
+    "reading_kana": "ぞ",
+    "reading_romaji": "zo",
+    "meaning_en": "zo",
+    "meaning_id": "zo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:だ",
+    "kind": "kana",
+    "term": "だ",
+    "reading_kana": "だ",
+    "reading_romaji": "da",
+    "meaning_en": "da",
+    "meaning_id": "da",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぢ",
+    "kind": "kana",
+    "term": "ぢ",
+    "reading_kana": "ぢ",
+    "reading_romaji": "ji",
+    "meaning_en": "ji",
+    "meaning_id": "ji",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:づ",
+    "kind": "kana",
+    "term": "づ",
+    "reading_kana": "づ",
+    "reading_romaji": "zu",
+    "meaning_en": "zu",
+    "meaning_id": "zu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:で",
+    "kind": "kana",
+    "term": "で",
+    "reading_kana": "で",
+    "reading_romaji": "de",
+    "meaning_en": "de",
+    "meaning_id": "de",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ど",
+    "kind": "kana",
+    "term": "ど",
+    "reading_kana": "ど",
+    "reading_romaji": "do",
+    "meaning_en": "do",
+    "meaning_id": "do",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ば",
+    "kind": "kana",
+    "term": "ば",
+    "reading_kana": "ば",
+    "reading_romaji": "ba",
+    "meaning_en": "ba",
+    "meaning_id": "ba",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:び",
+    "kind": "kana",
+    "term": "び",
+    "reading_kana": "び",
+    "reading_romaji": "bi",
+    "meaning_en": "bi",
+    "meaning_id": "bi",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぶ",
+    "kind": "kana",
+    "term": "ぶ",
+    "reading_kana": "ぶ",
+    "reading_romaji": "bu",
+    "meaning_en": "bu",
+    "meaning_id": "bu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:べ",
+    "kind": "kana",
+    "term": "べ",
+    "reading_kana": "べ",
+    "reading_romaji": "be",
+    "meaning_en": "be",
+    "meaning_id": "be",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぼ",
+    "kind": "kana",
+    "term": "ぼ",
+    "reading_kana": "ぼ",
+    "reading_romaji": "bo",
+    "meaning_en": "bo",
+    "meaning_id": "bo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぱ",
+    "kind": "kana",
+    "term": "ぱ",
+    "reading_kana": "ぱ",
+    "reading_romaji": "pa",
+    "meaning_en": "pa",
+    "meaning_id": "pa",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぴ",
+    "kind": "kana",
+    "term": "ぴ",
+    "reading_kana": "ぴ",
+    "reading_romaji": "pi",
+    "meaning_en": "pi",
+    "meaning_id": "pi",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぷ",
+    "kind": "kana",
+    "term": "ぷ",
+    "reading_kana": "ぷ",
+    "reading_romaji": "pu",
+    "meaning_en": "pu",
+    "meaning_id": "pu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぺ",
+    "kind": "kana",
+    "term": "ぺ",
+    "reading_kana": "ぺ",
+    "reading_romaji": "pe",
+    "meaning_en": "pe",
+    "meaning_id": "pe",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぽ",
+    "kind": "kana",
+    "term": "ぽ",
+    "reading_kana": "ぽ",
+    "reading_romaji": "po",
+    "meaning_en": "po",
+    "meaning_id": "po",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:きゃ",
+    "kind": "kana",
+    "term": "きゃ",
+    "reading_kana": "きゃ",
+    "reading_romaji": "kya",
+    "meaning_en": "kya",
+    "meaning_id": "kya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:きゅ",
+    "kind": "kana",
+    "term": "きゅ",
+    "reading_kana": "きゅ",
+    "reading_romaji": "kyu",
+    "meaning_en": "kyu",
+    "meaning_id": "kyu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:きょ",
+    "kind": "kana",
+    "term": "きょ",
+    "reading_kana": "きょ",
+    "reading_romaji": "kyo",
+    "meaning_en": "kyo",
+    "meaning_id": "kyo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:しゃ",
+    "kind": "kana",
+    "term": "しゃ",
+    "reading_kana": "しゃ",
+    "reading_romaji": "sha",
+    "meaning_en": "sha",
+    "meaning_id": "sha",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:しゅ",
+    "kind": "kana",
+    "term": "しゅ",
+    "reading_kana": "しゅ",
+    "reading_romaji": "shu",
+    "meaning_en": "shu",
+    "meaning_id": "shu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:しょ",
+    "kind": "kana",
+    "term": "しょ",
+    "reading_kana": "しょ",
+    "reading_romaji": "sho",
+    "meaning_en": "sho",
+    "meaning_id": "sho",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ちゃ",
+    "kind": "kana",
+    "term": "ちゃ",
+    "reading_kana": "ちゃ",
+    "reading_romaji": "cha",
+    "meaning_en": "cha",
+    "meaning_id": "cha",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ちゅ",
+    "kind": "kana",
+    "term": "ちゅ",
+    "reading_kana": "ちゅ",
+    "reading_romaji": "chu",
+    "meaning_en": "chu",
+    "meaning_id": "chu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ちょ",
+    "kind": "kana",
+    "term": "ちょ",
+    "reading_kana": "ちょ",
+    "reading_romaji": "cho",
+    "meaning_en": "cho",
+    "meaning_id": "cho",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:にゃ",
+    "kind": "kana",
+    "term": "にゃ",
+    "reading_kana": "にゃ",
+    "reading_romaji": "nya",
+    "meaning_en": "nya",
+    "meaning_id": "nya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:にゅ",
+    "kind": "kana",
+    "term": "にゅ",
+    "reading_kana": "にゅ",
+    "reading_romaji": "nyu",
+    "meaning_en": "nyu",
+    "meaning_id": "nyu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:にょ",
+    "kind": "kana",
+    "term": "にょ",
+    "reading_kana": "にょ",
+    "reading_romaji": "nyo",
+    "meaning_en": "nyo",
+    "meaning_id": "nyo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ひゃ",
+    "kind": "kana",
+    "term": "ひゃ",
+    "reading_kana": "ひゃ",
+    "reading_romaji": "hya",
+    "meaning_en": "hya",
+    "meaning_id": "hya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ひゅ",
+    "kind": "kana",
+    "term": "ひゅ",
+    "reading_kana": "ひゅ",
+    "reading_romaji": "hyu",
+    "meaning_en": "hyu",
+    "meaning_id": "hyu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ひょ",
+    "kind": "kana",
+    "term": "ひょ",
+    "reading_kana": "ひょ",
+    "reading_romaji": "hyo",
+    "meaning_en": "hyo",
+    "meaning_id": "hyo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:みゃ",
+    "kind": "kana",
+    "term": "みゃ",
+    "reading_kana": "みゃ",
+    "reading_romaji": "mya",
+    "meaning_en": "mya",
+    "meaning_id": "mya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:みゅ",
+    "kind": "kana",
+    "term": "みゅ",
+    "reading_kana": "みゅ",
+    "reading_romaji": "myu",
+    "meaning_en": "myu",
+    "meaning_id": "myu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:みょ",
+    "kind": "kana",
+    "term": "みょ",
+    "reading_kana": "みょ",
+    "reading_romaji": "myo",
+    "meaning_en": "myo",
+    "meaning_id": "myo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:りゃ",
+    "kind": "kana",
+    "term": "りゃ",
+    "reading_kana": "りゃ",
+    "reading_romaji": "rya",
+    "meaning_en": "rya",
+    "meaning_id": "rya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:りゅ",
+    "kind": "kana",
+    "term": "りゅ",
+    "reading_kana": "りゅ",
+    "reading_romaji": "ryu",
+    "meaning_en": "ryu",
+    "meaning_id": "ryu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:りょ",
+    "kind": "kana",
+    "term": "りょ",
+    "reading_kana": "りょ",
+    "reading_romaji": "ryo",
+    "meaning_en": "ryo",
+    "meaning_id": "ryo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぎゃ",
+    "kind": "kana",
+    "term": "ぎゃ",
+    "reading_kana": "ぎゃ",
+    "reading_romaji": "gya",
+    "meaning_en": "gya",
+    "meaning_id": "gya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぎゅ",
+    "kind": "kana",
+    "term": "ぎゅ",
+    "reading_kana": "ぎゅ",
+    "reading_romaji": "gyu",
+    "meaning_en": "gyu",
+    "meaning_id": "gyu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぎょ",
+    "kind": "kana",
+    "term": "ぎょ",
+    "reading_kana": "ぎょ",
+    "reading_romaji": "gyo",
+    "meaning_en": "gyo",
+    "meaning_id": "gyo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:じゃ",
+    "kind": "kana",
+    "term": "じゃ",
+    "reading_kana": "じゃ",
+    "reading_romaji": "ja",
+    "meaning_en": "ja",
+    "meaning_id": "ja",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:じゅ",
+    "kind": "kana",
+    "term": "じゅ",
+    "reading_kana": "じゅ",
+    "reading_romaji": "ju",
+    "meaning_en": "ju",
+    "meaning_id": "ju",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:じょ",
+    "kind": "kana",
+    "term": "じょ",
+    "reading_kana": "じょ",
+    "reading_romaji": "jo",
+    "meaning_en": "jo",
+    "meaning_id": "jo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:びゃ",
+    "kind": "kana",
+    "term": "びゃ",
+    "reading_kana": "びゃ",
+    "reading_romaji": "bya",
+    "meaning_en": "bya",
+    "meaning_id": "bya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:びゅ",
+    "kind": "kana",
+    "term": "びゅ",
+    "reading_kana": "びゅ",
+    "reading_romaji": "byu",
+    "meaning_en": "byu",
+    "meaning_id": "byu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:びょ",
+    "kind": "kana",
+    "term": "びょ",
+    "reading_kana": "びょ",
+    "reading_romaji": "byo",
+    "meaning_en": "byo",
+    "meaning_id": "byo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぴゃ",
+    "kind": "kana",
+    "term": "ぴゃ",
+    "reading_kana": "ぴゃ",
+    "reading_romaji": "pya",
+    "meaning_en": "pya",
+    "meaning_id": "pya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぴゅ",
+    "kind": "kana",
+    "term": "ぴゅ",
+    "reading_kana": "ぴゅ",
+    "reading_romaji": "pyu",
+    "meaning_en": "pyu",
+    "meaning_id": "pyu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:hira:ぴょ",
+    "kind": "kana",
+    "term": "ぴょ",
+    "reading_kana": "ぴょ",
+    "reading_romaji": "pyo",
+    "meaning_en": "pyo",
+    "meaning_id": "pyo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "hiragana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ア",
+    "kind": "kana",
+    "term": "ア",
+    "reading_kana": "ア",
+    "reading_romaji": "a",
+    "meaning_en": "a",
+    "meaning_id": "a",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:イ",
+    "kind": "kana",
+    "term": "イ",
+    "reading_kana": "イ",
+    "reading_romaji": "i",
+    "meaning_en": "i",
+    "meaning_id": "i",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ウ",
+    "kind": "kana",
+    "term": "ウ",
+    "reading_kana": "ウ",
+    "reading_romaji": "u",
+    "meaning_en": "u",
+    "meaning_id": "u",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:エ",
+    "kind": "kana",
+    "term": "エ",
+    "reading_kana": "エ",
+    "reading_romaji": "e",
+    "meaning_en": "e",
+    "meaning_id": "e",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:オ",
+    "kind": "kana",
+    "term": "オ",
+    "reading_kana": "オ",
+    "reading_romaji": "o",
+    "meaning_en": "o",
+    "meaning_id": "o",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:カ",
+    "kind": "kana",
+    "term": "カ",
+    "reading_kana": "カ",
+    "reading_romaji": "ka",
+    "meaning_en": "ka",
+    "meaning_id": "ka",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:キ",
+    "kind": "kana",
+    "term": "キ",
+    "reading_kana": "キ",
+    "reading_romaji": "ki",
+    "meaning_en": "ki",
+    "meaning_id": "ki",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ク",
+    "kind": "kana",
+    "term": "ク",
+    "reading_kana": "ク",
+    "reading_romaji": "ku",
+    "meaning_en": "ku",
+    "meaning_id": "ku",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ケ",
+    "kind": "kana",
+    "term": "ケ",
+    "reading_kana": "ケ",
+    "reading_romaji": "ke",
+    "meaning_en": "ke",
+    "meaning_id": "ke",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:コ",
+    "kind": "kana",
+    "term": "コ",
+    "reading_kana": "コ",
+    "reading_romaji": "ko",
+    "meaning_en": "ko",
+    "meaning_id": "ko",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:サ",
+    "kind": "kana",
+    "term": "サ",
+    "reading_kana": "サ",
+    "reading_romaji": "sa",
+    "meaning_en": "sa",
+    "meaning_id": "sa",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:シ",
+    "kind": "kana",
+    "term": "シ",
+    "reading_kana": "シ",
+    "reading_romaji": "shi",
+    "meaning_en": "shi",
+    "meaning_id": "shi",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ス",
+    "kind": "kana",
+    "term": "ス",
+    "reading_kana": "ス",
+    "reading_romaji": "su",
+    "meaning_en": "su",
+    "meaning_id": "su",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:セ",
+    "kind": "kana",
+    "term": "セ",
+    "reading_kana": "セ",
+    "reading_romaji": "se",
+    "meaning_en": "se",
+    "meaning_id": "se",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ソ",
+    "kind": "kana",
+    "term": "ソ",
+    "reading_kana": "ソ",
+    "reading_romaji": "so",
+    "meaning_en": "so",
+    "meaning_id": "so",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:タ",
+    "kind": "kana",
+    "term": "タ",
+    "reading_kana": "タ",
+    "reading_romaji": "ta",
+    "meaning_en": "ta",
+    "meaning_id": "ta",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:チ",
+    "kind": "kana",
+    "term": "チ",
+    "reading_kana": "チ",
+    "reading_romaji": "chi",
+    "meaning_en": "chi",
+    "meaning_id": "chi",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ツ",
+    "kind": "kana",
+    "term": "ツ",
+    "reading_kana": "ツ",
+    "reading_romaji": "tsu",
+    "meaning_en": "tsu",
+    "meaning_id": "tsu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:テ",
+    "kind": "kana",
+    "term": "テ",
+    "reading_kana": "テ",
+    "reading_romaji": "te",
+    "meaning_en": "te",
+    "meaning_id": "te",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ト",
+    "kind": "kana",
+    "term": "ト",
+    "reading_kana": "ト",
+    "reading_romaji": "to",
+    "meaning_en": "to",
+    "meaning_id": "to",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ナ",
+    "kind": "kana",
+    "term": "ナ",
+    "reading_kana": "ナ",
+    "reading_romaji": "na",
+    "meaning_en": "na",
+    "meaning_id": "na",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ニ",
+    "kind": "kana",
+    "term": "ニ",
+    "reading_kana": "ニ",
+    "reading_romaji": "ni",
+    "meaning_en": "ni",
+    "meaning_id": "ni",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ヌ",
+    "kind": "kana",
+    "term": "ヌ",
+    "reading_kana": "ヌ",
+    "reading_romaji": "nu",
+    "meaning_en": "nu",
+    "meaning_id": "nu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ネ",
+    "kind": "kana",
+    "term": "ネ",
+    "reading_kana": "ネ",
+    "reading_romaji": "ne",
+    "meaning_en": "ne",
+    "meaning_id": "ne",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ノ",
+    "kind": "kana",
+    "term": "ノ",
+    "reading_kana": "ノ",
+    "reading_romaji": "no",
+    "meaning_en": "no",
+    "meaning_id": "no",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ハ",
+    "kind": "kana",
+    "term": "ハ",
+    "reading_kana": "ハ",
+    "reading_romaji": "ha",
+    "meaning_en": "ha",
+    "meaning_id": "ha",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ヒ",
+    "kind": "kana",
+    "term": "ヒ",
+    "reading_kana": "ヒ",
+    "reading_romaji": "hi",
+    "meaning_en": "hi",
+    "meaning_id": "hi",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:フ",
+    "kind": "kana",
+    "term": "フ",
+    "reading_kana": "フ",
+    "reading_romaji": "fu",
+    "meaning_en": "fu",
+    "meaning_id": "fu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ヘ",
+    "kind": "kana",
+    "term": "ヘ",
+    "reading_kana": "ヘ",
+    "reading_romaji": "he",
+    "meaning_en": "he",
+    "meaning_id": "he",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ホ",
+    "kind": "kana",
+    "term": "ホ",
+    "reading_kana": "ホ",
+    "reading_romaji": "ho",
+    "meaning_en": "ho",
+    "meaning_id": "ho",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:マ",
+    "kind": "kana",
+    "term": "マ",
+    "reading_kana": "マ",
+    "reading_romaji": "ma",
+    "meaning_en": "ma",
+    "meaning_id": "ma",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ミ",
+    "kind": "kana",
+    "term": "ミ",
+    "reading_kana": "ミ",
+    "reading_romaji": "mi",
+    "meaning_en": "mi",
+    "meaning_id": "mi",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ム",
+    "kind": "kana",
+    "term": "ム",
+    "reading_kana": "ム",
+    "reading_romaji": "mu",
+    "meaning_en": "mu",
+    "meaning_id": "mu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:メ",
+    "kind": "kana",
+    "term": "メ",
+    "reading_kana": "メ",
+    "reading_romaji": "me",
+    "meaning_en": "me",
+    "meaning_id": "me",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:モ",
+    "kind": "kana",
+    "term": "モ",
+    "reading_kana": "モ",
+    "reading_romaji": "mo",
+    "meaning_en": "mo",
+    "meaning_id": "mo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ヤ",
+    "kind": "kana",
+    "term": "ヤ",
+    "reading_kana": "ヤ",
+    "reading_romaji": "ya",
+    "meaning_en": "ya",
+    "meaning_id": "ya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ユ",
+    "kind": "kana",
+    "term": "ユ",
+    "reading_kana": "ユ",
+    "reading_romaji": "yu",
+    "meaning_en": "yu",
+    "meaning_id": "yu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ヨ",
+    "kind": "kana",
+    "term": "ヨ",
+    "reading_kana": "ヨ",
+    "reading_romaji": "yo",
+    "meaning_en": "yo",
+    "meaning_id": "yo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ラ",
+    "kind": "kana",
+    "term": "ラ",
+    "reading_kana": "ラ",
+    "reading_romaji": "ra",
+    "meaning_en": "ra",
+    "meaning_id": "ra",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:リ",
+    "kind": "kana",
+    "term": "リ",
+    "reading_kana": "リ",
+    "reading_romaji": "ri",
+    "meaning_en": "ri",
+    "meaning_id": "ri",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ル",
+    "kind": "kana",
+    "term": "ル",
+    "reading_kana": "ル",
+    "reading_romaji": "ru",
+    "meaning_en": "ru",
+    "meaning_id": "ru",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:レ",
+    "kind": "kana",
+    "term": "レ",
+    "reading_kana": "レ",
+    "reading_romaji": "re",
+    "meaning_en": "re",
+    "meaning_id": "re",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ロ",
+    "kind": "kana",
+    "term": "ロ",
+    "reading_kana": "ロ",
+    "reading_romaji": "ro",
+    "meaning_en": "ro",
+    "meaning_id": "ro",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ワ",
+    "kind": "kana",
+    "term": "ワ",
+    "reading_kana": "ワ",
+    "reading_romaji": "wa",
+    "meaning_en": "wa",
+    "meaning_id": "wa",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ヲ",
+    "kind": "kana",
+    "term": "ヲ",
+    "reading_kana": "ヲ",
+    "reading_romaji": "wo",
+    "meaning_en": "wo",
+    "meaning_id": "wo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ン",
+    "kind": "kana",
+    "term": "ン",
+    "reading_kana": "ン",
+    "reading_romaji": "n",
+    "meaning_en": "n",
+    "meaning_id": "n",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "basic"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ガ",
+    "kind": "kana",
+    "term": "ガ",
+    "reading_kana": "ガ",
+    "reading_romaji": "ga",
+    "meaning_en": "ga",
+    "meaning_id": "ga",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ギ",
+    "kind": "kana",
+    "term": "ギ",
+    "reading_kana": "ギ",
+    "reading_romaji": "gi",
+    "meaning_en": "gi",
+    "meaning_id": "gi",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:グ",
+    "kind": "kana",
+    "term": "グ",
+    "reading_kana": "グ",
+    "reading_romaji": "gu",
+    "meaning_en": "gu",
+    "meaning_id": "gu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ゲ",
+    "kind": "kana",
+    "term": "ゲ",
+    "reading_kana": "ゲ",
+    "reading_romaji": "ge",
+    "meaning_en": "ge",
+    "meaning_id": "ge",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ゴ",
+    "kind": "kana",
+    "term": "ゴ",
+    "reading_kana": "ゴ",
+    "reading_romaji": "go",
+    "meaning_en": "go",
+    "meaning_id": "go",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ザ",
+    "kind": "kana",
+    "term": "ザ",
+    "reading_kana": "ザ",
+    "reading_romaji": "za",
+    "meaning_en": "za",
+    "meaning_id": "za",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ジ",
+    "kind": "kana",
+    "term": "ジ",
+    "reading_kana": "ジ",
+    "reading_romaji": "ji",
+    "meaning_en": "ji",
+    "meaning_id": "ji",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ズ",
+    "kind": "kana",
+    "term": "ズ",
+    "reading_kana": "ズ",
+    "reading_romaji": "zu",
+    "meaning_en": "zu",
+    "meaning_id": "zu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ゼ",
+    "kind": "kana",
+    "term": "ゼ",
+    "reading_kana": "ゼ",
+    "reading_romaji": "ze",
+    "meaning_en": "ze",
+    "meaning_id": "ze",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ゾ",
+    "kind": "kana",
+    "term": "ゾ",
+    "reading_kana": "ゾ",
+    "reading_romaji": "zo",
+    "meaning_en": "zo",
+    "meaning_id": "zo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ダ",
+    "kind": "kana",
+    "term": "ダ",
+    "reading_kana": "ダ",
+    "reading_romaji": "da",
+    "meaning_en": "da",
+    "meaning_id": "da",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ヂ",
+    "kind": "kana",
+    "term": "ヂ",
+    "reading_kana": "ヂ",
+    "reading_romaji": "ji",
+    "meaning_en": "ji",
+    "meaning_id": "ji",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ヅ",
+    "kind": "kana",
+    "term": "ヅ",
+    "reading_kana": "ヅ",
+    "reading_romaji": "zu",
+    "meaning_en": "zu",
+    "meaning_id": "zu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:デ",
+    "kind": "kana",
+    "term": "デ",
+    "reading_kana": "デ",
+    "reading_romaji": "de",
+    "meaning_en": "de",
+    "meaning_id": "de",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ド",
+    "kind": "kana",
+    "term": "ド",
+    "reading_kana": "ド",
+    "reading_romaji": "do",
+    "meaning_en": "do",
+    "meaning_id": "do",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:バ",
+    "kind": "kana",
+    "term": "バ",
+    "reading_kana": "バ",
+    "reading_romaji": "ba",
+    "meaning_en": "ba",
+    "meaning_id": "ba",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ビ",
+    "kind": "kana",
+    "term": "ビ",
+    "reading_kana": "ビ",
+    "reading_romaji": "bi",
+    "meaning_en": "bi",
+    "meaning_id": "bi",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ブ",
+    "kind": "kana",
+    "term": "ブ",
+    "reading_kana": "ブ",
+    "reading_romaji": "bu",
+    "meaning_en": "bu",
+    "meaning_id": "bu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ベ",
+    "kind": "kana",
+    "term": "ベ",
+    "reading_kana": "ベ",
+    "reading_romaji": "be",
+    "meaning_en": "be",
+    "meaning_id": "be",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ボ",
+    "kind": "kana",
+    "term": "ボ",
+    "reading_kana": "ボ",
+    "reading_romaji": "bo",
+    "meaning_en": "bo",
+    "meaning_id": "bo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:パ",
+    "kind": "kana",
+    "term": "パ",
+    "reading_kana": "パ",
+    "reading_romaji": "pa",
+    "meaning_en": "pa",
+    "meaning_id": "pa",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ピ",
+    "kind": "kana",
+    "term": "ピ",
+    "reading_kana": "ピ",
+    "reading_romaji": "pi",
+    "meaning_en": "pi",
+    "meaning_id": "pi",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:プ",
+    "kind": "kana",
+    "term": "プ",
+    "reading_kana": "プ",
+    "reading_romaji": "pu",
+    "meaning_en": "pu",
+    "meaning_id": "pu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ペ",
+    "kind": "kana",
+    "term": "ペ",
+    "reading_kana": "ペ",
+    "reading_romaji": "pe",
+    "meaning_en": "pe",
+    "meaning_id": "pe",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ポ",
+    "kind": "kana",
+    "term": "ポ",
+    "reading_kana": "ポ",
+    "reading_romaji": "po",
+    "meaning_en": "po",
+    "meaning_id": "po",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "dakuten"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:キャ",
+    "kind": "kana",
+    "term": "キャ",
+    "reading_kana": "キャ",
+    "reading_romaji": "kya",
+    "meaning_en": "kya",
+    "meaning_id": "kya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:キュ",
+    "kind": "kana",
+    "term": "キュ",
+    "reading_kana": "キュ",
+    "reading_romaji": "kyu",
+    "meaning_en": "kyu",
+    "meaning_id": "kyu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:キョ",
+    "kind": "kana",
+    "term": "キョ",
+    "reading_kana": "キョ",
+    "reading_romaji": "kyo",
+    "meaning_en": "kyo",
+    "meaning_id": "kyo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:シャ",
+    "kind": "kana",
+    "term": "シャ",
+    "reading_kana": "シャ",
+    "reading_romaji": "sha",
+    "meaning_en": "sha",
+    "meaning_id": "sha",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:シュ",
+    "kind": "kana",
+    "term": "シュ",
+    "reading_kana": "シュ",
+    "reading_romaji": "shu",
+    "meaning_en": "shu",
+    "meaning_id": "shu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ショ",
+    "kind": "kana",
+    "term": "ショ",
+    "reading_kana": "ショ",
+    "reading_romaji": "sho",
+    "meaning_en": "sho",
+    "meaning_id": "sho",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:チャ",
+    "kind": "kana",
+    "term": "チャ",
+    "reading_kana": "チャ",
+    "reading_romaji": "cha",
+    "meaning_en": "cha",
+    "meaning_id": "cha",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:チュ",
+    "kind": "kana",
+    "term": "チュ",
+    "reading_kana": "チュ",
+    "reading_romaji": "chu",
+    "meaning_en": "chu",
+    "meaning_id": "chu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:チョ",
+    "kind": "kana",
+    "term": "チョ",
+    "reading_kana": "チョ",
+    "reading_romaji": "cho",
+    "meaning_en": "cho",
+    "meaning_id": "cho",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ニャ",
+    "kind": "kana",
+    "term": "ニャ",
+    "reading_kana": "ニャ",
+    "reading_romaji": "nya",
+    "meaning_en": "nya",
+    "meaning_id": "nya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ニュ",
+    "kind": "kana",
+    "term": "ニュ",
+    "reading_kana": "ニュ",
+    "reading_romaji": "nyu",
+    "meaning_en": "nyu",
+    "meaning_id": "nyu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ニョ",
+    "kind": "kana",
+    "term": "ニョ",
+    "reading_kana": "ニョ",
+    "reading_romaji": "nyo",
+    "meaning_en": "nyo",
+    "meaning_id": "nyo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ヒャ",
+    "kind": "kana",
+    "term": "ヒャ",
+    "reading_kana": "ヒャ",
+    "reading_romaji": "hya",
+    "meaning_en": "hya",
+    "meaning_id": "hya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ヒュ",
+    "kind": "kana",
+    "term": "ヒュ",
+    "reading_kana": "ヒュ",
+    "reading_romaji": "hyu",
+    "meaning_en": "hyu",
+    "meaning_id": "hyu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ヒョ",
+    "kind": "kana",
+    "term": "ヒョ",
+    "reading_kana": "ヒョ",
+    "reading_romaji": "hyo",
+    "meaning_en": "hyo",
+    "meaning_id": "hyo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ミャ",
+    "kind": "kana",
+    "term": "ミャ",
+    "reading_kana": "ミャ",
+    "reading_romaji": "mya",
+    "meaning_en": "mya",
+    "meaning_id": "mya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ミュ",
+    "kind": "kana",
+    "term": "ミュ",
+    "reading_kana": "ミュ",
+    "reading_romaji": "myu",
+    "meaning_en": "myu",
+    "meaning_id": "myu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ミョ",
+    "kind": "kana",
+    "term": "ミョ",
+    "reading_kana": "ミョ",
+    "reading_romaji": "myo",
+    "meaning_en": "myo",
+    "meaning_id": "myo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:リャ",
+    "kind": "kana",
+    "term": "リャ",
+    "reading_kana": "リャ",
+    "reading_romaji": "rya",
+    "meaning_en": "rya",
+    "meaning_id": "rya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:リュ",
+    "kind": "kana",
+    "term": "リュ",
+    "reading_kana": "リュ",
+    "reading_romaji": "ryu",
+    "meaning_en": "ryu",
+    "meaning_id": "ryu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:リョ",
+    "kind": "kana",
+    "term": "リョ",
+    "reading_kana": "リョ",
+    "reading_romaji": "ryo",
+    "meaning_en": "ryo",
+    "meaning_id": "ryo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ギャ",
+    "kind": "kana",
+    "term": "ギャ",
+    "reading_kana": "ギャ",
+    "reading_romaji": "gya",
+    "meaning_en": "gya",
+    "meaning_id": "gya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ギュ",
+    "kind": "kana",
+    "term": "ギュ",
+    "reading_kana": "ギュ",
+    "reading_romaji": "gyu",
+    "meaning_en": "gyu",
+    "meaning_id": "gyu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ギョ",
+    "kind": "kana",
+    "term": "ギョ",
+    "reading_kana": "ギョ",
+    "reading_romaji": "gyo",
+    "meaning_en": "gyo",
+    "meaning_id": "gyo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ジャ",
+    "kind": "kana",
+    "term": "ジャ",
+    "reading_kana": "ジャ",
+    "reading_romaji": "ja",
+    "meaning_en": "ja",
+    "meaning_id": "ja",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ジュ",
+    "kind": "kana",
+    "term": "ジュ",
+    "reading_kana": "ジュ",
+    "reading_romaji": "ju",
+    "meaning_en": "ju",
+    "meaning_id": "ju",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ジョ",
+    "kind": "kana",
+    "term": "ジョ",
+    "reading_kana": "ジョ",
+    "reading_romaji": "jo",
+    "meaning_en": "jo",
+    "meaning_id": "jo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ビャ",
+    "kind": "kana",
+    "term": "ビャ",
+    "reading_kana": "ビャ",
+    "reading_romaji": "bya",
+    "meaning_en": "bya",
+    "meaning_id": "bya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ビュ",
+    "kind": "kana",
+    "term": "ビュ",
+    "reading_kana": "ビュ",
+    "reading_romaji": "byu",
+    "meaning_en": "byu",
+    "meaning_id": "byu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ビョ",
+    "kind": "kana",
+    "term": "ビョ",
+    "reading_kana": "ビョ",
+    "reading_romaji": "byo",
+    "meaning_en": "byo",
+    "meaning_id": "byo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ピャ",
+    "kind": "kana",
+    "term": "ピャ",
+    "reading_kana": "ピャ",
+    "reading_romaji": "pya",
+    "meaning_en": "pya",
+    "meaning_id": "pya",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ピュ",
+    "kind": "kana",
+    "term": "ピュ",
+    "reading_kana": "ピュ",
+    "reading_romaji": "pyu",
+    "meaning_en": "pyu",
+    "meaning_id": "pyu",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  },
+  {
+    "guid": "kotodama:kana:kata:ピョ",
+    "kind": "kana",
+    "term": "ピョ",
+    "reading_kana": "ピョ",
+    "reading_romaji": "pyo",
+    "meaning_en": "pyo",
+    "meaning_id": "pyo",
+    "jlpt_source": "N5",
+    "jlpt_display": "N5",
+    "tags": [
+      "katakana",
+      "yoon"
+    ]
+  }
+]

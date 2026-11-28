@@ -1,0 +1,1041 @@
+use crate::card::{Card, CardState, Kind, QType, ReviewEvent, SessionKind};
+use crate::prng::Prng;
+use crate::srs::{derive_state, local_day_index};
+use crate::streak::compute_streak;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DrillConfig {
+    pub session_size: usize,
+    pub new_per_day: usize,
+    pub tz_offset_minutes: i32,
+    #[serde(default)]
+    pub extra_new_today: usize,
+}
+
+impl Default for DrillConfig {
+    fn default() -> Self {
+        Self {
+            session_size: 20,
+            new_per_day: 10,
+            tz_offset_minutes: 420, // WIB UTC+7 default; overridden by caller
+            extra_new_today: 0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DrillOption {
+    pub label: String,
+    pub is_correct: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DrillQuestion {
+    pub card_guid: String,
+    pub qtype: QType,
+    pub prompt: String,
+    pub prompt_sub: String,
+    pub answer: String,
+    pub options: Vec<DrillOption>,
+    pub is_retry: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SessionState {
+    pub session_id: String,
+    pub kind: SessionKind,
+    pub started_at: i64,
+    pub questions: Vec<DrillQuestion>,
+    pub current_index: usize,
+    pub correct_count: u32,
+    pub wrong_guids: Vec<String>,
+    pub finished: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HomeSummary {
+    pub due_count: usize,
+    pub new_remaining: usize,
+    pub mastered_count: usize,
+    pub total_cards: usize,
+    pub streak: u32,
+    pub leech_count: usize,
+}
+
+pub fn group_reviews_by_card(reviews: &[ReviewEvent]) -> HashMap<&str, Vec<ReviewEvent>> {
+    let mut map: HashMap<&str, Vec<ReviewEvent>> = HashMap::new();
+    for ev in reviews {
+        map.entry(ev.card_guid.as_str())
+            .or_default()
+            .push(ev.clone());
+    }
+    map
+}
+
+/// Counts how many distinct cards had their first `srs_counted=1` review today (local day).
+pub fn new_cards_learned_today(
+    reviews: &[ReviewEvent],
+    now_ms: i64,
+    tz_offset_minutes: i32,
+) -> usize {
+    let today = local_day_index(now_ms, tz_offset_minutes);
+    let mut first_ts: HashMap<&str, i64> = HashMap::new();
+    for ev in reviews {
+        if ev.srs_counted != 1 {
+            continue;
+        }
+        first_ts
+            .entry(ev.card_guid.as_str())
+            .and_modify(|t| {
+                if ev.ts < *t {
+                    *t = ev.ts;
+                }
+            })
+            .or_insert(ev.ts);
+    }
+    first_ts
+        .values()
+        .filter(|&&ts| local_day_index(ts, tz_offset_minutes) == today)
+        .count()
+}
+
+pub fn compute_home_summary(
+    cards: &[Card],
+    reviews: &[ReviewEvent],
+    kind: SessionKind,
+    now_ms: i64,
+    config: &DrillConfig,
+) -> HomeSummary {
+    let by_card = group_reviews_by_card(reviews);
+    let mut due_count = 0_usize;
+    let mut total_new_available = 0_usize;
+    let mut mastered_count = 0_usize;
+    let mut leech_count = 0_usize;
+    let mut total_cards = 0_usize;
+
+    for card in cards {
+        if !kind.matches(card.kind) {
+            continue;
+        }
+        total_cards += 1;
+        let evs = by_card
+            .get(card.guid.as_str())
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        let st = derive_state(evs, now_ms);
+        if st.is_due {
+            due_count += 1;
+        }
+        if st.is_new {
+            total_new_available += 1;
+        }
+        if st.mastered {
+            mastered_count += 1;
+        }
+        if st.is_leech {
+            leech_count += 1;
+        }
+    }
+
+    let learned_today = new_cards_learned_today(reviews, now_ms, config.tz_offset_minutes);
+    let quota_left = config
+        .new_per_day
+        .saturating_add(config.extra_new_today)
+        .saturating_sub(learned_today);
+    let new_remaining = quota_left.min(total_new_available);
+    let streak = compute_streak(reviews, now_ms, config.tz_offset_minutes);
+
+    HomeSummary {
+        due_count,
+        new_remaining,
+        mastered_count,
+        total_cards,
+        streak,
+        leech_count,
+    }
+}
+
+/// Builds a deterministic drill session (SPEC.md §8.2–8.3).
+/// Returns `None` if there are no due cards and no remaining new quota.
+pub fn build_session(
+    cards: &[Card],
+    reviews: &[ReviewEvent],
+    kind: SessionKind,
+    now_ms: i64,
+    config: &DrillConfig,
+    seed: u64,
+    session_id: String,
+) -> Option<SessionState> {
+    let by_card = group_reviews_by_card(reviews);
+    let mut due_cards: Vec<(&Card, CardState)> = Vec::new();
+    let mut new_cards: Vec<&Card> = Vec::new();
+
+    for card in cards {
+        if !kind.matches(card.kind) {
+            continue;
+        }
+        let evs = by_card
+            .get(card.guid.as_str())
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        let st = derive_state(evs, now_ms);
+        if st.is_due {
+            due_cards.push((card, st));
+        } else if st.is_new {
+            new_cards.push(card);
+        }
+    }
+
+    // Oldest due first; stable tie-break by guid
+    due_cards.sort_by(|a, b| {
+        a.1.due_at
+            .cmp(&b.1.due_at)
+            .then_with(|| a.0.guid.cmp(&b.0.guid))
+    });
+
+    // Respect physical card deck_order (D-018) for new Kanji cards
+    if kind == SessionKind::Kanji {
+        new_cards.sort_by(|a, b| {
+            a.deck_order
+                .unwrap_or(u32::MAX)
+                .cmp(&b.deck_order.unwrap_or(u32::MAX))
+                .then_with(|| a.guid.cmp(&b.guid))
+        });
+    }
+
+    let learned_today = new_cards_learned_today(reviews, now_ms, config.tz_offset_minutes);
+    let new_quota = config
+        .new_per_day
+        .saturating_add(config.extra_new_today)
+        .saturating_sub(learned_today);
+
+    let mut selected: Vec<&Card> = Vec::with_capacity(config.session_size);
+    let mut selected_guids: HashSet<&str> = HashSet::new();
+    for (card, _) in due_cards {
+        if selected.len() >= config.session_size {
+            break;
+        }
+        if selected_guids.insert(card.guid.as_str()) {
+            selected.push(card);
+        }
+    }
+
+    // Soft Smart Pairing in Mixed mode (D-017): if selected Kanji have related_kotoba
+    // waiting in new_cards, prioritize pairing them gently within the new quota.
+    if kind == SessionKind::Mixed {
+        let mut preferred_kotoba: HashSet<&str> = HashSet::new();
+        for c in &selected {
+            if c.kind == Kind::Kanji {
+                for rk in &c.related_kotoba {
+                    preferred_kotoba.insert(rk.as_str());
+                }
+            }
+        }
+        if !preferred_kotoba.is_empty() {
+            new_cards.sort_by_key(|c| {
+                if preferred_kotoba.contains(c.guid.as_str()) {
+                    0_u8
+                } else {
+                    1_u8
+                }
+            });
+        }
+    }
+
+    for card in new_cards.into_iter().take(new_quota) {
+        if selected.len() >= config.session_size {
+            break;
+        }
+        if selected_guids.insert(card.guid.as_str()) {
+            selected.push(card);
+        }
+    }
+
+    if selected.is_empty() {
+        return None;
+    }
+
+    let mut prng = Prng::new(seed);
+    let mut questions = Vec::with_capacity(selected.len());
+    for card in selected {
+        if let Some(q) = build_question(card, cards, &mut prng) {
+            questions.push(q);
+        }
+    }
+
+    if questions.is_empty() {
+        return None;
+    }
+
+    Some(SessionState {
+        session_id,
+        kind,
+        started_at: now_ms,
+        questions,
+        current_index: 0,
+        correct_count: 0,
+        wrong_guids: Vec::new(),
+        finished: false,
+    })
+}
+
+fn pick_qtype(card: &Card, prng: &mut Prng) -> QType {
+    match card.kind {
+        Kind::Kana => {
+            if card.is_kana_ambiguous_target() || prng.gen_range(2) == 0 {
+                QType::KanaToRomaji
+            } else {
+                QType::RomajiToKana
+            }
+        }
+        Kind::Kanji => {
+            if !card.related_kotoba.is_empty() {
+                match prng.gen_range(3) {
+                    0 => QType::KanjiToMeaning,
+                    1 => QType::MeaningToKanji,
+                    _ => QType::KanjiInWordReading,
+                }
+            } else {
+                match prng.gen_range(2) {
+                    0 => QType::KanjiToMeaning,
+                    _ => QType::MeaningToKanji,
+                }
+            }
+        }
+        Kind::Kotoba => match prng.gen_range(2) {
+            0 => QType::TermToMeaning,
+            _ => QType::MeaningToTerm,
+        },
+    }
+}
+
+fn option_label(card: &Card, qtype: QType) -> String {
+    match qtype {
+        QType::KanaToRomaji => card.reading_romaji.clone(),
+        QType::RomajiToKana | QType::MeaningToKanji | QType::MeaningToTerm => card.term.clone(),
+        QType::KanjiToMeaning | QType::TermToMeaning | QType::Listening => {
+            card.display_meaning().to_string()
+        }
+        QType::KanjiToReading | QType::KanjiInWordReading | QType::TermToReading => {
+            card.reading_kana.clone()
+        }
+        QType::MarkKnown => card.term.clone(),
+    }
+}
+
+fn build_question(target: &Card, all_cards: &[Card], prng: &mut Prng) -> Option<DrillQuestion> {
+    let qtype = pick_qtype(target, prng);
+    build_question_with_qtype(target, all_cards, qtype, prng, None)
+}
+
+fn flipped_qtype(card: &Card, prev: QType) -> QType {
+    match prev {
+        QType::KanaToRomaji if !card.is_kana_ambiguous_target() => QType::RomajiToKana,
+        QType::RomajiToKana => QType::KanaToRomaji,
+        QType::TermToMeaning => QType::MeaningToTerm,
+        QType::MeaningToTerm => QType::TermToMeaning,
+        QType::KanjiToMeaning => QType::MeaningToKanji,
+        QType::MeaningToKanji => QType::KanjiToMeaning,
+        other => other,
+    }
+}
+
+fn kanji_radical(card: &Card) -> Option<&str> {
+    card.tags.iter().find_map(|t| t.strip_prefix("radical:"))
+}
+
+fn kanji_strokes(card: &Card) -> Option<i32> {
+    card.tags
+        .iter()
+        .find_map(|t| t.strip_prefix("strokes:")?.parse::<i32>().ok())
+}
+
+fn build_question_with_qtype(
+    target: &Card,
+    all_cards: &[Card],
+    qtype: QType,
+    prng: &mut Prng,
+    avoid_correct_index: Option<usize>,
+) -> Option<DrillQuestion> {
+    // D-017: Kanji-in-Word Reading uses a real linked kotoba word as prompt
+    if qtype == QType::KanjiInWordReading {
+        let linked: Vec<&Card> = target
+            .related_kotoba
+            .iter()
+            .filter_map(|g| all_cards.iter().find(|c| c.guid == *g))
+            .collect();
+        if !linked.is_empty() {
+            let word_card = linked[prng.gen_range(linked.len())];
+            let answer = word_card.reading_kana.clone();
+            let prompt = word_card.term.clone();
+            let prompt_sub = format!("Kanji {} dalam kata · Pilih bacaan", target.term);
+
+            let mut tier1: Vec<&Card> = Vec::new();
+            let mut tier2: Vec<&Card> = Vec::new();
+            for c in all_cards {
+                if c.guid == word_card.guid || c.kind != Kind::Kotoba {
+                    continue;
+                }
+                if c.jlpt_display == word_card.jlpt_display {
+                    tier1.push(c);
+                } else {
+                    tier2.push(c);
+                }
+            }
+            prng.shuffle(&mut tier1);
+            prng.shuffle(&mut tier2);
+
+            let mut seen_labels: HashSet<String> = HashSet::new();
+            seen_labels.insert(answer.clone());
+            let mut options = vec![DrillOption {
+                label: answer.clone(),
+                is_correct: true,
+            }];
+            for cand in tier1.into_iter().chain(tier2) {
+                if options.len() >= 4 {
+                    break;
+                }
+                let lbl = cand.reading_kana.clone();
+                if lbl.is_empty() || seen_labels.contains(&lbl) {
+                    continue;
+                }
+                seen_labels.insert(lbl.clone());
+                options.push(DrillOption {
+                    label: lbl,
+                    is_correct: false,
+                });
+            }
+            if options.len() == 4 {
+                prng.shuffle(&mut options);
+                if let Some(prev_idx) = avoid_correct_index
+                    && let Some(cur_idx) = options.iter().position(|o| o.is_correct)
+                    && cur_idx == prev_idx
+                {
+                    let swap_idx =
+                        (cur_idx + 1 + prng.gen_range(options.len() - 1)) % options.len();
+                    options.swap(cur_idx, swap_idx);
+                }
+                return Some(DrillQuestion {
+                    card_guid: target.guid.clone(),
+                    qtype,
+                    prompt,
+                    prompt_sub,
+                    answer,
+                    options,
+                    is_retry: false,
+                });
+            }
+        }
+        // Fallback if no linked kotoba available
+        return build_question_with_qtype(
+            target,
+            all_cards,
+            QType::KanjiToMeaning,
+            prng,
+            avoid_correct_index,
+        );
+    }
+
+    let answer = option_label(target, qtype);
+
+    let (prompt, prompt_sub) = match qtype {
+        QType::KanaToRomaji => (
+            target.term.clone(),
+            match target.kana_script_tag() {
+                Some("hiragana") => "Hiragana · Pilih romaji".to_string(),
+                Some("katakana") => "Katakana · Pilih romaji".to_string(),
+                _ => "Kana · Pilih romaji".to_string(),
+            },
+        ),
+        QType::RomajiToKana => (
+            target.reading_romaji.clone(),
+            match target.kana_script_tag() {
+                Some("hiragana") => "Pilih huruf Hiragana".to_string(),
+                Some("katakana") => "Pilih huruf Katakana".to_string(),
+                _ => "Pilih huruf Kana".to_string(),
+            },
+        ),
+        QType::KanjiToMeaning | QType::TermToMeaning => {
+            (target.term.clone(), "Pilih arti yang tepat".to_string())
+        }
+        QType::MeaningToKanji | QType::MeaningToTerm => (
+            target.display_meaning().to_string(),
+            "Pilih kata/kanji yang tepat".to_string(),
+        ),
+        QType::KanjiToReading | QType::KanjiInWordReading | QType::TermToReading => {
+            (target.term.clone(), "Pilih bacaan yang tepat".to_string())
+        }
+        QType::Listening => (
+            if !target.reading_kana.is_empty() {
+                target.reading_kana.clone()
+            } else {
+                target.term.clone()
+            },
+            "Dengarkan suara · Pilih arti yang tepat".to_string(),
+        ),
+        QType::MarkKnown => return None,
+    };
+
+    // Candidate distractors: same kind, prefer same script/group (kana) or same JLPT level
+    let mut tier1: Vec<&Card> = Vec::new();
+    let mut tier2: Vec<&Card> = Vec::new();
+    let mut tier3: Vec<&Card> = Vec::new();
+
+    for c in all_cards {
+        if c.guid == target.guid || c.kind != target.kind {
+            continue;
+        }
+        if qtype == QType::RomajiToKana && c.is_kana_ambiguous_target() {
+            continue;
+        }
+        if target.kind == Kind::Kana {
+            let same_script = c.kana_script_tag() == target.kana_script_tag();
+            let same_group = c.kana_group_tag() == target.kana_group_tag();
+            if same_script && same_group {
+                tier1.push(c);
+            } else if same_script {
+                tier2.push(c);
+            } else {
+                tier3.push(c);
+            }
+        } else if target.kind == Kind::Kanji {
+            // D-021 Smart Kanji Distractors: prioritize same radical or similar stroke count (±2)
+            let same_rad =
+                kanji_radical(target).is_some() && kanji_radical(c) == kanji_radical(target);
+            let near_strokes = match (kanji_strokes(target), kanji_strokes(c)) {
+                (Some(a), Some(b)) => (a - b).abs() <= 2,
+                _ => false,
+            };
+            let same_lv = c.jlpt_display == target.jlpt_display;
+            if (same_rad || near_strokes) && same_lv {
+                tier1.push(c);
+            } else if same_lv || near_strokes {
+                tier2.push(c);
+            } else {
+                tier3.push(c);
+            }
+        } else if c.jlpt_display == target.jlpt_display {
+            tier1.push(c);
+        } else {
+            tier2.push(c);
+        }
+    }
+
+    prng.shuffle(&mut tier1);
+    prng.shuffle(&mut tier2);
+    prng.shuffle(&mut tier3);
+
+    let mut seen_labels: HashSet<String> = HashSet::new();
+    seen_labels.insert(answer.clone());
+
+    let mut options = vec![DrillOption {
+        label: answer.clone(),
+        is_correct: true,
+    }];
+
+    for cand in tier1.into_iter().chain(tier2).chain(tier3) {
+        if options.len() >= 4 {
+            break;
+        }
+        let lbl = option_label(cand, qtype);
+        if lbl.is_empty() || seen_labels.contains(&lbl) {
+            continue;
+        }
+        seen_labels.insert(lbl.clone());
+        options.push(DrillOption {
+            label: lbl,
+            is_correct: false,
+        });
+    }
+
+    if options.len() < 4 {
+        return None;
+    }
+
+    prng.shuffle(&mut options);
+
+    // Guarantee the correct answer moves to a DIFFERENT index on retry
+    if let Some(prev_idx) = avoid_correct_index
+        && let Some(cur_idx) = options.iter().position(|o| o.is_correct)
+        && cur_idx == prev_idx
+    {
+        let swap_idx = (cur_idx + 1 + prng.gen_range(options.len() - 1)) % options.len();
+        options.swap(cur_idx, swap_idx);
+    }
+
+    Some(DrillQuestion {
+        card_guid: target.guid.clone(),
+        qtype,
+        prompt,
+        prompt_sub,
+        answer,
+        options,
+        is_retry: false,
+    })
+}
+
+/// Applies the user's answer to the current question, returns `(is_correct, ReviewEvent)`.
+/// Wrong first-attempt answers schedule a single retry at the end of the session (`srs_counted = 0`)
+/// with freshly shuffled distractors, a guaranteed DIFFERENT correct option position, and flipped
+/// question direction when valid.
+pub fn submit_answer(
+    session: &mut SessionState,
+    option_index: usize,
+    now_ms: i64,
+    all_cards: &[Card],
+    retry_seed: u64,
+) -> Option<(bool, ReviewEvent)> {
+    let q = session.questions.get(session.current_index)?.clone();
+    let chosen = q.options.get(option_index)?;
+    let is_correct = chosen.is_correct;
+    let prev_correct_idx = q.options.iter().position(|o| o.is_correct);
+
+    let srs_counted = if q.is_retry { 0 } else { 1 };
+    let event = ReviewEvent {
+        card_guid: q.card_guid.clone(),
+        ts: now_ms,
+        correct: u8::from(is_correct),
+        qtype: q.qtype.as_str().to_string(),
+        hinted: 0,
+        srs_counted,
+        session_id: session.session_id.clone(),
+    };
+
+    if is_correct {
+        if !q.is_retry {
+            session.correct_count += 1;
+        }
+    } else if !q.is_retry {
+        if !session.wrong_guids.contains(&q.card_guid) {
+            session.wrong_guids.push(q.card_guid.clone());
+        }
+        let mut prng =
+            Prng::new(retry_seed ^ (session.questions.len() as u64).wrapping_mul(0x9E37));
+        let mut retry_q = all_cards
+            .iter()
+            .find(|c| c.guid == q.card_guid)
+            .and_then(|target| {
+                let next_qtype = flipped_qtype(target, q.qtype);
+                build_question_with_qtype(
+                    target,
+                    all_cards,
+                    next_qtype,
+                    &mut prng,
+                    prev_correct_idx,
+                )
+            })
+            .unwrap_or_else(|| {
+                let mut fallback = q.clone();
+                prng.shuffle(&mut fallback.options);
+                if let Some(prev) = prev_correct_idx
+                    && let Some(cur) = fallback.options.iter().position(|o| o.is_correct)
+                    && cur == prev
+                {
+                    let swap_idx = (cur + 1) % fallback.options.len();
+                    fallback.options.swap(cur, swap_idx);
+                }
+                fallback
+            });
+        retry_q.is_retry = true;
+        session.questions.push(retry_q);
+    }
+
+    Some((is_correct, event))
+}
+
+/// Builds a quick retry session specifically for cards missed in the just-finished session.
+pub fn build_missed_review_session(
+    wrong_guids: &[String],
+    all_cards: &[Card],
+    now_ms: i64,
+    seed: u64,
+    session_id: String,
+) -> Option<SessionState> {
+    let mut prng = Prng::new(seed);
+    let mut targets: Vec<&Card> = wrong_guids
+        .iter()
+        .filter_map(|g| all_cards.iter().find(|c| &c.guid == g))
+        .collect();
+    if targets.is_empty() {
+        return None;
+    }
+    prng.shuffle(&mut targets);
+    let mut questions = Vec::with_capacity(targets.len());
+    for card in targets {
+        if let Some(mut q) = build_question(card, all_cards, &mut prng) {
+            q.is_retry = true;
+            questions.push(q);
+        }
+    }
+    if questions.is_empty() {
+        return None;
+    }
+    Some(SessionState {
+        session_id,
+        kind: SessionKind::Mixed,
+        started_at: now_ms,
+        questions,
+        current_index: 0,
+        correct_count: 0,
+        wrong_guids: Vec::new(),
+        finished: false,
+    })
+}
+
+pub fn advance_session(session: &mut SessionState) {
+    if session.current_index + 1 < session.questions.len() {
+        session.current_index += 1;
+    } else {
+        session.finished = true;
+    }
+}
+
+/// Builds a Free Practice ("Latihan Bebas") session that does NOT affect SRS intervals.
+/// Every question is marked `is_retry = true` so `submit_answer` records `srs_counted = 0`.
+pub fn build_free_practice_session(
+    cards: &[Card],
+    reviews: &[ReviewEvent],
+    kind: SessionKind,
+    now_ms: i64,
+    session_size: usize,
+    seed: u64,
+    session_id: String,
+) -> Option<SessionState> {
+    let by_card = group_reviews_by_card(reviews);
+    let mut learned: Vec<&Card> = Vec::new();
+    let mut others: Vec<&Card> = Vec::new();
+
+    for card in cards {
+        if !kind.matches(card.kind) {
+            continue;
+        }
+        if by_card.contains_key(card.guid.as_str()) {
+            learned.push(card);
+        } else {
+            others.push(card);
+        }
+    }
+
+    let mut prng = Prng::new(seed);
+    prng.shuffle(&mut learned);
+    prng.shuffle(&mut others);
+
+    let selected: Vec<&Card> = learned
+        .into_iter()
+        .chain(others)
+        .take(session_size.max(1))
+        .collect();
+
+    if selected.is_empty() {
+        return None;
+    }
+
+    let mut questions = Vec::with_capacity(selected.len());
+    for card in selected {
+        if let Some(mut q) = build_question(card, cards, &mut prng) {
+            q.is_retry = true; // Ensures srs_counted = 0 (no SRS disruption)
+            questions.push(q);
+        }
+    }
+
+    if questions.is_empty() {
+        return None;
+    }
+
+    Some(SessionState {
+        session_id,
+        kind,
+        started_at: now_ms,
+        questions,
+        current_index: 0,
+        correct_count: 0,
+        wrong_guids: Vec::new(),
+        finished: false,
+    })
+}
+
+/// Builds a focused drill session for all leech cards (`derive_state.is_leech`, D-020).
+pub fn build_leech_session(
+    cards: &[Card],
+    reviews: &[ReviewEvent],
+    now_ms: i64,
+    session_size: usize,
+    seed: u64,
+    session_id: String,
+) -> Option<SessionState> {
+    let by_card = group_reviews_by_card(reviews);
+    let mut leeches: Vec<&Card> = cards
+        .iter()
+        .filter(|c| {
+            let evs = by_card
+                .get(c.guid.as_str())
+                .map(Vec::as_slice)
+                .unwrap_or(&[]);
+            derive_state(evs, now_ms).is_leech
+        })
+        .collect();
+
+    if leeches.is_empty() {
+        return None;
+    }
+
+    let mut prng = Prng::new(seed);
+    prng.shuffle(&mut leeches);
+
+    let mut questions = Vec::new();
+    for card in leeches.into_iter().take(session_size.max(1)) {
+        if let Some(q) = build_question(card, cards, &mut prng) {
+            questions.push(q);
+        }
+    }
+    if questions.is_empty() {
+        return None;
+    }
+
+    Some(SessionState {
+        session_id,
+        kind: SessionKind::Mixed,
+        started_at: now_ms,
+        questions,
+        current_index: 0,
+        correct_count: 0,
+        wrong_guids: Vec::new(),
+        finished: false,
+    })
+}
+
+/// Builds a 1-card practice session for "Latih Kartu Ini" from Card Detail.
+pub fn build_single_card_session(
+    target: &Card,
+    all_cards: &[Card],
+    now_ms: i64,
+    seed: u64,
+    session_id: String,
+) -> Option<SessionState> {
+    let mut prng = Prng::new(seed);
+    let mut q = build_question(target, all_cards, &mut prng)?;
+    q.is_retry = true; // Single-card quick practice does not disrupt SRS schedule
+    Some(SessionState {
+        session_id,
+        kind: match target.kind {
+            Kind::Kana => SessionKind::Kana,
+            Kind::Kanji => SessionKind::Kanji,
+            Kind::Kotoba => SessionKind::Kotoba,
+        },
+        started_at: now_ms,
+        questions: vec![q],
+        current_index: 0,
+        correct_count: 0,
+        wrong_guids: Vec::new(),
+        finished: false,
+    })
+}
+
+/// Creates a `mark_known` event that jumps a card to MASTERED_STAGE (D-018).
+pub fn make_mark_known_event(card_guid: String, now_ms: i64) -> ReviewEvent {
+    ReviewEvent {
+        card_guid,
+        ts: now_ms,
+        correct: 1,
+        qtype: QType::MarkKnown.as_str().to_string(),
+        hinted: 0,
+        srs_counted: 1,
+        session_id: format!("known_{now_ms}"),
+    }
+}
+
+/// Creates a `reset_due` event so a card becomes immediately due for the next SRS drill
+/// without inflating `total_wrong` or triggering leech status.
+pub fn make_reset_due_event(card_guid: String, now_ms: i64) -> ReviewEvent {
+    ReviewEvent {
+        card_guid,
+        ts: now_ms,
+        correct: 0,
+        qtype: "reset_due".to_string(),
+        hinted: 0,
+        srs_counted: 1,
+        session_id: format!("reset_{now_ms}"),
+    }
+}
+
+/// Builds a real SRS drill session scoped to `lesson_cards` (due first, then all new cards
+/// in the lesson), while drawing rich distractors from `all_cards`.
+pub fn build_lesson_srs_session(
+    lesson_cards: &[Card],
+    all_cards: &[Card],
+    reviews: &[ReviewEvent],
+    now_ms: i64,
+    session_size: usize,
+    seed: u64,
+    session_id: String,
+) -> Option<SessionState> {
+    let by_card = group_reviews_by_card(reviews);
+    let mut due_cards: Vec<(&Card, CardState)> = Vec::new();
+    let mut new_cards: Vec<&Card> = Vec::new();
+
+    for card in lesson_cards {
+        let evs = by_card
+            .get(card.guid.as_str())
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        let st = derive_state(evs, now_ms);
+        if st.is_due {
+            due_cards.push((card, st));
+        } else if st.is_new {
+            new_cards.push(card);
+        }
+    }
+
+    due_cards.sort_by_key(|(c, st)| (st.due_at.unwrap_or(0), c.guid.as_str()));
+
+    let limit = session_size.max(1);
+    let mut selected: Vec<&Card> = due_cards.into_iter().map(|(c, _)| c).take(limit).collect();
+    if selected.len() < limit {
+        let rem = limit - selected.len();
+        selected.extend(new_cards.into_iter().take(rem));
+    }
+
+    if selected.is_empty() {
+        return None;
+    }
+
+    let mut prng = Prng::new(seed);
+    prng.shuffle(&mut selected);
+
+    let distractor_pool = if all_cards.len() >= 4 {
+        all_cards
+    } else {
+        lesson_cards
+    };
+
+    let mut questions = Vec::with_capacity(selected.len());
+    for card in selected {
+        if let Some(q) = build_question(card, distractor_pool, &mut prng) {
+            questions.push(q);
+        }
+    }
+
+    if questions.is_empty() {
+        return None;
+    }
+
+    Some(SessionState {
+        session_id,
+        kind: SessionKind::Kotoba,
+        started_at: now_ms,
+        questions,
+        current_index: 0,
+        correct_count: 0,
+        wrong_guids: Vec::new(),
+        finished: false,
+    })
+}
+
+/// Builds a Free Practice (`srs_counted = 0`) session scoped to `lesson_cards`,
+/// drawing distractors from `all_cards`.
+pub fn build_lesson_free_session(
+    lesson_cards: &[Card],
+    all_cards: &[Card],
+    now_ms: i64,
+    session_size: usize,
+    seed: u64,
+    session_id: String,
+) -> Option<SessionState> {
+    if lesson_cards.is_empty() {
+        return None;
+    }
+    let mut selected: Vec<&Card> = lesson_cards.iter().collect();
+    let mut prng = Prng::new(seed);
+    prng.shuffle(&mut selected);
+    selected.truncate(session_size.max(1));
+
+    let distractor_pool = if all_cards.len() >= 4 {
+        all_cards
+    } else {
+        lesson_cards
+    };
+
+    let mut questions = Vec::with_capacity(selected.len());
+    for card in selected {
+        if let Some(mut q) = build_question(card, distractor_pool, &mut prng) {
+            q.is_retry = true;
+            questions.push(q);
+        }
+    }
+
+    if questions.is_empty() {
+        return None;
+    }
+
+    Some(SessionState {
+        session_id,
+        kind: SessionKind::Kotoba,
+        started_at: now_ms,
+        questions,
+        current_index: 0,
+        correct_count: 0,
+        wrong_guids: Vec::new(),
+        finished: false,
+    })
+}
+
+/// Builds a Listening Drill session (M3 T3.7, `QType::Listening`).
+/// Prioritizes learned/due Kotoba cards, then other Kotoba cards.
+pub fn build_listening_session(
+    cards: &[Card],
+    reviews: &[ReviewEvent],
+    now_ms: i64,
+    session_size: usize,
+    seed: u64,
+    session_id: String,
+) -> Option<SessionState> {
+    let by_card = group_reviews_by_card(reviews);
+    let mut learned: Vec<&Card> = Vec::new();
+    let mut others: Vec<&Card> = Vec::new();
+    for c in cards {
+        if c.kind != Kind::Kotoba {
+            continue;
+        }
+        if by_card.contains_key(c.guid.as_str()) {
+            learned.push(c);
+        } else {
+            others.push(c);
+        }
+    }
+
+    let mut prng = Prng::new(seed);
+    prng.shuffle(&mut learned);
+    prng.shuffle(&mut others);
+
+    let selected: Vec<&Card> = learned
+        .into_iter()
+        .chain(others)
+        .take(session_size.max(1))
+        .collect();
+    if selected.is_empty() {
+        return None;
+    }
+
+    let mut questions = Vec::with_capacity(selected.len());
+    for card in selected {
+        if let Some(q) = build_question_with_qtype(card, cards, QType::Listening, &mut prng, None) {
+            questions.push(q);
+        }
+    }
+    if questions.is_empty() {
+        return None;
+    }
+
+    Some(SessionState {
+        session_id,
+        kind: SessionKind::Kotoba,
+        started_at: now_ms,
+        questions,
+        current_index: 0,
+        correct_count: 0,
+        wrong_guids: Vec::new(),
+        finished: false,
+    })
+}

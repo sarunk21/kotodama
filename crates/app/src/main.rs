@@ -1,0 +1,3384 @@
+mod i18n;
+mod platform;
+
+use kotodama_core::anki_csv::{CsvImportPreview, export_cards_csv, parse_anki_csv};
+use kotodama_core::backup::{UserNote, export_backup, merge_reviews, parse_backup};
+use kotodama_core::card::{Card, Kind, QType, ReviewEvent, SessionKind};
+use kotodama_core::drill::{
+    DrillConfig, SessionState, advance_session, build_free_practice_session, build_leech_session,
+    build_lesson_free_session, build_lesson_srs_session, build_listening_session,
+    build_missed_review_session, build_session, compute_home_summary, group_reviews_by_card,
+    make_mark_known_event, make_reset_due_event, submit_answer,
+};
+use kotodama_core::furigana::{parse_furigana, strip_furigana};
+use kotodama_core::srs::{derive_state, local_day_index};
+use kotodama_core::{load_kana_seed, parse_content_json};
+use leptos::prelude::*;
+use leptos::task::spawn_local;
+use std::collections::{BTreeMap, HashSet};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Screen {
+    Home,
+    Browse,
+    Detail,
+    Drill,
+    Summary,
+    Settings,
+    CsvPreview,
+    CsvDone,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum KanaFilter {
+    All,
+    Hiragana,
+    Katakana,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum KanaGroup {
+    Basic,
+    Dakuten,
+    Yoon,
+}
+
+impl KanaGroup {
+    fn tag(self) -> &'static str {
+        match self {
+            Self::Basic => "basic",
+            Self::Dakuten => "dakuten",
+            Self::Yoon => "yoon",
+        }
+    }
+
+    fn short_label(self) -> &'static str {
+        match self {
+            Self::Basic => "Dasar",
+            Self::Dakuten => "Dakuten",
+            Self::Yoon => "Yōon",
+        }
+    }
+}
+
+type KanaCellItem = (Card, u8, bool, bool);
+type GojuonRow = (&'static str, Vec<Option<KanaCellItem>>);
+
+fn build_gojuon_rows(items: &[KanaCellItem], group: KanaGroup) -> Vec<GojuonRow> {
+    let get = |idx: usize| items.get(idx).cloned();
+    match group {
+        KanaGroup::Basic => vec![
+            ("·", vec![get(0), get(1), get(2), get(3), get(4)]),
+            ("K", vec![get(5), get(6), get(7), get(8), get(9)]),
+            ("S", vec![get(10), get(11), get(12), get(13), get(14)]),
+            ("T", vec![get(15), get(16), get(17), get(18), get(19)]),
+            ("N", vec![get(20), get(21), get(22), get(23), get(24)]),
+            ("H", vec![get(25), get(26), get(27), get(28), get(29)]),
+            ("M", vec![get(30), get(31), get(32), get(33), get(34)]),
+            ("Y", vec![get(35), None, get(36), None, get(37)]),
+            ("R", vec![get(38), get(39), get(40), get(41), get(42)]),
+            ("W", vec![get(43), None, None, None, get(44)]),
+            ("N", vec![get(45), None, None, None, None]),
+        ],
+        KanaGroup::Dakuten => {
+            const LABELS: [&str; 5] = ["G", "Z", "D", "B", "P"];
+            LABELS
+                .iter()
+                .enumerate()
+                .map(|(r, &lbl)| {
+                    let base = r * 5;
+                    (lbl, (0..5).map(|c| get(base + c)).collect())
+                })
+                .collect()
+        }
+        KanaGroup::Yoon => {
+            const LABELS: [&str; 11] = [
+                "KY", "SH", "CH", "NY", "HY", "MY", "RY", "GY", "J", "BY", "PY",
+            ];
+            LABELS
+                .iter()
+                .enumerate()
+                .map(|(r, &lbl)| {
+                    let base = r * 3;
+                    (lbl, (0..3).map(|c| get(base + c)).collect())
+                })
+                .collect()
+        }
+    }
+}
+
+/// Splits `"Pelajaran 05 Salam dan ..."` into `(badge_num, eyebrow, topic)`.
+fn split_lesson_title(raw: &str) -> (String, String, String) {
+    if let Some(rest) = raw.strip_prefix("Pelajaran ") {
+        let mut parts = rest.splitn(2, ' ');
+        let num = parts.next().unwrap_or("").trim();
+        let topic = parts.next().unwrap_or("").trim();
+        if !num.is_empty() && !topic.is_empty() {
+            return (
+                num.to_string(),
+                format!("PELAJARAN {num}"),
+                topic.to_string(),
+            );
+        }
+    }
+    (
+        "詞".to_string(),
+        "KOLEKSI KOTOBA".to_string(),
+        raw.to_string(),
+    )
+}
+
+fn render_ruby_segments(text: &str, show_rt: bool) -> impl IntoView + use<> {
+    let segs = parse_furigana(text);
+    segs.into_iter()
+        .map(move |seg| {
+            if let Some(rt) = seg.reading
+                && show_rt
+            {
+                view! { <ruby>{seg.base}<rt>{rt}</rt></ruby> }.into_any()
+            } else {
+                view! { <span>{seg.base}</span> }.into_any()
+            }
+        })
+        .collect_view()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BrowseFilter {
+    All,
+    Kana,
+    Kanji,
+    Kotoba,
+    Leech,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum JlptFilter {
+    All,
+    N5,
+    N4,
+}
+
+#[derive(Debug, Clone)]
+struct FeedbackState {
+    chosen_index: usize,
+    is_correct: bool,
+    answer: String,
+    card_term: String,
+    card_reading: String,
+    card_romaji: String,
+    example_jp: Option<String>,
+    example_id: Option<String>,
+    note: Option<String>,
+    new_stage: u8,
+    mastered: bool,
+}
+
+#[derive(Debug, Clone)]
+struct CsvDraft {
+    filename: String,
+    file_kb: usize,
+    preview: CsvImportPreview,
+}
+
+fn main() {
+    console_error_panic_hook::set_once();
+    mount_to_body(App);
+}
+
+#[component]
+fn App() -> impl IntoView {
+    let initial_seed: Vec<Card> = load_kana_seed().unwrap_or_default();
+    let (base_cards, set_base_cards) = signal(initial_seed);
+    let (custom_cards, set_custom_cards) = signal(Vec::<Card>::new());
+    let (reviews, set_reviews) = signal(Vec::<ReviewEvent>::new());
+    let (user_notes, set_user_notes) = signal(BTreeMap::<String, UserNote>::new());
+    let (note_draft, set_note_draft) = signal(String::new());
+    let (tts_jp_ok, set_tts_jp_ok) = signal(true);
+    let (furi_revealed, set_furi_revealed) = signal(false);
+    let (settings, set_settings) = signal(BTreeMap::<String, String>::new());
+    let (selected_mode, set_selected_mode) = signal(SessionKind::Mixed);
+    let (kana_filter, set_kana_filter) = signal(KanaFilter::All);
+    let (level_filter, set_level_filter) = signal(JlptFilter::All);
+    let (browse_filter, set_browse_filter) = signal(BrowseFilter::All);
+    let (browse_kana_script, set_browse_kana_script) = signal(KanaFilter::Hiragana);
+    let (browse_kana_group, set_browse_kana_group) = signal(KanaGroup::Basic);
+    let (browse_kanji_level, set_browse_kanji_level) = signal(JlptFilter::All);
+    let (browse_lesson, set_browse_lesson) = signal(Option::<String>::None);
+    let (show_add_card, set_show_add_card) = signal(false);
+    let (ai_key_input, set_ai_key_input) = signal(String::new());
+    let (ai_busy_test, set_ai_busy_test) = signal(false);
+    let (ai_busy_lesson, set_ai_busy_lesson) = signal(false);
+    let (ai_busy_example, set_ai_busy_example) = signal(false);
+    let (ai_busy_mnemonic, set_ai_busy_mnemonic) = signal(false);
+    let (ai_lesson_count, set_ai_lesson_count) = signal(5_usize);
+    let (ai_lesson_hint, set_ai_lesson_hint) = signal(String::new());
+    let (ai_preview_cards, set_ai_preview_cards) = signal(Vec::<Card>::new());
+    let (browse_query, set_browse_query) = signal(String::new());
+    let (browse_limit, set_browse_limit) = signal(50_usize);
+    let (detail_stack, set_detail_stack) = signal(Vec::<String>::new());
+    let (drill_return, set_drill_return) = signal(Screen::Home);
+    let (confirm_del_csv, set_confirm_del_csv) = signal(false);
+    let (active_session, set_active_session) = signal(Option::<SessionState>::None);
+    let (summary_session, set_summary_session) = signal(Option::<SessionState>::None);
+    let (screen, set_screen) = signal(Screen::Home);
+    let (feedback, set_feedback) = signal(Option::<FeedbackState>::None);
+    let (options_revealed, set_options_revealed) = signal(true);
+    let (recall_timer_handle, set_recall_timer_handle) = signal(0_i32);
+    let (last_back_ms, set_last_back_ms) = signal(0_i64);
+    let (exit_toast, set_exit_toast) = signal(false);
+    let (exit_toast_handle, set_exit_toast_handle) = signal(0_i32);
+    let (last_spoken_key, set_last_spoken_key) = signal(String::new());
+    let (loading, set_loading) = signal(true);
+    let (banner_msg, set_banner_msg) = signal(Option::<String>::None);
+    let (banner_timer_handle, set_banner_timer_handle) = signal(0_i32);
+    let (csv_draft, set_csv_draft) = signal(Option::<CsvDraft>::None);
+    let (csv_imported_count, set_csv_imported_count) = signal(0_usize);
+    let (extra_new_today, set_extra_new_today) = signal(0_usize);
+
+    let merge_card_lists = |base: Vec<Card>, custom: Vec<Card>| -> Vec<Card> {
+        if custom.is_empty() {
+            return base;
+        }
+        let mut custom_map: std::collections::HashMap<String, Card> =
+            custom.iter().map(|c| (c.guid.clone(), c.clone())).collect();
+        let mut combined: Vec<Card> = base
+            .into_iter()
+            .map(|b| custom_map.remove(&b.guid).unwrap_or(b))
+            .collect();
+        for c in custom {
+            if let Some(remaining) = custom_map.remove(&c.guid) {
+                combined.push(remaining);
+            }
+        }
+        combined
+    };
+
+    let all_cards = move || merge_card_lists(base_cards.get(), custom_cards.get());
+
+    let all_cards_untracked =
+        move || merge_card_lists(base_cards.get_untracked(), custom_cards.get_untracked());
+
+    let deepseek_key = move || {
+        settings
+            .get()
+            .get("deepseek_api_key")
+            .cloned()
+            .unwrap_or_default()
+    };
+    let deepseek_key_untracked = move || {
+        settings
+            .get_untracked()
+            .get("deepseek_api_key")
+            .cloned()
+            .unwrap_or_default()
+    };
+
+    let new_per_day = move || {
+        settings
+            .get()
+            .get("new_per_day")
+            .and_then(|v| v.parse::<usize>().ok())
+            .unwrap_or(10)
+    };
+    let session_size = move || {
+        settings
+            .get()
+            .get("session_size")
+            .and_then(|v| v.parse::<usize>().ok())
+            .unwrap_or(20)
+    };
+    let recall_mode = move || -> String {
+        let s = settings.get();
+        if let Some(m) = s.get("recall_mode") {
+            return m.clone();
+        }
+        if s.get("recall_first")
+            .is_some_and(|v| v == "1" || v == "true")
+        {
+            return "tap".to_string();
+        }
+        "off".to_string()
+    };
+    let schedule_recall_reveal = move || {
+        platform::clear_timeout(recall_timer_handle.get_untracked());
+        set_recall_timer_handle.set(0);
+        match recall_mode().as_str() {
+            "tap" => set_options_revealed.set(false),
+            "2s" => {
+                set_options_revealed.set(false);
+                let h = platform::set_timeout_ms(2000, move || {
+                    set_options_revealed.set(true);
+                });
+                set_recall_timer_handle.set(h);
+            }
+            "3s" => {
+                set_options_revealed.set(false);
+                let h = platform::set_timeout_ms(3000, move || {
+                    set_options_revealed.set(true);
+                });
+                set_recall_timer_handle.set(h);
+            }
+            _ => set_options_revealed.set(true),
+        }
+    };
+    let auto_tts = move || {
+        settings
+            .get()
+            .get("auto_tts")
+            .map(|v| v != "0" && v != "false")
+            .unwrap_or(true)
+    };
+    let is_dusk = move || settings.get().get("theme").is_some_and(|v| v == "dusk");
+    let furigana_mode = move || {
+        settings
+            .get()
+            .get("furigana_mode")
+            .cloned()
+            .unwrap_or_else(|| "tap".to_string())
+    };
+
+    let open_detail = move |guid: String| {
+        platform::haptic_tap();
+        let existing_note = user_notes
+            .get_untracked()
+            .get(&guid)
+            .map(|n| n.note.clone())
+            .unwrap_or_default();
+        set_note_draft.set(existing_note);
+        set_furi_revealed.set(false);
+        set_detail_stack.set(vec![guid]);
+        set_screen.set(Screen::Detail);
+    };
+
+    let push_detail = move |guid: String| {
+        platform::haptic_tap();
+        let existing_note = user_notes
+            .get_untracked()
+            .get(&guid)
+            .map(|n| n.note.clone())
+            .unwrap_or_default();
+        set_note_draft.set(existing_note);
+        set_furi_revealed.set(false);
+        set_detail_stack.update(|st| {
+            if st.last().map(String::as_str) != Some(guid.as_str()) {
+                st.push(guid);
+            }
+        });
+    };
+
+    let handle_back = move || match screen.get_untracked() {
+        Screen::Detail => {
+            let popped_to_prev = detail_stack.get_untracked().len() > 1;
+            if popped_to_prev {
+                set_detail_stack.update(|st| {
+                    st.pop();
+                });
+            } else {
+                set_detail_stack.set(Vec::new());
+                set_screen.set(Screen::Browse);
+            }
+        }
+        Screen::Browse => {
+            if show_add_card.get_untracked() {
+                set_show_add_card.set(false);
+            } else if browse_lesson.get_untracked().is_some() {
+                set_browse_lesson.set(None);
+            } else if !browse_query.get_untracked().trim().is_empty() {
+                set_browse_query.set(String::new());
+                set_browse_limit.set(50);
+            } else {
+                set_screen.set(Screen::Home);
+            }
+        }
+        Screen::Settings => {
+            if confirm_del_csv.get_untracked() {
+                set_confirm_del_csv.set(false);
+            } else {
+                set_screen.set(Screen::Home);
+            }
+        }
+        Screen::CsvPreview | Screen::CsvDone => {
+            set_screen.set(Screen::Settings);
+        }
+        Screen::Drill => {
+            platform::clear_timeout(recall_timer_handle.get_untracked());
+            set_recall_timer_handle.set(0);
+            set_feedback.set(None);
+            set_screen.set(drill_return.get_untracked());
+        }
+        Screen::Summary => {
+            set_screen.set(drill_return.get_untracked());
+        }
+        Screen::Home => {
+            let now = platform::now_ms();
+            let prev = last_back_ms.get_untracked();
+            if now - prev <= 2000 {
+                platform::exit_app();
+            } else {
+                set_last_back_ms.set(now);
+                set_exit_toast.set(true);
+                platform::clear_timeout(exit_toast_handle.get_untracked());
+                let h = platform::set_timeout_ms(2000, move || {
+                    set_exit_toast.set(false);
+                    set_exit_toast_handle.set(0);
+                });
+                set_exit_toast_handle.set(h);
+            }
+        }
+    };
+
+    // Auto-clear transient banner whenever user navigates to a different screen
+    Effect::new(move |prev_screen: Option<Screen>| {
+        let cur = screen.get();
+        if let Some(prev) = prev_screen
+            && prev != cur
+        {
+            platform::clear_timeout(banner_timer_handle.get_untracked());
+            set_banner_timer_handle.set(0);
+            set_banner_msg.set(None);
+        }
+        cur
+    });
+
+    // Auto-dismiss transient toast after 3.5 seconds (user can still tap to close early)
+    Effect::new(move |_| {
+        platform::clear_timeout(banner_timer_handle.get_untracked());
+        if banner_msg.get().is_some() {
+            let h = platform::set_timeout_ms(3500, move || {
+                set_banner_msg.set(None);
+                set_banner_timer_handle.set(0);
+            });
+            set_banner_timer_handle.set(h);
+        } else {
+            set_banner_timer_handle.set(0);
+        }
+    });
+
+    // Load SQLite reviews, settings, custom CSV cards, and active session on startup
+    Effect::new(move |_| {
+        platform::register_back_handler(handle_back);
+        spawn_local(async move {
+            // Check ja-JP TTS availability for Listening mode (T3.7)
+            let jp_ok = platform::tts_is_japanese_available().await;
+            set_tts_jp_ok.set(jp_ok);
+            // Load static M2 content.json bundle (Kana + Kanji + Kotoba)
+            if let Ok(raw) = platform::load_content_json().await
+                && let Ok(parsed) = parse_content_json(&raw)
+                && !parsed.is_empty()
+            {
+                set_base_cards.set(parsed);
+            }
+            match platform::db_open().await {
+                Ok(()) => {
+                    if let Ok(revs) = platform::db_load_reviews().await {
+                        set_reviews.set(revs);
+                    }
+                    if let Ok(notes) = platform::db_load_user_notes().await {
+                        let map: BTreeMap<String, UserNote> = notes
+                            .into_iter()
+                            .map(|n| (n.card_guid.clone(), n))
+                            .collect();
+                        set_user_notes.set(map);
+                    }
+                    if let Ok(sets) = platform::db_load_settings().await {
+                        // Restore today's bonus quota if it matches today's local day
+                        let today_key =
+                            local_day_index(platform::now_ms(), platform::tz_offset_minutes())
+                                .to_string();
+                        if sets.get("extra_new_day").map(String::as_str) == Some(today_key.as_str())
+                            && let Some(n) = sets
+                                .get("extra_new_count")
+                                .and_then(|v| v.parse::<usize>().ok())
+                        {
+                            set_extra_new_today.set(n);
+                        }
+                        set_settings.set(sets);
+                    }
+                    if let Ok(custom) = platform::db_load_custom_cards().await {
+                        if !custom.is_empty() {
+                            set_selected_mode.set(SessionKind::Mixed);
+                        }
+                        set_custom_cards.set(custom);
+                    }
+                    if let Ok(sess) = platform::db_load_active_session().await {
+                        set_active_session.set(sess);
+                    }
+                }
+                Err(e) => {
+                    set_banner_msg.set(Some(format!("Gagal membuka database lokal: {e}")));
+                }
+            }
+            set_loading.set(false);
+        });
+    });
+
+    // Auto-play TTS when a Japanese-prompt or Listening drill question appears
+    Effect::new(move |_| {
+        if screen.get() != Screen::Drill || feedback.get().is_some() {
+            return;
+        }
+        let Some(sess) = active_session.get() else {
+            return;
+        };
+        let Some(q) = sess.questions.get(sess.current_index) else {
+            return;
+        };
+        let is_listening = q.qtype == QType::Listening;
+        if !is_listening && !auto_tts() {
+            return;
+        }
+        let can_speak = matches!(
+            q.qtype,
+            QType::KanaToRomaji
+                | QType::TermToMeaning
+                | QType::TermToReading
+                | QType::KanjiInWordReading
+                | QType::Listening
+        );
+        if !can_speak {
+            return;
+        }
+        let key = format!("{}:{}", sess.session_id, sess.current_index);
+        if last_spoken_key.get_untracked() == key {
+            return;
+        }
+        set_last_spoken_key.set(key);
+        let txt = if q.qtype == QType::KanjiInWordReading {
+            q.answer.clone()
+        } else if is_listening {
+            q.prompt.clone()
+        } else {
+            let cards_vec = all_cards_untracked();
+            cards_vec
+                .iter()
+                .find(|c| c.guid == q.card_guid)
+                .map(|c| {
+                    if !c.reading_kana.is_empty() {
+                        c.reading_kana.clone()
+                    } else {
+                        c.term.clone()
+                    }
+                })
+                .unwrap_or_else(|| q.prompt.clone())
+        };
+        if !txt.is_empty() {
+            spawn_local(async move {
+                platform::tts_speak(&txt).await;
+            });
+        }
+    });
+
+    let update_setting = move |key: &'static str, value: String| {
+        set_settings.update(|map| {
+            map.insert(key.to_string(), value.clone());
+        });
+        spawn_local(async move {
+            if let Err(e) = platform::db_set_setting(key, &value).await {
+                set_banner_msg.set(Some(format!("Gagal menyimpan pengaturan: {e}")));
+            }
+        });
+    };
+
+    let add_bonus_quota = move |_| {
+        let next = extra_new_today.get_untracked() + 10;
+        let today_key =
+            local_day_index(platform::now_ms(), platform::tz_offset_minutes()).to_string();
+        set_extra_new_today.set(next);
+        update_setting("extra_new_day", today_key);
+        update_setting("extra_new_count", next.to_string());
+    };
+
+    let filtered_pool_untracked = move || {
+        let mut combined = all_cards_untracked();
+        let mode = selected_mode.get_untracked();
+        let kf = kana_filter.get_untracked();
+        let lf = level_filter.get_untracked();
+        if mode == SessionKind::Kana && kf != KanaFilter::All {
+            let tag = if kf == KanaFilter::Hiragana {
+                "hiragana"
+            } else {
+                "katakana"
+            };
+            combined.retain(|c| c.kind == Kind::Kana && c.kana_script_tag() == Some(tag));
+        } else if mode == SessionKind::Kanji && lf != JlptFilter::All {
+            let lv = if lf == JlptFilter::N5 { "N5" } else { "N4" };
+            // Retain non-Kanji (Kotoba) so KanjiInWordReading (D-017) can resolve related_kotoba
+            combined.retain(|c| c.kind != Kind::Kanji || c.jlpt_display == lv);
+        } else if mode == SessionKind::Kotoba && lf != JlptFilter::All {
+            let lv = if lf == JlptFilter::N5 { "N5" } else { "N4" };
+            combined.retain(|c| c.kind != Kind::Kotoba || c.jlpt_display == lv);
+        }
+        combined
+    };
+
+    let start_new_session = move || {
+        let now = platform::now_ms();
+        let cfg = DrillConfig {
+            session_size: session_size(),
+            new_per_day: new_per_day(),
+            tz_offset_minutes: platform::tz_offset_minutes(),
+            extra_new_today: extra_new_today.get_untracked(),
+        };
+        let sid = format!("s_{now}");
+        let seed = (now as u64) ^ 0x5A17_C0DE;
+        let cards_vec = filtered_pool_untracked();
+        let revs_vec = reviews.get_untracked();
+        let mode = selected_mode.get_untracked();
+        if let Some(sess) = build_session(&cards_vec, &revs_vec, mode, now, &cfg, seed, sid) {
+            platform::haptic_tap();
+            set_drill_return.set(Screen::Home);
+            set_feedback.set(None);
+            set_last_spoken_key.set(String::new());
+            set_active_session.set(Some(sess.clone()));
+            schedule_recall_reveal();
+            set_screen.set(Screen::Drill);
+            spawn_local(async move {
+                let _ = platform::db_save_session(&sess).await;
+            });
+        } else {
+            set_banner_msg.set(Some(i18n::HOME_DONE_TITLE.to_string()));
+        }
+    };
+
+    let start_free_practice = move || {
+        let now = platform::now_ms();
+        let sid = format!("fp_{now}");
+        let seed = (now as u64) ^ 0xF00D_CAFE;
+        let cards_vec = filtered_pool_untracked();
+        let revs_vec = reviews.get_untracked();
+        let mode = selected_mode.get_untracked();
+        if let Some(sess) =
+            build_free_practice_session(&cards_vec, &revs_vec, mode, now, session_size(), seed, sid)
+        {
+            platform::haptic_tap();
+            set_drill_return.set(Screen::Home);
+            set_feedback.set(None);
+            set_last_spoken_key.set(String::new());
+            set_active_session.set(Some(sess.clone()));
+            schedule_recall_reveal();
+            set_screen.set(Screen::Drill);
+            spawn_local(async move {
+                let _ = platform::db_save_session(&sess).await;
+            });
+        }
+    };
+
+    let start_group_practice = move |cards_subset: Vec<Card>| {
+        if cards_subset.len() < 4 {
+            return;
+        }
+        let now = platform::now_ms();
+        let sid = format!("fp_grp_{now}");
+        let seed = (now as u64) ^ 0x60A0_CAFE;
+        let revs_vec = reviews.get_untracked();
+        let count = session_size().min(cards_subset.len());
+        if let Some(sess) = build_free_practice_session(
+            &cards_subset,
+            &revs_vec,
+            SessionKind::Kana,
+            now,
+            count,
+            seed,
+            sid,
+        ) {
+            platform::haptic_tap();
+            set_drill_return.set(Screen::Browse);
+            set_feedback.set(None);
+            set_last_spoken_key.set(String::new());
+            set_active_session.set(Some(sess.clone()));
+            schedule_recall_reveal();
+            set_screen.set(Screen::Drill);
+            spawn_local(async move {
+                let _ = platform::db_save_session(&sess).await;
+            });
+        }
+    };
+
+    let start_leech_drill = move || {
+        let now = platform::now_ms();
+        let sid = format!("leech_{now}");
+        let seed = (now as u64) ^ 0x1EEC_4000;
+        let cards_vec = all_cards_untracked();
+        let revs_vec = reviews.get_untracked();
+        if let Some(sess) =
+            build_leech_session(&cards_vec, &revs_vec, now, session_size(), seed, sid)
+        {
+            platform::haptic_tap();
+            set_drill_return.set(Screen::Home);
+            set_feedback.set(None);
+            set_last_spoken_key.set(String::new());
+            set_active_session.set(Some(sess.clone()));
+            schedule_recall_reveal();
+            set_screen.set(Screen::Drill);
+            spawn_local(async move {
+                let _ = platform::db_save_session(&sess).await;
+            });
+        }
+    };
+
+    let start_missed_review = move |wrong_guids: Vec<String>| {
+        let now = platform::now_ms();
+        let sid = format!("fp_missed_{now}");
+        let seed = (now as u64) ^ 0xBAD0_C0DE;
+        let cards_vec = all_cards_untracked();
+        if let Some(sess) = build_missed_review_session(&wrong_guids, &cards_vec, now, seed, sid) {
+            platform::haptic_tap();
+            set_feedback.set(None);
+            set_last_spoken_key.set(String::new());
+            set_active_session.set(Some(sess));
+            schedule_recall_reveal();
+            set_screen.set(Screen::Drill);
+        }
+    };
+
+    let start_lesson_srs = move |lesson_cards: Vec<Card>| {
+        let now = platform::now_ms();
+        let sid = format!("les_{now}");
+        let seed = (now as u64) ^ 0x1E55_0100;
+        let all_vec = all_cards_untracked();
+        let revs_vec = reviews.get_untracked();
+        if let Some(sess) = build_lesson_srs_session(
+            &lesson_cards,
+            &all_vec,
+            &revs_vec,
+            now,
+            session_size(),
+            seed,
+            sid,
+        ) {
+            platform::haptic_tap();
+            set_drill_return.set(Screen::Browse);
+            set_feedback.set(None);
+            set_last_spoken_key.set(String::new());
+            set_active_session.set(Some(sess.clone()));
+            schedule_recall_reveal();
+            set_screen.set(Screen::Drill);
+            spawn_local(async move {
+                let _ = platform::db_save_session(&sess).await;
+            });
+        }
+    };
+
+    let start_lesson_free = move |lesson_cards: Vec<Card>| {
+        let now = platform::now_ms();
+        let sid = format!("fp_les_{now}");
+        let seed = (now as u64) ^ 0x1E55_F00D;
+        let all_vec = all_cards_untracked();
+        if let Some(sess) =
+            build_lesson_free_session(&lesson_cards, &all_vec, now, session_size(), seed, sid)
+        {
+            platform::haptic_tap();
+            set_drill_return.set(Screen::Browse);
+            set_feedback.set(None);
+            set_last_spoken_key.set(String::new());
+            set_active_session.set(Some(sess.clone()));
+            schedule_recall_reveal();
+            set_screen.set(Screen::Drill);
+            spawn_local(async move {
+                let _ = platform::db_save_session(&sess).await;
+            });
+        }
+    };
+
+    let start_listening_drill = move || {
+        if !tts_jp_ok.get_untracked() {
+            set_banner_msg.set(Some(i18n::HOME_LISTENING_UNAVAILABLE.to_string()));
+            return;
+        }
+        let now = platform::now_ms();
+        let sid = format!("listen_{now}");
+        let seed = (now as u64) ^ 0x1157_E100;
+        let all_vec = all_cards_untracked();
+        let revs_vec = reviews.get_untracked();
+        if let Some(sess) =
+            build_listening_session(&all_vec, &revs_vec, now, session_size(), seed, sid)
+        {
+            platform::haptic_tap();
+            set_drill_return.set(Screen::Home);
+            set_feedback.set(None);
+            set_furi_revealed.set(false);
+            set_last_spoken_key.set(String::new());
+            set_active_session.set(Some(sess.clone()));
+            schedule_recall_reveal();
+            set_screen.set(Screen::Drill);
+            spawn_local(async move {
+                let _ = platform::db_save_session(&sess).await;
+            });
+        }
+    };
+
+    let save_user_note = move |guid: String| {
+        let trimmed: String = note_draft
+            .get_untracked()
+            .trim()
+            .chars()
+            .take(280)
+            .collect();
+        let now = platform::now_ms();
+        platform::haptic_tap();
+        set_user_notes.update(|map| {
+            if trimmed.is_empty() {
+                map.remove(&guid);
+            } else {
+                map.insert(
+                    guid.clone(),
+                    UserNote {
+                        card_guid: guid.clone(),
+                        note: trimmed.clone(),
+                        updated_at: now,
+                    },
+                );
+            }
+        });
+        set_banner_msg.set(Some(i18n::DETAIL_USER_NOTE_SAVED.to_string()));
+        spawn_local(async move {
+            let _ = platform::db_save_user_note(&guid, &trimmed, now).await;
+        });
+    };
+
+    let reset_card_due = move |guid: String| {
+        platform::haptic_tap();
+        let ev = make_reset_due_event(guid, platform::now_ms());
+        set_reviews.update(|r| r.push(ev.clone()));
+        set_banner_msg.set(Some(i18n::DETAIL_RESET_DUE_OK.to_string()));
+        spawn_local(async move {
+            let _ = platform::db_insert_review(&ev).await;
+        });
+    };
+
+    let on_ai_test_key = move |_| {
+        let key = {
+            let typed = ai_key_input.get_untracked().trim().to_string();
+            if !typed.is_empty() {
+                typed
+            } else {
+                deepseek_key_untracked()
+            }
+        };
+        if key.is_empty() {
+            set_banner_msg.set(Some(i18n::AI_NEED_KEY.to_string()));
+            return;
+        }
+        set_ai_busy_test.set(true);
+        spawn_local(async move {
+            let res = platform::ai_chat_json(
+                &key,
+                "Reply with a minimal JSON object: {\"ok\": true}",
+                "Test connection. Return JSON.",
+            )
+            .await;
+            set_ai_busy_test.set(false);
+            match res {
+                Ok(_) => set_banner_msg.set(Some(
+                    "Koneksi DeepSeek berhasil! API Key aktif.".to_string(),
+                )),
+                Err(e) => set_banner_msg.set(Some(e)),
+            }
+        });
+    };
+
+    let on_ai_generate_lesson = move |lesson_tag: String, existing_terms: Vec<String>| {
+        let key = deepseek_key_untracked();
+        if key.is_empty() {
+            set_banner_msg.set(Some(i18n::AI_NEED_KEY.to_string()));
+            return;
+        }
+        let count = ai_lesson_count.get_untracked();
+        let extra_hint = ai_lesson_hint.get_untracked().trim().to_string();
+        let existing_csv = existing_terms
+            .into_iter()
+            .take(40)
+            .collect::<Vec<_>>()
+            .join(", ");
+        set_ai_busy_lesson.set(true);
+        set_banner_msg.set(None);
+        spawn_local(async move {
+            let sys = "Kamu adalah guru bahasa Jepang JLPT N5-N4 untuk pelajar Indonesia. \
+Selalu balas HANYA objek JSON valid dengan format: \
+{\"cards\":[{\"term\":\"注文\",\"reading_kana\":\"ちゅうもん\",\"reading_romaji\":\"chuumon\",\"meaning_id\":\"pesanan, memesan\",\"example_jp\":\"すみません、{注文|ちゅうもん}をお{願|ねが}いします。\",\"example_id\":\"Permisi, saya mau memesan.\",\"note\":\"Catatan singkat pemakaian.\"}]}. \
+Wajib gunakan markup furigana {kanji|kana} pada setiap kanji di example_jp. Semua arti, terjemahan contoh, dan catatan wajib Bahasa Indonesia natural.";
+            let mut usr = format!(
+                "Buatkan {count} kosakata Jepang (JLPT N5-N4) yang relevan untuk bab \"{lesson_tag}\". \
+JANGAN ulangi kata yang sudah ada: [{existing_csv}]."
+            );
+            if !extra_hint.is_empty() {
+                usr.push_str(&format!(" Arahan tambahan pengguna: {extra_hint}."));
+            }
+            usr.push_str(" Kembalikan dalam JSON.");
+
+            match platform::ai_chat_json(&key, sys, &usr).await {
+                Ok(raw) => {
+                    #[derive(serde::Deserialize)]
+                    struct AiCardItem {
+                        term: String,
+                        #[serde(default)]
+                        reading_kana: String,
+                        #[serde(default)]
+                        reading_romaji: String,
+                        #[serde(default)]
+                        meaning_id: String,
+                        #[serde(default)]
+                        example_jp: Option<String>,
+                        #[serde(default)]
+                        example_id: Option<String>,
+                        #[serde(default)]
+                        note: Option<String>,
+                    }
+                    #[derive(serde::Deserialize)]
+                    struct AiCardsResp {
+                        #[serde(default)]
+                        cards: Vec<AiCardItem>,
+                    }
+                    match serde_json::from_str::<AiCardsResp>(&raw) {
+                        Ok(parsed) => {
+                            let now = platform::now_ms();
+                            let built: Vec<Card> = parsed
+                                .cards
+                                .into_iter()
+                                .enumerate()
+                                .filter_map(|(idx, item)| {
+                                    let term = item.term.trim().to_string();
+                                    let meaning = item.meaning_id.trim().to_string();
+                                    if term.is_empty() || meaning.is_empty() {
+                                        return None;
+                                    }
+                                    let reading_kana = if item.reading_kana.trim().is_empty() {
+                                        term.clone()
+                                    } else {
+                                        item.reading_kana.trim().to_string()
+                                    };
+                                    let jlpt = if lesson_tag.contains("N4") {
+                                        "N4"
+                                    } else {
+                                        "N5"
+                                    };
+                                    Some(Card {
+                                        guid: format!("kotodama:custom:ai:{now}:{idx}"),
+                                        kind: Kind::Kotoba,
+                                        term,
+                                        reading_kana,
+                                        reading_romaji: item.reading_romaji.trim().to_string(),
+                                        meaning_en: meaning.clone(),
+                                        meaning_id: Some(meaning),
+                                        jlpt_source: jlpt.to_string(),
+                                        jlpt_display: jlpt.to_string(),
+                                        deck_order: None,
+                                        tags: vec![lesson_tag.clone(), "AI DeepSeek".to_string()],
+                                        related_kotoba: Vec::new(),
+                                        source_name: Some("DeepSeek AI".to_string()),
+                                        source_ref: Some(lesson_tag.clone()),
+                                        example_jp: item
+                                            .example_jp
+                                            .filter(|s| !s.trim().is_empty()),
+                                        example_id: item
+                                            .example_id
+                                            .filter(|s| !s.trim().is_empty()),
+                                        note: item.note.filter(|s| !s.trim().is_empty()),
+                                    })
+                                })
+                                .collect();
+                            if built.is_empty() {
+                                set_banner_msg.set(Some(
+                                    "DeepSeek tidak mengembalikan kartu yang valid.".to_string(),
+                                ));
+                            } else {
+                                set_ai_preview_cards.set(built);
+                            }
+                        }
+                        Err(e) => {
+                            set_banner_msg.set(Some(format!("Gagal membaca JSON DeepSeek: {e}")))
+                        }
+                    }
+                }
+                Err(e) => set_banner_msg.set(Some(e)),
+            }
+            set_ai_busy_lesson.set(false);
+        });
+    };
+
+    let on_ai_save_preview = move |_| {
+        let preview = ai_preview_cards.get_untracked();
+        if preview.is_empty() {
+            return;
+        }
+        let now = platform::now_ms();
+        platform::haptic_tap();
+        set_custom_cards.update(|list| list.extend(preview.clone()));
+        set_ai_preview_cards.set(Vec::new());
+        set_ai_lesson_hint.set(String::new());
+        set_show_add_card.set(false);
+        set_banner_msg.set(Some(i18n::LESSON_AI_SAVED_OK.to_string()));
+        spawn_local(async move {
+            if let Err(e) = platform::db_save_custom_cards(&preview, now).await {
+                set_banner_msg.set(Some(format!("Gagal menyimpan kartu AI: {e}")));
+            }
+        });
+    };
+
+    let on_ai_generate_mnemonic = move |card: Card| {
+        let key = deepseek_key_untracked();
+        if key.is_empty() {
+            set_banner_msg.set(Some(i18n::AI_NEED_KEY.to_string()));
+            return;
+        }
+        set_ai_busy_mnemonic.set(true);
+        set_banner_msg.set(None);
+        spawn_local(async move {
+            let sys = "Kamu adalah ahli mnemonik bahasa Jepang untuk pelajar Indonesia. \
+Balas HANYA JSON: {\"mnemonic\": \"1 kalimat cerita singkat, visual, kreatif & mudah diingat dalam Bahasa Indonesia (maksimal 240 karakter)\"}.";
+            let usr = format!(
+                "Buatkan 1 kalimat mnemonik Bahasa Indonesia untuk mengingat kartu Jepang ini: \
+term=\"{}\", bacaan=\"{}\", arti=\"{}\", catatan=\"{}\". Kembalikan JSON.",
+                card.term,
+                card.reading_kana,
+                card.display_meaning(),
+                card.note.as_deref().unwrap_or("")
+            );
+            match platform::ai_chat_json(&key, sys, &usr).await {
+                Ok(raw) => {
+                    #[derive(serde::Deserialize)]
+                    struct MnemonicResp {
+                        #[serde(default)]
+                        mnemonic: String,
+                    }
+                    match serde_json::from_str::<MnemonicResp>(&raw) {
+                        Ok(p) if !p.mnemonic.trim().is_empty() => {
+                            let clean: String = p.mnemonic.trim().chars().take(280).collect();
+                            set_note_draft.set(clean);
+                            set_banner_msg.set(Some(
+                                "Draf cerita AI siap — cek lalu klik Simpan Cerita.".to_string(),
+                            ));
+                        }
+                        _ => set_banner_msg
+                            .set(Some("Gagal membaca mnemonik dari DeepSeek.".to_string())),
+                    }
+                }
+                Err(e) => set_banner_msg.set(Some(e)),
+            }
+            set_ai_busy_mnemonic.set(false);
+        });
+    };
+
+    let on_ai_generate_example = move |card: Card| {
+        let key = deepseek_key_untracked();
+        if key.is_empty() {
+            set_banner_msg.set(Some(i18n::AI_NEED_KEY.to_string()));
+            return;
+        }
+        set_ai_busy_example.set(true);
+        set_banner_msg.set(None);
+        spawn_local(async move {
+            let sys = "Kamu adalah guru bahasa Jepang JLPT N5-N4 untuk pelajar Indonesia. \
+Balas HANYA JSON: {\"example_jp\": \"kalimat Jepang natural dengan furigana {kanji|kana} untuk semua kanji\", \"example_id\": \"terjemahan Bahasa Indonesia natural\"}.";
+            let usr = format!(
+                "Buatkan 1 kalimat contoh pendek dan natural (JLPT N5-N4) yang memakai kata/kanji \"{}\" (bacaan: {}, arti: {}). \
+Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
+                card.term,
+                card.reading_kana,
+                card.display_meaning()
+            );
+            match platform::ai_chat_json(&key, sys, &usr).await {
+                Ok(raw) => {
+                    #[derive(serde::Deserialize)]
+                    struct ExResp {
+                        #[serde(default)]
+                        example_jp: String,
+                        #[serde(default)]
+                        example_id: String,
+                    }
+                    match serde_json::from_str::<ExResp>(&raw) {
+                        Ok(p) if !p.example_jp.trim().is_empty() => {
+                            let mut updated = card.clone();
+                            updated.example_jp = Some(p.example_jp.trim().to_string());
+                            updated.example_id = if p.example_id.trim().is_empty() {
+                                None
+                            } else {
+                                Some(p.example_id.trim().to_string())
+                            };
+                            let now = platform::now_ms();
+                            set_custom_cards.update(|list| {
+                                if let Some(slot) = list.iter_mut().find(|c| c.guid == updated.guid)
+                                {
+                                    *slot = updated.clone();
+                                } else {
+                                    list.push(updated.clone());
+                                }
+                            });
+                            set_furi_revealed.set(true);
+                            set_banner_msg.set(Some(
+                                "Kalimat contoh + furigana AI tersimpan lokal.".to_string(),
+                            ));
+                            let _ = platform::db_save_custom_cards(&[updated], now).await;
+                        }
+                        _ => set_banner_msg.set(Some(
+                            "Gagal membaca kalimat contoh dari DeepSeek.".to_string(),
+                        )),
+                    }
+                }
+                Err(e) => set_banner_msg.set(Some(e)),
+            }
+            set_ai_busy_example.set(false);
+        });
+    };
+
+    let mark_card_known = move |guid: String| {
+        let ev = make_mark_known_event(guid, platform::now_ms());
+        set_reviews.update(|r| r.push(ev.clone()));
+        set_banner_msg.set(Some(i18n::DETAIL_MARKED_OK.to_string()));
+        spawn_local(async move {
+            let _ = platform::db_insert_review(&ev).await;
+        });
+    };
+
+    let on_clear_custom_csv = move |_| {
+        set_confirm_del_csv.set(false);
+        set_custom_cards.set(Vec::new());
+        set_selected_mode.set(SessionKind::Kana);
+        set_banner_msg.set(Some(i18n::SETTINGS_DELETE_CSV_OK.to_string()));
+        spawn_local(async move {
+            let _ = platform::db_clear_custom_cards().await;
+        });
+    };
+
+    let resume_session = move || {
+        platform::haptic_tap();
+        set_feedback.set(None);
+        set_last_spoken_key.set(String::new());
+        schedule_recall_reveal();
+        set_screen.set(Screen::Drill);
+    };
+
+    let on_choose_option = move |idx: usize| {
+        if feedback.get_untracked().is_some() {
+            return;
+        }
+        let Some(mut sess) = active_session.get_untracked() else {
+            return;
+        };
+        platform::haptic_tap();
+        platform::clear_timeout(recall_timer_handle.get_untracked());
+        set_recall_timer_handle.set(0);
+        let now = platform::now_ms();
+        let cards_vec = all_cards_untracked();
+        let retry_seed = (now as u64) ^ ((sess.current_index as u64).wrapping_mul(0x517C_C1B7));
+        let Some((is_correct, ev)) = submit_answer(&mut sess, idx, now, &cards_vec, retry_seed)
+        else {
+            return;
+        };
+        let q = sess.questions.get(sess.current_index).cloned();
+        let (card_term, card_reading, card_romaji, answer, example_jp, example_id, note, guid) =
+            if let Some(ref qu) = q {
+                let found = cards_vec.iter().find(|c| c.guid == qu.card_guid);
+                (
+                    found
+                        .map(|c| c.term.clone())
+                        .unwrap_or_else(|| qu.prompt.clone()),
+                    found.map(|c| c.reading_kana.clone()).unwrap_or_default(),
+                    found.map(|c| c.reading_romaji.clone()).unwrap_or_default(),
+                    qu.answer.clone(),
+                    found.and_then(|c| c.example_jp.clone()),
+                    found.and_then(|c| c.example_id.clone()),
+                    found.and_then(|c| c.note.clone()),
+                    qu.card_guid.clone(),
+                )
+            } else {
+                (
+                    String::new(),
+                    String::new(),
+                    String::new(),
+                    String::new(),
+                    None,
+                    None,
+                    None,
+                    String::new(),
+                )
+            };
+
+        set_reviews.update(|r| r.push(ev.clone()));
+        let card_events: Vec<ReviewEvent> = reviews
+            .get_untracked()
+            .into_iter()
+            .filter(|r| r.card_guid == guid)
+            .collect();
+        let derived = derive_state(&card_events, now);
+
+        set_active_session.set(Some(sess.clone()));
+        let speak_text = if !card_reading.is_empty() {
+            card_reading.clone()
+        } else {
+            card_term.clone()
+        };
+        set_feedback.set(Some(FeedbackState {
+            chosen_index: idx,
+            is_correct,
+            answer,
+            card_term,
+            card_reading,
+            card_romaji,
+            example_jp,
+            example_id,
+            note,
+            new_stage: derived.stage,
+            mastered: derived.mastered,
+        }));
+
+        let should_speak = auto_tts() && !speak_text.is_empty();
+        spawn_local(async move {
+            let _ = platform::db_insert_review(&ev).await;
+            let _ = platform::db_save_session(&sess).await;
+            if should_speak {
+                platform::tts_speak(&speak_text).await;
+            }
+        });
+    };
+
+    let on_next_question = move |_| {
+        platform::haptic_tap();
+        let Some(mut sess) = active_session.get_untracked() else {
+            set_screen.set(Screen::Home);
+            return;
+        };
+        advance_session(&mut sess);
+        set_feedback.set(None);
+
+        if sess.finished {
+            platform::clear_timeout(recall_timer_handle.get_untracked());
+            set_recall_timer_handle.set(0);
+            let sid = sess.session_id.clone();
+            let ended_at = platform::now_ms();
+            set_summary_session.set(Some(sess));
+            set_active_session.set(None);
+            set_screen.set(Screen::Summary);
+            spawn_local(async move {
+                let _ = platform::db_finish_session(&sid, ended_at).await;
+            });
+        } else {
+            set_active_session.set(Some(sess.clone()));
+            schedule_recall_reveal();
+            spawn_local(async move {
+                let _ = platform::db_save_session(&sess).await;
+            });
+        }
+    };
+
+    let on_pick_csv = move |_| {
+        spawn_local(async move {
+            match platform::files_pick_csv().await {
+                Ok(None) => set_banner_msg.set(Some(i18n::SETTINGS_IMPORT_CANCELLED.to_string())),
+                Ok(Some(picked)) => match parse_anki_csv(&picked.text, "NTJ") {
+                    Ok(preview) => {
+                        set_csv_draft.set(Some(CsvDraft {
+                            filename: picked.name,
+                            file_kb: (picked.size / 1024).max(1),
+                            preview,
+                        }));
+                        set_screen.set(Screen::CsvPreview);
+                    }
+                    Err(e) => set_banner_msg.set(Some(format!("CSV ditolak: {e}"))),
+                },
+                Err(e) => set_banner_msg.set(Some(format!("Gagal memilih CSV: {e}"))),
+            }
+        });
+    };
+
+    let on_confirm_csv_import = move |_| {
+        let Some(draft) = csv_draft.get_untracked() else {
+            return;
+        };
+        let cards_to_save = draft.preview.cards;
+        let count = cards_to_save.len();
+        let now = platform::now_ms();
+        spawn_local(async move {
+            match platform::db_save_custom_cards(&cards_to_save, now).await {
+                Ok(()) => {
+                    if let Ok(reloaded) = platform::db_load_custom_cards().await {
+                        set_custom_cards.set(reloaded);
+                    } else {
+                        set_custom_cards.set(cards_to_save);
+                    }
+                    set_selected_mode.set(SessionKind::Mixed);
+                    set_csv_imported_count.set(count);
+                    set_screen.set(Screen::CsvDone);
+                }
+                Err(e) => set_banner_msg.set(Some(format!("Gagal menyimpan kartu CSV: {e}"))),
+            }
+        });
+    };
+
+    let on_export_csv = move |_| {
+        let custom = custom_cards.get_untracked();
+        let list = if custom.is_empty() {
+            base_cards.get_untracked()
+        } else {
+            custom
+        };
+        let csv_text = export_cards_csv(&list);
+        let fname = format!("kotodama-cards-{}.csv", platform::now_ms());
+        spawn_local(async move {
+            match platform::files_save_text(&fname, &csv_text).await {
+                Ok(_) => set_banner_msg.set(Some(i18n::SETTINGS_EXPORT_OK.to_string())),
+                Err(e) => set_banner_msg.set(Some(format!("Ekspor CSV gagal: {e}"))),
+            }
+        });
+    };
+
+    let on_export_backup = move |_| {
+        let mut sets = settings.get_untracked();
+        // Security: never export local DeepSeek API key into shareable backup JSON
+        sets.remove("deepseek_api_key");
+        let revs = reviews.get_untracked();
+        let notes: Vec<UserNote> = user_notes.get_untracked().into_values().collect();
+        let exported_at = platform::now_iso_utc();
+        match export_backup(
+            exported_at,
+            i18n::APP_VERSION.to_string(),
+            sets,
+            revs,
+            notes,
+        ) {
+            Ok(json) => {
+                let fname = format!("kotodama-backup-{}.json", platform::now_ms());
+                spawn_local(async move {
+                    match platform::files_save_text(&fname, &json).await {
+                        Ok(_) => set_banner_msg.set(Some(i18n::SETTINGS_EXPORT_OK.to_string())),
+                        Err(e) => set_banner_msg.set(Some(format!("Ekspor gagal: {e}"))),
+                    }
+                });
+            }
+            Err(e) => set_banner_msg.set(Some(format!("Gagal membuat JSON backup: {e}"))),
+        }
+    };
+
+    let on_import_backup = move |_| {
+        spawn_local(async move {
+            match platform::files_pick_text().await {
+                Ok(None) => set_banner_msg.set(Some(i18n::SETTINGS_IMPORT_CANCELLED.to_string())),
+                Ok(Some(text)) => match parse_backup(&text) {
+                    Ok(backup) => {
+                        let existing = reviews.get_untracked();
+                        let existing_keys: HashSet<(String, i64, String)> = existing
+                            .iter()
+                            .map(|r| (r.card_guid.clone(), r.ts, r.session_id.clone()))
+                            .collect();
+                        let merged = merge_reviews(&existing, &backup.reviews);
+                        let mut added_count = 0_usize;
+                        for ev in &merged {
+                            let key = (ev.card_guid.clone(), ev.ts, ev.session_id.clone());
+                            if !existing_keys.contains(&key) {
+                                let _ = platform::db_insert_review(ev).await;
+                                added_count += 1;
+                            }
+                        }
+                        for (k, v) in &backup.settings {
+                            let _ = platform::db_set_setting(k, v).await;
+                        }
+                        set_reviews.set(merged);
+                        set_settings.update(|cur| {
+                            for (k, v) in backup.settings {
+                                cur.insert(k, v);
+                            }
+                        });
+                        for un in backup.user_notes {
+                            let _ =
+                                platform::db_save_user_note(&un.card_guid, &un.note, un.updated_at)
+                                    .await;
+                            set_user_notes.update(|map| {
+                                map.insert(un.card_guid.clone(), un);
+                            });
+                        }
+                        set_banner_msg.set(Some(format!(
+                            "Impor berhasil: {added_count} riwayat baru digabungkan."
+                        )));
+                    }
+                    Err(e) => set_banner_msg.set(Some(format!("Backup ditolak: {e}"))),
+                },
+                Err(e) => set_banner_msg.set(Some(format!("Gagal memilih berkas: {e}"))),
+            }
+        });
+    };
+
+    view! {
+        <style>{APP_CSS}</style>
+        <div class=move || if is_dusk() { "app-shell theme-dusk" } else { "app-shell theme-washi" }>
+            {move || match screen.get() {
+                Screen::Home => {
+                    let cur_mode = selected_mode.get();
+                    let cur_kf = kana_filter.get();
+                    let cur_lf = level_filter.get();
+                    let mut pool = all_cards();
+                    if cur_mode == SessionKind::Kana && cur_kf != KanaFilter::All {
+                        let tag = if cur_kf == KanaFilter::Hiragana {
+                            "hiragana"
+                        } else {
+                            "katakana"
+                        };
+                        pool.retain(|c| c.kind == Kind::Kana && c.kana_script_tag() == Some(tag));
+                    } else if cur_mode == SessionKind::Kanji && cur_lf != JlptFilter::All {
+                        let lv = if cur_lf == JlptFilter::N5 { "N5" } else { "N4" };
+                        pool.retain(|c| c.kind != Kind::Kanji || c.jlpt_display == lv);
+                    } else if cur_mode == SessionKind::Kotoba && cur_lf != JlptFilter::All {
+                        let lv = if cur_lf == JlptFilter::N5 { "N5" } else { "N4" };
+                        pool.retain(|c| c.kind != Kind::Kotoba || c.jlpt_display == lv);
+                    }
+                    let cfg = DrillConfig {
+                        session_size: session_size(),
+                        new_per_day: new_per_day(),
+                        tz_offset_minutes: platform::tz_offset_minutes(),
+                        extra_new_today: extra_new_today.get(),
+                    };
+                    let summary = compute_home_summary(
+                        &pool,
+                        &reviews.get(),
+                        cur_mode,
+                        platform::now_ms(),
+                        &cfg,
+                    );
+                    let pct = (summary.mastered_count * 100)
+                        .checked_div(summary.total_cards)
+                        .unwrap_or(0);
+                    let has_work = summary.due_count > 0 || summary.new_remaining > 0;
+                    let leech_cnt = summary.leech_count;
+                    let resume_info = active_session
+                        .get()
+                        .map(|s| (s.current_index + 1, s.questions.len()));
+                    let lv_suffix = match cur_lf {
+                        JlptFilter::All => "",
+                        JlptFilter::N5 => " N5",
+                        JlptFilter::N4 => " N4",
+                    };
+                    let mode_label = match cur_mode {
+                        SessionKind::Kana => match cur_kf {
+                            KanaFilter::All => i18n::MODE_KANA.to_string(),
+                            KanaFilter::Hiragana => i18n::KANA_HIRA.to_string(),
+                            KanaFilter::Katakana => i18n::KANA_KATA.to_string(),
+                        },
+                        SessionKind::Kanji => format!("{}{lv_suffix}", i18n::MODE_KANJI),
+                        SessionKind::Kotoba => format!("{}{lv_suffix}", i18n::MODE_KOTOBA),
+                        _ => i18n::MODE_MIXED.to_string(),
+                    };
+
+                    view! {
+                        <header class="app-bar">
+                            <div class="title-block">
+                                <div class="app-kicker">{i18n::HOME_KICKER}</div>
+                                <h1 class="app-title">{i18n::APP_NAME}</h1>
+                            </div>
+                            <span class="badge">{format!("{} kartu", summary.total_cards)}</span>
+                        </header>
+                        <main class="content">
+                            {move || if loading.get() {
+                                view! { <div class="card muted">{i18n::LOADING_DB}</div> }.into_any()
+                            } else {
+                                view! { <span></span> }.into_any()
+                            }}
+                            {resume_info.map(|(cur, total)| view! {
+                                <button class="card card-resume" on:click=move |_| resume_session()>
+                                    <div>
+                                        <div class="eyebrow accent-text">{i18n::HOME_RESUME_EYEBROW}</div>
+                                        <div class="card-title">{format!("Soal {cur} dari {total}")}</div>
+                                    </div>
+                                    <span class="accent-text" inner_html=ICON_CHEVRON></span>
+                                </button>
+                            })}
+
+                            <div class="stats-grid">
+                                <div class="stat-tile">
+                                    <div class="stat-lbl">{i18n::HOME_STAT_DUE}</div>
+                                    <div class="stat-val accent-text">{summary.due_count}</div>
+                                    <div class="stat-sub">{i18n::HOME_STAT_DUE_SUB}</div>
+                                </div>
+                                <div class="stat-tile">
+                                    <div class="stat-lbl">{i18n::HOME_STAT_NEW}</div>
+                                    <div class="stat-val">{summary.new_remaining}</div>
+                                    <div class="stat-sub">{i18n::HOME_STAT_NEW_SUB}</div>
+                                </div>
+                                <div class="stat-tile">
+                                    <div class="stat-lbl">{i18n::HOME_STAT_STREAK}</div>
+                                    <div class="stat-val">{summary.streak}<span class="flame" inner_html=ICON_FLAME></span></div>
+                                    <div class="stat-sub">{i18n::HOME_STAT_STREAK_SUB}</div>
+                                </div>
+                            </div>
+
+                            <div class="card">
+                                <div class="eyebrow">{i18n::HOME_SESSION_EYEBROW}</div>
+                                {if has_work {
+                                    let planned = (summary.due_count + summary.new_remaining).min(session_size());
+                                    view! {
+                                        <div class="card-title">{format!("Siap latihan {planned} soal ({mode_label})")}</div>
+                                        <div class="muted-sm">{format!("{} jatuh tempo + {} baru · Offline penuh", summary.due_count, summary.new_remaining)}</div>
+                                        <button class="btn btn-primary mt-14" on:click=move |_| start_new_session()>
+                                            {format!("{} ({mode_label})", i18n::HOME_START_DRILL)}
+                                        </button>
+                                    }.into_any()
+                                } else {
+                                    view! {
+                                        <div class="card-title">{i18n::HOME_DONE_TITLE}</div>
+                                        <div class="muted-sm">{i18n::HOME_DONE_SUB}</div>
+                                        <div class="opt-stack mt-14">
+                                            <button class="btn btn-primary" on:click=add_bonus_quota>
+                                                {i18n::HOME_ADD_QUOTA}
+                                            </button>
+                                            <button class="btn btn-secondary" on:click=move |_| start_free_practice()>
+                                                {i18n::HOME_FREE_PRACTICE}
+                                            </button>
+                                        </div>
+                                    }.into_any()
+                                }}
+
+                                <div class="seg-group mt-14">
+                                    <button
+                                        class=if cur_mode == SessionKind::Mixed { "seg-btn active" } else { "seg-btn" }
+                                        on:click=move |_| set_selected_mode.set(SessionKind::Mixed)
+                                    >{i18n::MODE_MIXED}</button>
+                                    <button
+                                        class=if cur_mode == SessionKind::Kana { "seg-btn active" } else { "seg-btn" }
+                                        on:click=move |_| set_selected_mode.set(SessionKind::Kana)
+                                    >{i18n::MODE_KANA}</button>
+                                    <button
+                                        class=if cur_mode == SessionKind::Kanji { "seg-btn active" } else { "seg-btn" }
+                                        on:click=move |_| set_selected_mode.set(SessionKind::Kanji)
+                                    >{i18n::MODE_KANJI}</button>
+                                    <button
+                                        class=if cur_mode == SessionKind::Kotoba { "seg-btn active" } else { "seg-btn" }
+                                        on:click=move |_| set_selected_mode.set(SessionKind::Kotoba)
+                                    >{i18n::MODE_KOTOBA}</button>
+                                </div>
+                                {if cur_mode == SessionKind::Kana {
+                                    view! {
+                                        <div class="seg-group mt-10">
+                                            <button
+                                                class=if cur_kf == KanaFilter::All { "seg-btn active" } else { "seg-btn" }
+                                                on:click=move |_| set_kana_filter.set(KanaFilter::All)
+                                            >{i18n::KANA_ALL}</button>
+                                            <button
+                                                class=if cur_kf == KanaFilter::Hiragana { "seg-btn active" } else { "seg-btn" }
+                                                on:click=move |_| set_kana_filter.set(KanaFilter::Hiragana)
+                                            >{i18n::KANA_HIRA}</button>
+                                            <button
+                                                class=if cur_kf == KanaFilter::Katakana { "seg-btn active" } else { "seg-btn" }
+                                                on:click=move |_| set_kana_filter.set(KanaFilter::Katakana)
+                                            >{i18n::KANA_KATA}</button>
+                                        </div>
+                                    }.into_any()
+                                } else if cur_mode == SessionKind::Kanji || cur_mode == SessionKind::Kotoba {
+                                    view! {
+                                        <div class="seg-group mt-10">
+                                            <button
+                                                class=if cur_lf == JlptFilter::All { "seg-btn active" } else { "seg-btn" }
+                                                on:click=move |_| set_level_filter.set(JlptFilter::All)
+                                            >{i18n::LEVEL_ALL}</button>
+                                            <button
+                                                class=if cur_lf == JlptFilter::N5 { "seg-btn active" } else { "seg-btn" }
+                                                on:click=move |_| set_level_filter.set(JlptFilter::N5)
+                                            >{i18n::LEVEL_N5}</button>
+                                            <button
+                                                class=if cur_lf == JlptFilter::N4 { "seg-btn active" } else { "seg-btn" }
+                                                on:click=move |_| set_level_filter.set(JlptFilter::N4)
+                                            >{i18n::LEVEL_N4}</button>
+                                        </div>
+                                    }.into_any()
+                                } else {
+                                    view! { <span></span> }.into_any()
+                                }}
+                            </div>
+
+                            {if leech_cnt > 0 {
+                                view! {
+                                    <button class="card card-resume" on:click=move |_| start_leech_drill()>
+                                        <div>
+                                            <div class="eyebrow accent-text">{i18n::HOME_LEECH_EYEBROW}</div>
+                                            <div class="card-title">{format!("Latih Kartu Lemah ({leech_cnt})")}</div>
+                                        </div>
+                                        <span class="accent-text" inner_html=ICON_CHEVRON></span>
+                                    </button>
+                                }.into_any()
+                            } else {
+                                view! { <span></span> }.into_any()
+                            }}
+
+                            {if tts_jp_ok.get() {
+                                view! {
+                                    <button class="card card-resume" on:click=move |_| start_listening_drill()>
+                                        <div>
+                                            <div class="eyebrow accent-text">{i18n::HOME_LISTENING_EYEBROW}</div>
+                                            <div class="card-title-sm">{i18n::HOME_LISTENING_TITLE}</div>
+                                            <div class="muted-sm">{i18n::HOME_LISTENING_SUB}</div>
+                                        </div>
+                                        <span class="accent-text" inner_html=ICON_VOLUME></span>
+                                    </button>
+                                }.into_any()
+                            } else {
+                                view! {
+                                    <div class="card">
+                                        <div class="eyebrow">{i18n::HOME_LISTENING_EYEBROW}</div>
+                                        <div class="muted-sm mt-10">{i18n::HOME_LISTENING_UNAVAILABLE}</div>
+                                    </div>
+                                }.into_any()
+                            }}
+
+                            <div class="card">
+                                <div class="card-title-sm">{i18n::HOME_PROGRESS_TITLE}</div>
+                                <div class="muted-sm">{format!("{} dikuasai · {} kartu aktif", summary.mastered_count, summary.total_cards)}</div>
+                                <div class="progress-track mt-10">
+                                    <div class="progress-fill" style=format!("width:{pct}%;")></div>
+                                </div>
+                            </div>
+                        </main>
+                        <nav class="bottom-nav">
+                            <button class="nav-tab active" on:click=move |_| set_screen.set(Screen::Home)>
+                                <span inner_html=ICON_HOME></span><span>{i18n::NAV_HOME}</span>
+                            </button>
+                            <button class="nav-tab" on:click=move |_| set_screen.set(Screen::Browse)>
+                                <span inner_html=ICON_BROWSE></span><span>{i18n::NAV_BROWSE}</span>
+                            </button>
+                            <button class="nav-tab" on:click=move |_| set_screen.set(Screen::Settings)>
+                                <span inner_html=ICON_SETTINGS></span><span>{i18n::NAV_SETTINGS}</span>
+                            </button>
+                        </nav>
+                    }.into_any()
+                }
+
+                Screen::Browse => {
+                    let all = all_cards();
+                    let revs = reviews.get();
+                    let by_card = group_reviews_by_card(&revs);
+                    let now = platform::now_ms();
+                    let bf = browse_filter.get();
+                    let b_script = browse_kana_script.get();
+                    let b_group = browse_kana_group.get();
+                    let b_kanji_lv = browse_kanji_level.get();
+                    let sel_lesson = browse_lesson.get();
+                    let q_lower = browse_query.get().trim().to_lowercase();
+                    let limit = browse_limit.get();
+
+                    let is_kana_grid = bf == BrowseFilter::Kana && q_lower.is_empty();
+                    let is_kanji_grid = bf == BrowseFilter::Kanji && q_lower.is_empty();
+                    let is_kotoba_lessons =
+                        bf == BrowseFilter::Kotoba && q_lower.is_empty() && sel_lesson.is_none();
+
+                    let matched: Vec<(Card, u8, bool, bool)> = all
+                        .iter()
+                        .filter_map(|c| {
+                            let evs = by_card.get(c.guid.as_str()).map(Vec::as_slice).unwrap_or(&[]);
+                            let st = derive_state(evs, now);
+                            let pass_filter = match bf {
+                                BrowseFilter::All => true,
+                                BrowseFilter::Kana => {
+                                    if is_kana_grid {
+                                        let want = if b_script == KanaFilter::Katakana {
+                                            "katakana"
+                                        } else {
+                                            "hiragana"
+                                        };
+                                        let g_tag = b_group.tag();
+                                        c.kind == Kind::Kana
+                                            && c.kana_script_tag() == Some(want)
+                                            && c.tags.iter().any(|t| t == g_tag)
+                                    } else {
+                                        c.kind == Kind::Kana
+                                    }
+                                }
+                                BrowseFilter::Kanji => {
+                                    if c.kind != Kind::Kanji {
+                                        false
+                                    } else if is_kanji_grid && b_kanji_lv != JlptFilter::All {
+                                        let lv = if b_kanji_lv == JlptFilter::N5 { "N5" } else { "N4" };
+                                        c.jlpt_display == lv
+                                    } else {
+                                        true
+                                    }
+                                }
+                                BrowseFilter::Kotoba => {
+                                    if c.kind != Kind::Kotoba {
+                                        false
+                                    } else if let Some(ref les) = sel_lesson {
+                                        if les == "OpenJLPT N5" {
+                                            c.source_name.as_deref() == Some("OpenJLPT")
+                                                && c.jlpt_display == "N5"
+                                        } else if les == "OpenJLPT N4" {
+                                            c.source_name.as_deref() == Some("OpenJLPT")
+                                                && c.jlpt_display == "N4"
+                                        } else {
+                                            c.tags.iter().any(|t| t == les)
+                                        }
+                                    } else {
+                                        true
+                                    }
+                                }
+                                BrowseFilter::Leech => st.is_leech,
+                            };
+                            if !pass_filter {
+                                return None;
+                            }
+                            if !q_lower.is_empty() {
+                                let hit = c.term.to_lowercase().contains(&q_lower)
+                                    || c.reading_kana.to_lowercase().contains(&q_lower)
+                                    || c.reading_romaji.to_lowercase().contains(&q_lower)
+                                    || c.display_meaning().to_lowercase().contains(&q_lower)
+                                    || c.tags.iter().any(|t| t.to_lowercase().contains(&q_lower));
+                                if !hit {
+                                    return None;
+                                }
+                            }
+                            Some((c.clone(), st.stage, st.mastered, st.is_leech))
+                        })
+                        .collect();
+
+                    let total_matched = matched.len();
+                    let has_more = !is_kana_grid && !is_kotoba_lessons && total_matched > limit;
+
+                    // Group Kotoba by lesson tag (NTJ Pelajaran + OpenJLPT N5/N4)
+                    let lesson_groups: Vec<(String, usize, usize)> = if is_kotoba_lessons {
+                        let mut map: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+                        for (c, _, mastered, _) in &matched {
+                            let lesson = c
+                                .tags
+                                .iter()
+                                .find(|t| t.starts_with("Pelajaran "))
+                                .cloned()
+                                .unwrap_or_else(|| {
+                                    if c.source_name.as_deref() == Some("OpenJLPT") {
+                                        format!("OpenJLPT {}", c.jlpt_display)
+                                    } else {
+                                        "Koleksi Kotoba".to_string()
+                                    }
+                                });
+                            let entry = map.entry(lesson).or_insert((0, 0));
+                            entry.0 += 1;
+                            if *mastered {
+                                entry.1 += 1;
+                            }
+                        }
+                        map.into_iter().map(|(k, (tot, mast))| (k, tot, mast)).collect()
+                    } else {
+                        Vec::new()
+                    };
+
+                    let page_items: Vec<(Card, u8, bool, bool)> = if is_kana_grid {
+                        matched
+                    } else {
+                        matched.into_iter().take(limit).collect()
+                    };
+
+                    view! {
+                        <header class="app-bar">
+                            <div class="title-block">
+                                <div class="app-kicker">{i18n::BROWSE_KICKER}</div>
+                                <h1 class="app-title">{i18n::BROWSE_TITLE}</h1>
+                            </div>
+                            <span class="badge">{format!("{total_matched} kartu")}</span>
+                        </header>
+                        <main class="content">
+                            <div class="search-box">
+                                <span inner_html=ICON_SEARCH></span>
+                                <input
+                                    type="text"
+                                    placeholder=i18n::BROWSE_SEARCH_PLACEHOLDER
+                                    prop:value=move || browse_query.get()
+                                    on:input=move |ev| {
+                                        set_browse_query.set(event_target_value(&ev));
+                                        set_browse_limit.set(50);
+                                    }
+                                />
+                            </div>
+                            <div class="chip-row">
+                                <button class=if bf == BrowseFilter::All { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::All); set_browse_lesson.set(None); set_browse_limit.set(50); }>{i18n::BROWSE_FILTER_ALL}</button>
+                                <button class=if bf == BrowseFilter::Kana { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::Kana); set_browse_lesson.set(None); set_browse_limit.set(50); }>{i18n::MODE_KANA}</button>
+                                <button class=if bf == BrowseFilter::Kanji { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::Kanji); set_browse_lesson.set(None); set_browse_limit.set(50); }>{i18n::MODE_KANJI}</button>
+                                <button class=if bf == BrowseFilter::Kotoba { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::Kotoba); set_browse_lesson.set(None); set_browse_limit.set(50); }>{i18n::MODE_KOTOBA}</button>
+                                <button class=if bf == BrowseFilter::Leech { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::Leech); set_browse_lesson.set(None); set_browse_limit.set(50); }>{i18n::BROWSE_FILTER_LEECH}</button>
+                            </div>
+
+                            {if is_kana_grid {
+                                let group_cards: Vec<Card> =
+                                    page_items.iter().map(|(c, _, _, _)| c.clone()).collect();
+                                let group_cnt = group_cards.len();
+                                let script_lbl = if b_script == KanaFilter::Katakana {
+                                    i18n::KANA_KATA
+                                } else {
+                                    i18n::KANA_HIRA
+                                };
+                                let cta_lbl = format!(
+                                    "Latih {script_lbl} · {} ({group_cnt})",
+                                    b_group.short_label()
+                                );
+                                let is_yoon = b_group == KanaGroup::Yoon;
+                                let col_headers: &[&str] = if is_yoon {
+                                    &["YA", "YU", "YO"]
+                                } else {
+                                    &["A", "I", "U", "E", "O"]
+                                };
+                                let row_cls = if is_yoon { "gojuon-row-3" } else { "gojuon-row-5" };
+                                let rows = build_gojuon_rows(&page_items, b_group);
+                                view! {
+                                    <div class="seg-group">
+                                        <button class=if b_script != KanaFilter::Katakana { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_script.set(KanaFilter::Hiragana)>{i18n::KANA_HIRA}</button>
+                                        <button class=if b_script == KanaFilter::Katakana { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_script.set(KanaFilter::Katakana)>{i18n::KANA_KATA}</button>
+                                    </div>
+                                    <div class="seg-group">
+                                        <button class=if b_group == KanaGroup::Basic { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_group.set(KanaGroup::Basic)>{i18n::KANA_GROUP_BASIC}</button>
+                                        <button class=if b_group == KanaGroup::Dakuten { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_group.set(KanaGroup::Dakuten)>{i18n::KANA_GROUP_DAKUTEN}</button>
+                                        <button class=if b_group == KanaGroup::Yoon { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_group.set(KanaGroup::Yoon)>{i18n::KANA_GROUP_YOON}</button>
+                                    </div>
+                                    <div class="legend-row">
+                                        <span class="legend-item"><span class="legend-dot cell-new"></span>{i18n::BROWSE_LEGEND_NEW}</span>
+                                        <span class="legend-item"><span class="legend-dot cell-learning"></span>{i18n::BROWSE_LEGEND_LEARN}</span>
+                                        <span class="legend-item"><span class="legend-dot cell-mastered"></span>{i18n::BROWSE_LEGEND_MASTER}</span>
+                                    </div>
+                                    <div class="gojuon-table">
+                                        <div class=format!("gojuon-head {row_cls}")>
+                                            <span></span>
+                                            {col_headers.iter().map(|&h| view! { <span class="gojuon-col-lbl">{h}</span> }).collect_view()}
+                                        </div>
+                                        {rows.into_iter().map(|(row_lbl, cells)| {
+                                            view! {
+                                                <div class=row_cls>
+                                                    <span class="gojuon-row-lbl">{row_lbl}</span>
+                                                    {cells.into_iter().map(|slot| {
+                                                        if let Some((c, stage, mastered, _)) = slot {
+                                                            let guid = c.guid.clone();
+                                                            let cls = if mastered {
+                                                                "kana-cell cell-mastered"
+                                                            } else if stage > 0 {
+                                                                "kana-cell cell-learning"
+                                                            } else {
+                                                                "kana-cell cell-new"
+                                                            };
+                                                            view! {
+                                                                <button class=cls on:click=move |_| {
+                                                                    open_detail(guid.clone());
+                                                                }>
+                                                                    <span class="kana-glyph">{c.term}</span>
+                                                                    <span class="kana-romaji">{c.reading_romaji}</span>
+                                                                </button>
+                                                            }.into_any()
+                                                        } else {
+                                                            view! { <span class="kana-spacer" aria-hidden="true"></span> }.into_any()
+                                                        }
+                                                    }).collect_view()}
+                                                </div>
+                                            }
+                                        }).collect_view()}
+                                    </div>
+                                    <button
+                                        class="btn btn-primary mt-10"
+                                        on:click=move |_| start_group_practice(group_cards.clone())
+                                    >
+                                        {cta_lbl}
+                                    </button>
+                                }.into_any()
+                            } else if is_kanji_grid {
+                                view! {
+                                    <div class="seg-group">
+                                        <button class=if b_kanji_lv == JlptFilter::All { "seg-btn active" } else { "seg-btn" } on:click=move |_| { set_browse_kanji_level.set(JlptFilter::All); set_browse_limit.set(50); }>"Semua 307"</button>
+                                        <button class=if b_kanji_lv == JlptFilter::N5 { "seg-btn active" } else { "seg-btn" } on:click=move |_| { set_browse_kanji_level.set(JlptFilter::N5); set_browse_limit.set(50); }>"N5 · 108"</button>
+                                        <button class=if b_kanji_lv == JlptFilter::N4 { "seg-btn active" } else { "seg-btn" } on:click=move |_| { set_browse_kanji_level.set(JlptFilter::N4); set_browse_limit.set(50); }>"N4 · 199"</button>
+                                    </div>
+                                    <div class="legend-row">
+                                        <span class="legend-item"><span class="legend-dot cell-new"></span>{i18n::BROWSE_LEGEND_NEW}</span>
+                                        <span class="legend-item"><span class="legend-dot cell-learning"></span>{i18n::BROWSE_LEGEND_LEARN}</span>
+                                        <span class="legend-item"><span class="legend-dot cell-mastered"></span>{i18n::BROWSE_LEGEND_MASTER}</span>
+                                    </div>
+                                    <div class="kana-grid">
+                                        {page_items.into_iter().map(|(c, stage, mastered, _)| {
+                                            let guid = c.guid.clone();
+                                            let order_lbl = c.deck_order.map(|n| format!("#{n}")).unwrap_or_else(|| c.jlpt_display.clone());
+                                            let cls = if mastered {
+                                                "kana-cell cell-mastered"
+                                            } else if stage > 0 {
+                                                "kana-cell cell-learning"
+                                            } else {
+                                                "kana-cell cell-new"
+                                            };
+                                            view! {
+                                                <button class=cls on:click=move |_| {
+                                                    open_detail(guid.clone());
+                                                }>
+                                                    <span class="kana-glyph">{c.term}</span>
+                                                    <span class="kana-romaji">{order_lbl}</span>
+                                                </button>
+                                            }
+                                        }).collect_view()}
+                                    </div>
+                                }.into_any()
+                            } else if is_kotoba_lessons {
+                                if lesson_groups.is_empty() {
+                                    view! { <div class="card muted-sm">{i18n::BROWSE_EMPTY}</div> }.into_any()
+                                } else {
+                                    view! {
+                                        <div class="opt-stack">
+                                            {lesson_groups.into_iter().map(|(lesson, tot, mast)| {
+                                                let les_click = lesson.clone();
+                                                let (num_badge, eyebrow_lbl, topic_title) =
+                                                    split_lesson_title(&lesson);
+                                                let pct = (mast * 100).checked_div(tot).unwrap_or(0);
+                                                view! {
+                                                    <button class="lesson-card" on:click=move |_| {
+                                                        platform::haptic_tap();
+                                                        set_browse_lesson.set(Some(les_click.clone()));
+                                                        set_browse_limit.set(50);
+                                                    }>
+                                                        <div class="lesson-head">
+                                                            <span class="lesson-num">{num_badge}</span>
+                                                            <div class="lesson-meta">
+                                                                <div class="lesson-eyebrow">{eyebrow_lbl}</div>
+                                                                <div class="lesson-topic">{topic_title}</div>
+                                                            </div>
+                                                            <span class="badge">{format!("{mast}/{tot}")}</span>
+                                                        </div>
+                                                        <div class="progress-track mt-10">
+                                                            <div class="progress-fill" style=format!("width:{pct}%;")></div>
+                                                        </div>
+                                                    </button>
+                                                }
+                                            }).collect_view()}
+                                        </div>
+                                    }.into_any()
+                                }
+                            } else {
+                                let lesson_banner = sel_lesson.clone().map(|les| {
+                                    let les_cards: Vec<Card> =
+                                        page_items.iter().map(|(c, _, _, _)| c.clone()).collect();
+                                    let les_tot = les_cards.len();
+                                    let les_mast = page_items
+                                        .iter()
+                                        .filter(|(_, _, mastered, _)| *mastered)
+                                        .count();
+                                    let les_srs_ready = les_cards
+                                        .iter()
+                                        .filter(|c| {
+                                            let evs = by_card
+                                                .get(c.guid.as_str())
+                                                .map(Vec::as_slice)
+                                                .unwrap_or(&[]);
+                                            let st = derive_state(evs, now);
+                                            st.is_due || st.is_new
+                                        })
+                                        .count();
+                                    let les_pct = (les_mast * 100).checked_div(les_tot).unwrap_or(0);
+                                    let (num_badge, eyebrow_lbl, topic_title) =
+                                        split_lesson_title(&les);
+                                    let les_for_ai = les.clone();
+                                    let existing_terms: Vec<String> =
+                                        les_cards.iter().map(|c| c.term.clone()).collect();
+                                    let cards_for_srs = les_cards.clone();
+                                    let cards_for_free = les_cards;
+                                    let adding = show_add_card.get();
+                                    let busy = ai_busy_lesson.get();
+                                    let cur_cnt = ai_lesson_count.get();
+                                    let preview_list = ai_preview_cards.get();
+                                    let preview_len = preview_list.len();
+                                    view! {
+                                        <button class="back-pill" on:click=move |_| {
+                                            set_show_add_card.set(false);
+                                            set_ai_preview_cards.set(Vec::new());
+                                            set_browse_lesson.set(None);
+                                        }>
+                                            {i18n::BROWSE_ALL_LESSONS}
+                                        </button>
+                                        <div class="card">
+                                            <div class="lesson-head">
+                                                <span class="lesson-num">{num_badge}</span>
+                                                <div class="lesson-meta">
+                                                    <div class="lesson-eyebrow">{eyebrow_lbl}</div>
+                                                    <div class="lesson-topic">{topic_title}</div>
+                                                </div>
+                                                <span class="badge">{format!("{les_mast}/{les_tot}")}</span>
+                                            </div>
+                                            <div class="progress-track mt-10">
+                                                <div class="progress-fill" style=format!("width:{les_pct}%;")></div>
+                                            </div>
+                                            <div class="lesson-actions mt-14">
+                                                {if les_srs_ready > 0 {
+                                                    view! {
+                                                        <button class="btn btn-primary" on:click=move |_| start_lesson_srs(cards_for_srs.clone())>
+                                                            {format!("Latih Bab Ini ({les_srs_ready} kartu)")}
+                                                        </button>
+                                                    }.into_any()
+                                                } else {
+                                                    view! {
+                                                        <button class="btn btn-primary" on:click=move |_| start_lesson_free(cards_for_free.clone())>
+                                                            "Latihan Bebas Bab Ini (Tanpa SRS)"
+                                                        </button>
+                                                    }.into_any()
+                                                }}
+                                                <button class="btn btn-secondary" on:click=move |_| set_show_add_card.update(|v| *v = !*v)>
+                                                    {if adding { "Tutup Panel AI" } else { i18n::LESSON_AI_BTN }}
+                                                </button>
+                                            </div>
+                                        </div>
+                                        {if adding {
+                                            view! {
+                                                <div class="card add-form">
+                                                    <div class="eyebrow accent-text">"GENERATE KARTU AI (DEEPSEEK)"</div>
+                                                    <div class="seg-group">
+                                                        <button class=if cur_cnt == 5 { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_ai_lesson_count.set(5)>"5 kartu"</button>
+                                                        <button class=if cur_cnt == 10 { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_ai_lesson_count.set(10)>"10 kartu"</button>
+                                                    </div>
+                                                    <input
+                                                        class="field-input"
+                                                        type="text"
+                                                        placeholder="Arahan opsional (mis. percakapan di stasiun / restoran)"
+                                                        prop:value=move || ai_lesson_hint.get()
+                                                        on:input=move |ev| set_ai_lesson_hint.set(event_target_value(&ev))
+                                                    />
+                                                    <button
+                                                        class="btn btn-primary"
+                                                        disabled=busy
+                                                        on:click=move |_| on_ai_generate_lesson(les_for_ai.clone(), existing_terms.clone())
+                                                    >
+                                                        {if busy { "Menghubungi DeepSeek…" } else { "Generate Kartu AI" }}
+                                                    </button>
+                                                    {if preview_len > 0 {
+                                                        view! {
+                                                            <div class="divider"></div>
+                                                            <div class="eyebrow">{format!("PRATINJAU ({preview_len} KARTU)")}</div>
+                                                            <div class="opt-stack">
+                                                                {preview_list.into_iter().map(|pc| {
+                                                                    let rm_guid = pc.guid.clone();
+                                                                    let pmean = pc.display_meaning().to_string();
+                                                                    view! {
+                                                                        <div class="card-row">
+                                                                            <div style="min-width:0;flex:1;">
+                                                                                <div class="row-term">{pc.term} <span class="muted-sm">{pc.reading_kana}</span></div>
+                                                                                <div class="row-meaning">{pmean}</div>
+                                                                            </div>
+                                                                            <button class="icon-mini" aria-label="Hapus" on:click=move |_| {
+                                                                                set_ai_preview_cards.update(|list| list.retain(|x| x.guid != rm_guid));
+                                                                            }>"×"</button>
+                                                                        </div>
+                                                                    }
+                                                                }).collect_view()}
+                                                            </div>
+                                                            <button class="btn btn-primary" on:click=on_ai_save_preview>
+                                                                {format!("{} ({preview_len} kartu)", i18n::LESSON_AI_SAVE)}
+                                                            </button>
+                                                        }.into_any()
+                                                    } else {
+                                                        view! { <span></span> }.into_any()
+                                                    }}
+                                                </div>
+                                            }.into_any()
+                                        } else {
+                                            view! { <span></span> }.into_any()
+                                        }}
+                                    }
+                                });
+                                view! {
+                                    {lesson_banner}
+                                    {if page_items.is_empty() {
+                                        view! { <div class="card muted-sm">{i18n::BROWSE_EMPTY}</div> }.into_any()
+                                    } else {
+                                        view! {
+                                            <div class="opt-stack">
+                                                {page_items.into_iter().map(|(c, stage, mastered, _leech)| {
+                                                    let guid = c.guid.clone();
+                                                    let meaning = c.display_meaning().to_string();
+                                                    let tag = c.source_name.clone().unwrap_or_else(|| c.jlpt_display.clone());
+                                                    let stage_lbl = if stage == 0 { "Baru" } else if mastered { "Dikuasai" } else { "Belajar" };
+                                                    view! {
+                                                        <button class="card-row" on:click=move |_| {
+                                                            open_detail(guid.clone());
+                                                        }>
+                                                            <div style="min-width:0;flex:1;">
+                                                                <div class="row-term">{c.term} <span class="muted-sm">{c.reading_kana}</span></div>
+                                                                <div class="row-meaning">{meaning}</div>
+                                                                <div class=if mastered { "stage-row mastered" } else { "stage-row" }>
+                                                                    <span>{stage_lbl}</span>
+                                                                    <span class="dots">
+                                                                        {(0..5_u8).map(|d| view! { <span class=if d < stage { "dot on" } else { "dot" }></span> }).collect_view()}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <div class="row-right">
+                                                                <span class="badge">{tag}</span>
+                                                                <span class="muted" inner_html=ICON_CHEVRON></span>
+                                                            </div>
+                                                        </button>
+                                                    }
+                                                }).collect_view()}
+                                            </div>
+                                        }.into_any()
+                                    }}
+                                }.into_any()
+                            }}
+
+                            {if has_more {
+                                view! {
+                                    <button class="btn btn-secondary" on:click=move |_| set_browse_limit.update(|n| *n += 50)>
+                                        {i18n::BROWSE_LOAD_MORE}
+                                    </button>
+                                }.into_any()
+                            } else {
+                                view! { <span></span> }.into_any()
+                            }}
+                        </main>
+                        <nav class="bottom-nav">
+                            <button class="nav-tab" on:click=move |_| set_screen.set(Screen::Home)>
+                                <span inner_html=ICON_HOME></span><span>{i18n::NAV_HOME}</span>
+                            </button>
+                            <button class="nav-tab active" on:click=move |_| set_screen.set(Screen::Browse)>
+                                <span inner_html=ICON_BROWSE></span><span>{i18n::NAV_BROWSE}</span>
+                            </button>
+                            <button class="nav-tab" on:click=move |_| set_screen.set(Screen::Settings)>
+                                <span inner_html=ICON_SETTINGS></span><span>{i18n::NAV_SETTINGS}</span>
+                            </button>
+                        </nav>
+                    }.into_any()
+                }
+
+                Screen::Detail => {
+                    let Some(guid) = detail_stack.get().last().cloned() else {
+                        set_screen.set(Screen::Browse);
+                        return view! { <div></div> }.into_any();
+                    };
+                    let Some(card) = all_cards().into_iter().find(|c| c.guid == guid) else {
+                        set_screen.set(Screen::Browse);
+                        return view! { <div></div> }.into_any();
+                    };
+                    let card_evs: Vec<ReviewEvent> = reviews
+                        .get()
+                        .into_iter()
+                        .filter(|r| r.card_guid == card.guid)
+                        .collect();
+                    let st = derive_state(&card_evs, platform::now_ms());
+                    let stage_lbl = if st.stage == 0 {
+                        "Baru"
+                    } else if st.mastered {
+                        "Dikuasai"
+                    } else {
+                        "Belajar"
+                    };
+                    let speak_txt = if !card.reading_kana.is_empty() {
+                        card.reading_kana.clone()
+                    } else {
+                        card.term.clone()
+                    };
+                    let meaning = card.display_meaning().to_string();
+                    let badge_txt = if let Some(ord) = card.deck_order {
+                        format!("#{ord} · {}", card.jlpt_display)
+                    } else {
+                        card.source_name.clone().unwrap_or_else(|| card.jlpt_display.clone())
+                    };
+                    let related_cards: Vec<Card> = if card.related_kotoba.is_empty() {
+                        Vec::new()
+                    } else {
+                        let pool = all_cards_untracked();
+                        card.related_kotoba
+                            .iter()
+                            .filter_map(|g| pool.iter().find(|c| c.guid == *g).cloned())
+                            .collect()
+                    };
+                    let guid_for_reset = card.guid.clone();
+                    let guid_for_known = card.guid.clone();
+                    let guid_for_note = card.guid.clone();
+                    let card_for_mnemonic = card.clone();
+                    let card_for_example = card.clone();
+                    let busy_ex = ai_busy_example.get();
+                    let busy_mn = ai_busy_mnemonic.get();
+                    let fmode = furigana_mode();
+                    let show_rt_detail = fmode == "always" || (fmode == "tap" && furi_revealed.get());
+                    let is_tap_furi = fmode == "tap";
+                    let ex_jp = card.example_jp.clone();
+                    let ex_id = card.example_id.clone();
+                    let note_txt = card.note.clone();
+
+                    view! {
+                        <header class="app-bar">
+                            <div class="app-bar-left">
+                                <button class="icon-btn" on:click=move |_| handle_back()>
+                                    <span inner_html=ICON_BACK></span>
+                                </button>
+                                <h1 class="app-title">{i18n::DETAIL_TITLE}</h1>
+                            </div>
+                            <span class="badge">{badge_txt}</span>
+                        </header>
+                        <main class="content">
+                            <div class="card hero-card">
+                                <div class="muted-sm">{card.reading_kana.clone()}</div>
+                                <div class="hero-kana">{card.term.clone()}</div>
+                                <div class="muted mt-10">{card.reading_romaji.clone()}</div>
+                                <button
+                                    class="speak-pill mt-14"
+                                    aria-label=i18n::DRILL_SPEAK_LABEL
+                                    on:click=move |_| {
+                                        let t = speak_txt.clone();
+                                        spawn_local(async move { platform::tts_speak(&t).await; });
+                                    }
+                                >
+                                    <span inner_html=ICON_VOLUME></span>
+                                    <span>"Dengar"</span>
+                                </button>
+                            </div>
+
+                            <div class="card">
+                                <div class="eyebrow">{i18n::DETAIL_MEANING}</div>
+                                <div class="card-title mt-10">{meaning}</div>
+                                {ex_jp.map(|jp| {
+                                    let speak_ex = strip_furigana(&jp);
+                                    view! {
+                                        <div class="divider"></div>
+                                        <div class="row-between">
+                                            <div class="eyebrow">{i18n::DRILL_EXAMPLE_EYEBROW}</div>
+                                            <button class="icon-mini" aria-label=i18n::DRILL_SPEAK_LABEL on:click=move |_| {
+                                                let t = speak_ex.clone();
+                                                spawn_local(async move { platform::tts_speak(&t).await; });
+                                            }>
+                                                <span inner_html=ICON_VOLUME></span>
+                                            </button>
+                                        </div>
+                                        <div
+                                            class=if is_tap_furi { "fb-ex-jp furi-tap-box" } else { "fb-ex-jp" }
+                                            on:click=move |_| {
+                                                if is_tap_furi {
+                                                    set_furi_revealed.update(|v| *v = !*v);
+                                                }
+                                            }
+                                        >
+                                            {render_ruby_segments(&jp, show_rt_detail)}
+                                        </div>
+                                        {if is_tap_furi {
+                                            view! { <div class="muted-sm" style="font-size:11px;">"Ketuk kalimat untuk tampilkan/sembunyikan furigana"</div> }.into_any()
+                                        } else {
+                                            view! { <span></span> }.into_any()
+                                        }}
+                                        {ex_id.map(|id| view! { <div class="muted-sm mt-10">{id}</div> })}
+                                    }
+                                })}
+                                {note_txt.map(|nt| view! {
+                                    <div class="divider"></div>
+                                    <div class="eyebrow accent-text">{i18n::DRILL_NOTE_EYEBROW}</div>
+                                    <div class="fb-note">{nt}</div>
+                                })}
+                                <div class="divider"></div>
+                                <button
+                                    class="btn btn-secondary"
+                                    disabled=busy_ex
+                                    on:click=move |_| on_ai_generate_example(card_for_example.clone())
+                                >
+                                    {if busy_ex { "Menghubungi DeepSeek…" } else { i18n::DETAIL_AI_EXAMPLE_BTN }}
+                                </button>
+                            </div>
+
+                            <div class="card add-form">
+                                <div class="eyebrow accent-text">{i18n::DETAIL_USER_NOTE_EYEBROW}</div>
+                                <textarea
+                                    class="note-area"
+                                    maxlength="280"
+                                    rows="3"
+                                    placeholder=i18n::DETAIL_USER_NOTE_PLACEHOLDER
+                                    prop:value=move || note_draft.get()
+                                    on:input=move |ev| set_note_draft.set(event_target_value(&ev))
+                                ></textarea>
+                                <div class="lesson-actions">
+                                    <button
+                                        class="btn btn-secondary"
+                                        disabled=busy_mn
+                                        on:click=move |_| on_ai_generate_mnemonic(card_for_mnemonic.clone())
+                                    >
+                                        {if busy_mn { "Membuat cerita AI…" } else { i18n::DETAIL_AI_MNEMONIC_BTN }}
+                                    </button>
+                                    <button class="btn btn-primary" on:click=move |_| save_user_note(guid_for_note.clone())>
+                                        {i18n::DETAIL_USER_NOTE_SAVE}
+                                    </button>
+                                </div>
+                            </div>
+
+                            {if !related_cards.is_empty() {
+                                view! {
+                                    <div class="card">
+                                        <div class="eyebrow">{i18n::DETAIL_RELATED_KOTOBA}</div>
+                                        <div class="opt-stack mt-10">
+                                            {related_cards.into_iter().map(|rc| {
+                                                let rguid = rc.guid.clone();
+                                                let rmean = rc.display_meaning().to_string();
+                                                view! {
+                                                    <button class="card-row" on:click=move |_| {
+                                                        push_detail(rguid.clone());
+                                                    }>
+                                                        <div style="min-width:0;flex:1;">
+                                                            <div class="row-term">{rc.term} <span class="muted-sm">{rc.reading_kana}</span></div>
+                                                            <div class="row-meaning">{rmean}</div>
+                                                        </div>
+                                                        <span class="muted" inner_html=ICON_CHEVRON></span>
+                                                    </button>
+                                                }
+                                            }).collect_view()}
+                                        </div>
+                                    </div>
+                                }.into_any()
+                            } else {
+                                view! { <span></span> }.into_any()
+                            }}
+
+                            <div class="card">
+                                <div class=if st.mastered { "stage-row mastered" } else { "stage-row" }>
+                                    <span>{stage_lbl}</span>
+                                    <span class="dots">
+                                        {(0..5_u8).map(|d| view! { <span class=if d < st.stage { "dot on" } else { "dot" }></span> }).collect_view()}
+                                    </span>
+                                </div>
+                                <div class="muted-sm mt-10">{format!("{} review · {} salah", st.total_reviews, st.total_wrong)}</div>
+                            </div>
+                        </main>
+                        <div class="footer-cta">
+                            {if !st.mastered {
+                                view! {
+                                    <button class="btn btn-primary" on:click=move |_| mark_card_known(guid_for_known.clone())>
+                                        {i18n::DETAIL_MARK_KNOWN}
+                                    </button>
+                                }.into_any()
+                            } else {
+                                view! { <span></span> }.into_any()
+                            }}
+                            {if st.stage > 0 && !st.is_due {
+                                view! {
+                                    <button class="btn btn-secondary" on:click=move |_| reset_card_due(guid_for_reset.clone())>
+                                        {i18n::DETAIL_RESET_DUE}
+                                    </button>
+                                }.into_any()
+                            } else {
+                                view! { <span></span> }.into_any()
+                            }}
+                        </div>
+                    }.into_any()
+                }
+
+                Screen::Drill => {
+                    let Some(sess) = active_session.get() else {
+                        set_screen.set(Screen::Home);
+                        return view! { <div></div> }.into_any();
+                    };
+                    let Some(q) = sess.questions.get(sess.current_index).cloned() else {
+                        set_screen.set(Screen::Home);
+                        return view! { <div></div> }.into_any();
+                    };
+                    let cur_num = sess.current_index + 1;
+                    let total_num = sess.questions.len();
+                    let pct = (cur_num * 100) / total_num.max(1);
+                    let fb = feedback.get();
+                    let is_last = cur_num >= total_num;
+                    let revealed = options_revealed.get() || fb.is_some();
+                    let is_free_practice = sess.session_id.starts_with("fp_");
+                    let is_listening = q.qtype == QType::Listening;
+                    let can_speak_prompt = matches!(
+                        q.qtype,
+                        QType::KanaToRomaji
+                            | QType::TermToMeaning
+                            | QType::TermToReading
+                            | QType::KanjiInWordReading
+                            | QType::Listening
+                    );
+                    let prompt_speak_text = if q.qtype == QType::KanjiInWordReading {
+                        q.answer.clone()
+                    } else if is_listening {
+                        q.prompt.clone()
+                    } else {
+                        let cards_vec = all_cards_untracked();
+                        cards_vec
+                            .iter()
+                            .find(|c| c.guid == q.card_guid)
+                            .map(|c| {
+                                if !c.reading_kana.is_empty() {
+                                    c.reading_kana.clone()
+                                } else {
+                                    c.term.clone()
+                                }
+                            })
+                            .unwrap_or_else(|| q.prompt.clone())
+                    };
+                    let hero_cls = if q.prompt.chars().count() > 6 {
+                        "hero-kana hero-kana-sm"
+                    } else {
+                        "hero-kana"
+                    };
+
+                    view! {
+                        <header class="app-bar">
+                            <div class="app-bar-left">
+                                <button class="icon-btn" aria-label=i18n::DRILL_CLOSE_LABEL on:click=move |_| handle_back()>
+                                    <span inner_html=ICON_X></span>
+                                </button>
+                                <h1 class="app-title">{format!("{cur_num} / {total_num}")}</h1>
+                            </div>
+                            <span class="badge">
+                                {if is_listening {
+                                    i18n::DRILL_LISTENING_BADGE
+                                } else if is_free_practice {
+                                    i18n::DRILL_FREE_BADGE
+                                } else if q.is_retry {
+                                    i18n::DRILL_RETRY_BADGE
+                                } else if matches!(q.qtype, QType::KanaToRomaji | QType::RomajiToKana) {
+                                    i18n::MODE_KANA
+                                } else if matches!(
+                                    q.qtype,
+                                    QType::KanjiToMeaning
+                                        | QType::MeaningToKanji
+                                        | QType::KanjiToReading
+                                        | QType::KanjiInWordReading
+                                ) {
+                                    i18n::MODE_KANJI
+                                } else {
+                                    i18n::MODE_KOTOBA
+                                }}
+                            </span>
+                        </header>
+                        <main class="content">
+                            <div class="progress-track">
+                                <div class="progress-fill" style=format!("width:{pct}%;")></div>
+                            </div>
+
+                            {if let Some(ref f) = fb {
+                                let speak_fb = if !f.card_reading.is_empty() {
+                                    f.card_reading.clone()
+                                } else {
+                                    f.card_term.clone()
+                                };
+                                let stage = f.new_stage;
+                                let stage_lbl = if stage == 0 {
+                                    "Baru"
+                                } else if f.mastered {
+                                    "Dikuasai"
+                                } else {
+                                    "Belajar"
+                                };
+                                let ex_jp = f.example_jp.clone();
+                                let ex_id = f.example_id.clone();
+                                let note_txt = f.note.clone();
+                                let my_note = user_notes
+                                    .get()
+                                    .get(&q.card_guid)
+                                    .map(|n| n.note.clone());
+                                let fmode = furigana_mode();
+                                let show_rt_fb =
+                                    fmode == "always" || (fmode == "tap" && furi_revealed.get());
+                                let is_tap_furi = fmode == "tap";
+                                view! {
+                                    <div class=if f.is_correct { "banner banner-success" } else { "banner banner-error" }>
+                                        <span inner_html=if f.is_correct { ICON_CHECK } else { ICON_XCIRCLE }></span>
+                                        <div style="flex:1;min-width:0;">
+                                            <div class="banner-title">{if f.is_correct { i18n::DRILL_CORRECT } else { i18n::DRILL_WRONG }}</div>
+                                            <div class="banner-sub">{format!("Jawaban: {}", f.answer)}</div>
+                                        </div>
+                                        <button
+                                            class="speak-btn"
+                                            aria-label=i18n::DRILL_SPEAK_LABEL
+                                            on:click=move |_| {
+                                                let t = speak_fb.clone();
+                                                spawn_local(async move { platform::tts_speak(&t).await; });
+                                            }
+                                        >
+                                            <span inner_html=ICON_VOLUME></span>
+                                        </button>
+                                    </div>
+
+                                    <div class="card">
+                                        <div class="row-between">
+                                            <div>
+                                                <div class="fb-term">{f.card_term.clone()}</div>
+                                                <div class="muted-sm">{format!("{} · {}", f.card_reading, f.card_romaji)}</div>
+                                            </div>
+                                            <div class=if f.mastered { "stage-row mastered" } else { "stage-row" }>
+                                                <span>{stage_lbl}</span>
+                                                <span class="dots">
+                                                    {(0..5_u8).map(|d| view! {
+                                                        <span class=if d < stage { "dot on" } else { "dot" }></span>
+                                                    }).collect_view()}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        {my_note.map(|mn| view! {
+                                            <div class="divider"></div>
+                                            <div class="eyebrow accent-text">{i18n::DETAIL_USER_NOTE_EYEBROW}</div>
+                                            <div class="fb-note">{mn}</div>
+                                        })}
+                                        {ex_jp.map(|jp| {
+                                            let speak_ex = strip_furigana(&jp);
+                                            view! {
+                                                <div class="divider"></div>
+                                                <div class="row-between">
+                                                    <div class="eyebrow">{i18n::DRILL_EXAMPLE_EYEBROW}</div>
+                                                    <button class="icon-mini" aria-label=i18n::DRILL_SPEAK_LABEL on:click=move |_| {
+                                                        let t = speak_ex.clone();
+                                                        spawn_local(async move { platform::tts_speak(&t).await; });
+                                                    }>
+                                                        <span inner_html=ICON_VOLUME></span>
+                                                    </button>
+                                                </div>
+                                                <div
+                                                    class=if is_tap_furi { "fb-ex-jp furi-tap-box" } else { "fb-ex-jp" }
+                                                    on:click=move |_| {
+                                                        if is_tap_furi {
+                                                            set_furi_revealed.update(|v| *v = !*v);
+                                                        }
+                                                    }
+                                                >
+                                                    {render_ruby_segments(&jp, show_rt_fb)}
+                                                </div>
+                                                {ex_id.map(|id| view! { <div class="muted-sm">{id}</div> })}
+                                            }
+                                        })}
+                                        {note_txt.map(|nt| view! {
+                                            <div class="divider"></div>
+                                            <div class="eyebrow accent-text">{i18n::DRILL_NOTE_EYEBROW}</div>
+                                            <div class="fb-note">{nt}</div>
+                                        })}
+                                    </div>
+                                }.into_any()
+                            } else if is_listening {
+                                let sp = prompt_speak_text.clone();
+                                view! {
+                                    <div class="card hero-card">
+                                        <div class="eyebrow">{q.prompt_sub.clone()}</div>
+                                        <button
+                                            class="listen-btn mt-14"
+                                            aria-label=i18n::DRILL_SPEAK_LABEL
+                                            on:click=move |_| {
+                                                platform::haptic_tap();
+                                                let t = sp.clone();
+                                                spawn_local(async move { platform::tts_speak(&t).await; });
+                                            }
+                                        >
+                                            <span inner_html=ICON_VOLUME></span>
+                                            <span>{i18n::DRILL_LISTENING_BTN}</span>
+                                        </button>
+                                    </div>
+                                }.into_any()
+                            } else {
+                                view! {
+                                    <div class="card hero-card">
+                                        <div class="eyebrow">{q.prompt_sub.clone()}</div>
+                                        <div class=hero_cls>{q.prompt.clone()}</div>
+                                        {if can_speak_prompt {
+                                            let sp = prompt_speak_text.clone();
+                                            view! {
+                                                <button
+                                                    class="speak-pill mt-14"
+                                                    aria-label=i18n::DRILL_SPEAK_LABEL
+                                                    on:click=move |_| {
+                                                        let t = sp.clone();
+                                                        spawn_local(async move { platform::tts_speak(&t).await; });
+                                                    }
+                                                >
+                                                    <span inner_html=ICON_VOLUME></span>
+                                                    <span>"Dengar"</span>
+                                                </button>
+                                            }.into_any()
+                                        } else {
+                                            view! { <span></span> }.into_any()
+                                        }}
+                                    </div>
+                                }.into_any()
+                            }}
+
+                            {if !revealed {
+                                let rm = recall_mode();
+                                let timer_dur = if rm == "2s" {
+                                    Some("2s")
+                                } else if rm == "3s" {
+                                    Some("3s")
+                                } else {
+                                    None
+                                };
+                                view! {
+                                    <button class="btn btn-secondary recall-box" on:click=move |_| {
+                                        platform::haptic_tap();
+                                        platform::clear_timeout(recall_timer_handle.get_untracked());
+                                        set_recall_timer_handle.set(0);
+                                        set_options_revealed.set(true);
+                                    }>
+                                        <span>{i18n::DRILL_RECALL_BTN}</span>
+                                        {timer_dur.map(|dur| view! {
+                                            <div class="recall-track">
+                                                <div class="recall-bar" style=format!("animation-duration:{dur};")></div>
+                                            </div>
+                                        })}
+                                    </button>
+                                }.into_any()
+                            } else {
+                                view! {
+                                    <div class="opt-stack">
+                                        {q.options.iter().enumerate().map(|(i, opt)| {
+                                            let (cls, state_icon) = if let Some(ref f) = fb {
+                                                if opt.is_correct {
+                                                    ("opt-card opt-correct", Some(ICON_CHECK))
+                                                } else if f.chosen_index == i {
+                                                    ("opt-card opt-wrong", Some(ICON_XCIRCLE))
+                                                } else {
+                                                    ("opt-card opt-dim", None)
+                                                }
+                                            } else {
+                                                ("opt-card", None)
+                                            };
+                                            let lbl = opt.label.clone();
+                                            view! {
+                                                <button class=cls on:click=move |_| on_choose_option(i)>
+                                                    <span class="opt-num">{i + 1}</span>
+                                                    <span class="opt-label" style="flex:1;">{lbl}</span>
+                                                    {state_icon.map(|ic| view! { <span inner_html=ic></span> })}
+                                                </button>
+                                            }
+                                        }).collect_view()}
+                                    </div>
+                                }.into_any()
+                            }}
+                        </main>
+                        {if fb.is_some() {
+                            view! {
+                                <div class="footer-cta">
+                                    <button class="btn btn-primary" on:click=on_next_question>
+                                        {if is_last { i18n::DRILL_FINISH } else { i18n::DRILL_NEXT }}
+                                    </button>
+                                </div>
+                            }.into_any()
+                        } else {
+                            view! { <div class="bottom-safe"></div> }.into_any()
+                        }}
+                    }.into_any()
+                }
+
+                Screen::Summary => {
+                    let s = summary_session.get();
+                    let (correct, total, wrong_cards, wrong_guids) = if let Some(sess) = s {
+                        let first_pass_total = sess.questions.iter().filter(|q| !q.is_retry).count();
+                        let cards_vec = all_cards();
+                        let missed: Vec<Card> = sess
+                            .wrong_guids
+                            .iter()
+                            .filter_map(|g| cards_vec.iter().find(|c| &c.guid == g).cloned())
+                            .collect();
+                        (sess.correct_count as usize, first_pass_total, missed, sess.wrong_guids)
+                    } else {
+                        (0, 0, vec![], vec![])
+                    };
+                    let pct = (correct * 100).checked_div(total).unwrap_or(100);
+                    let cfg = DrillConfig {
+                        session_size: session_size(),
+                        new_per_day: new_per_day(),
+                        tz_offset_minutes: platform::tz_offset_minutes(),
+                        extra_new_today: extra_new_today.get(),
+                    };
+                    let sum_now = compute_home_summary(
+                        &all_cards(),
+                        &reviews.get(),
+                        selected_mode.get(),
+                        platform::now_ms(),
+                        &cfg,
+                    );
+                    let has_more_srs = sum_now.due_count > 0 || sum_now.new_remaining > 0;
+                    let wrong_count = wrong_guids.len();
+
+                    view! {
+                        <header class="app-bar">
+                            <h1 class="app-title">{i18n::SUMMARY_TITLE}</h1>
+                            <span class="badge">{i18n::SUMMARY_BADGE}</span>
+                        </header>
+                        <main class="content">
+                            <div class="card hero-card">
+                                <span class="success-icon" inner_html=ICON_CHECK></span>
+                                <div class="summary-score">{if total > 0 { format!("{correct} / {total} Benar") } else { "Latihan Selesai".to_string() }}</div>
+                                {if total > 0 {
+                                    view! { <div class="muted-sm">{format!("Akurasi {pct}%")}</div> }.into_any()
+                                } else {
+                                    view! { <div class="muted-sm">"Latihan bebas tidak mengubah jadwal SRS"</div> }.into_any()
+                                }}
+                                <div class="success-note">{i18n::SUMMARY_SAVED_NOTE}</div>
+                            </div>
+
+                            {if wrong_cards.is_empty() {
+                                view! { <div class="card muted-sm">{i18n::SUMMARY_ALL_PERFECT}</div> }.into_any()
+                            } else {
+                                view! {
+                                    <div class="eyebrow">{format!("{} ({})", i18n::SUMMARY_MISSED_HEADER, wrong_cards.len())}</div>
+                                    <div class="opt-stack">
+                                        {wrong_cards.into_iter().map(|c| {
+                                            let meaning = c.display_meaning().to_string();
+                                            view! {
+                                                <div class="card row-between">
+                                                    <div>
+                                                        <div class="missed-term">{c.term}</div>
+                                                        <div class="muted-sm">{c.reading_romaji}</div>
+                                                    </div>
+                                                    <span class="muted">{meaning}</span>
+                                                </div>
+                                            }
+                                        }).collect_view()}
+                                    </div>
+                                }.into_any()
+                            }}
+                        </main>
+                        <div class="footer-cta">
+                            {if wrong_count > 0 {
+                                let wg = wrong_guids.clone();
+                                view! {
+                                    <button class="btn btn-secondary" on:click=move |_| start_missed_review(wg.clone())>
+                                        {format!("Ulangi {wrong_count} Kartu Salah")}
+                                    </button>
+                                }.into_any()
+                            } else {
+                                view! { <span></span> }.into_any()
+                            }}
+                            {if has_more_srs {
+                                view! {
+                                    <button class="btn btn-secondary" on:click=move |_| start_new_session()>
+                                        {i18n::SUMMARY_START_AGAIN}
+                                    </button>
+                                }.into_any()
+                            } else {
+                                view! {
+                                    <button class="btn btn-secondary" on:click=move |_| start_free_practice()>
+                                        {i18n::HOME_FREE_PRACTICE}
+                                    </button>
+                                }.into_any()
+                            }}
+                            <button class="btn btn-primary" on:click=move |_| set_screen.set(Screen::Home)>{i18n::SUMMARY_BACK_HOME}</button>
+                        </div>
+                    }.into_any()
+                }
+
+                Screen::Settings => {
+                    let cur_new = new_per_day();
+                    let cur_size = session_size();
+                    let cur_recall = recall_mode();
+                    let cur_tts = auto_tts();
+                    let cur_dusk = is_dusk();
+                    let custom_len = custom_cards.get().len();
+
+                    view! {
+                        <header class="app-bar">
+                            <div class="title-block">
+                                <div class="app-kicker">{i18n::SETTINGS_KICKER}</div>
+                                <h1 class="app-title">{i18n::SETTINGS_TITLE}</h1>
+                            </div>
+                            <span class="badge">{format!("v{}", i18n::APP_VERSION)}</span>
+                        </header>
+                        <main class="content">
+                            <div class="eyebrow">{i18n::SETTINGS_SECTION_DAILY}</div>
+                            <div class="setting-group">
+                                <div class="setting-block">
+                                    <div class="setting-lbl">{i18n::SETTINGS_NEW_PER_DAY}</div>
+                                    <div class="seg-group">
+                                        {[5_usize, 10, 15, 20].into_iter().map(|n| view! {
+                                            <button
+                                                class=if cur_new == n { "seg-btn active" } else { "seg-btn" }
+                                                on:click=move |_| update_setting("new_per_day", n.to_string())
+                                            >{n}</button>
+                                        }).collect_view()}
+                                    </div>
+                                </div>
+
+                                <div class="setting-block">
+                                    <div class="setting-lbl">{i18n::SETTINGS_SESSION_SIZE}</div>
+                                    <div class="seg-group">
+                                        {[10_usize, 20, 30].into_iter().map(|n| view! {
+                                            <button
+                                                class=if cur_size == n { "seg-btn active" } else { "seg-btn" }
+                                                on:click=move |_| update_setting("session_size", n.to_string())
+                                            >{format!("{n} soal")}</button>
+                                        }).collect_view()}
+                                    </div>
+                                </div>
+
+                                <div class="setting-block">
+                                    <div class="setting-lbl">{i18n::SETTINGS_THEME}</div>
+                                    <div class="seg-group">
+                                        <button
+                                            class=if !cur_dusk { "seg-btn active" } else { "seg-btn" }
+                                            on:click=move |_| update_setting("theme", "washi".into())
+                                        >{i18n::SETTINGS_THEME_WASHI}</button>
+                                        <button
+                                            class=if cur_dusk { "seg-btn active" } else { "seg-btn" }
+                                            on:click=move |_| update_setting("theme", "dusk".into())
+                                        >{i18n::SETTINGS_THEME_DUSK}</button>
+                                    </div>
+                                </div>
+
+                                <div class="setting-block">
+                                    <div class="setting-lbl">{i18n::SETTINGS_RECALL_FIRST}</div>
+                                    <div class="seg-group">
+                                        <button class=if cur_recall == "off" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "off".into())>{i18n::SETTINGS_RECALL_OFF}</button>
+                                        <button class=if cur_recall == "tap" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "tap".into())>{i18n::SETTINGS_RECALL_TAP}</button>
+                                        <button class=if cur_recall == "2s" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "2s".into())>{i18n::SETTINGS_RECALL_2S}</button>
+                                        <button class=if cur_recall == "3s" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "3s".into())>{i18n::SETTINGS_RECALL_3S}</button>
+                                    </div>
+                                </div>
+
+                                <button class="setting-row" on:click=move |_| update_setting("auto_tts", if cur_tts { "0".into() } else { "1".into() })>
+                                    <span>{i18n::SETTINGS_AUTO_TTS}</span>
+                                    <span class=if cur_tts { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
+                                </button>
+
+                                {
+                                    let cur_furi = furigana_mode();
+                                    view! {
+                                        <div class="setting-block">
+                                            <div class="setting-lbl">{i18n::SETTINGS_FURIGANA}</div>
+                                            <div class="seg-group">
+                                                <button class=if cur_furi == "always" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "always".into())>{i18n::SETTINGS_FURI_ALWAYS}</button>
+                                                <button class=if cur_furi == "tap" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "tap".into())>{i18n::SETTINGS_FURI_TAP}</button>
+                                                <button class=if cur_furi == "off" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "off".into())>{i18n::SETTINGS_FURI_OFF}</button>
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                            </div>
+
+                            <div class="eyebrow">{i18n::SETTINGS_SECTION_AI}</div>
+                            {
+                                let has_key = !deepseek_key().is_empty();
+                                let busy = ai_busy_test.get();
+                                view! {
+                                    <div class="setting-group">
+                                        <div class="setting-block">
+                                            <div class="row-between">
+                                                <div class="setting-lbl">{i18n::SETTINGS_AI_KEY_LBL}</div>
+                                                <span class="badge">{if has_key { "Aktif" } else { "Belum diatur" }}</span>
+                                            </div>
+                                            <input
+                                                class="field-input"
+                                                type="password"
+                                                placeholder=if has_key { "•••••••• (tersimpan lokal)" } else { "sk-..." }
+                                                prop:value=move || ai_key_input.get()
+                                                on:input=move |ev| set_ai_key_input.set(event_target_value(&ev))
+                                            />
+                                            <div class="ai-btn-row">
+                                                <button class="btn btn-primary btn-sm" on:click=move |_| {
+                                                    let v = ai_key_input.get_untracked().trim().to_string();
+                                                    if v.is_empty() {
+                                                        set_banner_msg.set(Some("Masukkan API Key DeepSeek dulu.".to_string()));
+                                                    } else {
+                                                        update_setting("deepseek_api_key", v);
+                                                        set_ai_key_input.set(String::new());
+                                                        set_banner_msg.set(Some(i18n::SETTINGS_AI_SAVED_OK.to_string()));
+                                                    }
+                                                }>{i18n::SETTINGS_AI_SAVE}</button>
+                                                <button class="btn btn-secondary btn-sm" disabled=busy on:click=on_ai_test_key>
+                                                    {if busy { "Menguji…" } else { i18n::SETTINGS_AI_TEST }}
+                                                </button>
+                                            </div>
+                                            {if has_key {
+                                                view! {
+                                                    <button class="btn btn-secondary btn-sm danger-text" on:click=move |_| {
+                                                        update_setting("deepseek_api_key", String::new());
+                                                        set_ai_key_input.set(String::new());
+                                                        set_banner_msg.set(Some(i18n::SETTINGS_AI_CLEARED_OK.to_string()));
+                                                    }>{i18n::SETTINGS_AI_CLEAR}</button>
+                                                }.into_any()
+                                            } else {
+                                                view! { <span></span> }.into_any()
+                                            }}
+                                        </div>
+                                    </div>
+                                }
+                            }
+
+                            <div class="eyebrow">{i18n::SETTINGS_SECTION_CARDS}</div>
+                            <div class="setting-group">
+                                <button class="setting-row" on:click=on_pick_csv>
+                                    <span>{i18n::SETTINGS_IMPORT_CSV}</span>
+                                    <span class="setting-val">{if custom_len > 0 { format!("{custom_len} kartu") } else { "Pilih .csv".to_string() }}</span>
+                                </button>
+                                <button class="setting-row" on:click=on_export_csv>
+                                    <span>{i18n::SETTINGS_EXPORT_CSV}</span>
+                                    <span class="accent-text" inner_html=ICON_CHEVRON></span>
+                                </button>
+                                {if custom_len > 0 {
+                                    if confirm_del_csv.get() {
+                                        view! {
+                                            <div class="setting-block">
+                                                <div class="muted-sm">{format!("Yakin hapus {custom_len} kartu CSV? Riwayat review SRS tetap aman.")}</div>
+                                                <div class="ai-btn-row">
+                                                    <button class="btn btn-secondary btn-sm" on:click=move |_| set_confirm_del_csv.set(false)>{i18n::CSV_CANCEL}</button>
+                                                    <button class="btn danger-btn btn-sm" on:click=on_clear_custom_csv>{i18n::SETTINGS_DELETE_CSV_CONFIRM}</button>
+                                                </div>
+                                            </div>
+                                        }.into_any()
+                                    } else {
+                                        view! {
+                                            <button class="setting-row danger-text" on:click=move |_| set_confirm_del_csv.set(true)>
+                                                <span>{i18n::SETTINGS_DELETE_CSV}</span>
+                                                <span inner_html=ICON_CHEVRON></span>
+                                            </button>
+                                        }.into_any()
+                                    }
+                                } else {
+                                    view! { <span></span> }.into_any()
+                                }}
+                            </div>
+
+                            <div class="eyebrow">{i18n::SETTINGS_SECTION_BACKUP}</div>
+                            <div class="setting-group">
+                                <button class="setting-row" on:click=on_export_backup>
+                                    <span>{i18n::SETTINGS_EXPORT_JSON}</span>
+                                    <span class="accent-text" inner_html=ICON_CHEVRON></span>
+                                </button>
+                                <button class="setting-row" on:click=on_import_backup>
+                                    <span>{i18n::SETTINGS_IMPORT_JSON}</span>
+                                    <span class="accent-text" inner_html=ICON_CHEVRON></span>
+                                </button>
+                            </div>
+
+                            <div class="eyebrow">{i18n::SETTINGS_SECTION_ABOUT}</div>
+                            <div class="setting-group">
+                                <div class="setting-row static-row">
+                                    <span>{i18n::SETTINGS_STORAGE_MODE}</span>
+                                    <span class="muted-sm">{i18n::SETTINGS_STORAGE_OFFLINE}</span>
+                                </div>
+                                <div class="setting-row static-row">
+                                    <span>{i18n::SETTINGS_ABOUT_CONTENT}</span>
+                                    <span class="muted-sm">{i18n::SETTINGS_ABOUT_CONTENT_VAL}</span>
+                                </div>
+                                <div class="setting-block">
+                                    <div class="setting-lbl">{i18n::SETTINGS_ABOUT_LICENSE}</div>
+                                    <div class="muted-sm">{i18n::SETTINGS_ABOUT_LICENSE_BODY}</div>
+                                </div>
+                            </div>
+                        </main>
+                        <nav class="bottom-nav">
+                            <button class="nav-tab" on:click=move |_| set_screen.set(Screen::Home)>
+                                <span inner_html=ICON_HOME></span><span>{i18n::NAV_HOME}</span>
+                            </button>
+                            <button class="nav-tab" on:click=move |_| set_screen.set(Screen::Browse)>
+                                <span inner_html=ICON_BROWSE></span><span>{i18n::NAV_BROWSE}</span>
+                            </button>
+                            <button class="nav-tab active" on:click=move |_| set_screen.set(Screen::Settings)>
+                                <span inner_html=ICON_SETTINGS></span><span>{i18n::NAV_SETTINGS}</span>
+                            </button>
+                        </nav>
+                    }.into_any()
+                }
+
+                Screen::CsvPreview => {
+                    let Some(draft) = csv_draft.get() else {
+                        set_screen.set(Screen::Settings);
+                        return view! { <div></div> }.into_any();
+                    };
+                    let p = draft.preview;
+                    let sample = p.cards.first().cloned();
+                    let can_import = p.unique_cards > 0 && p.errors.is_empty();
+                    let uniq_cnt = p.unique_cards;
+
+                    view! {
+                        <header class="app-bar">
+                            <div class="app-bar-left">
+                                <button class="icon-btn" on:click=move |_| set_screen.set(Screen::Settings)>
+                                    <span inner_html=ICON_BACK></span>
+                                </button>
+                                <h1 class="app-title">{i18n::CSV_TITLE}</h1>
+                            </div>
+                            <span class="badge">{i18n::CSV_BADGE_LOCAL}</span>
+                        </header>
+                        <main class="content">
+                            <div class="card">
+                                <div class="card-title">{draft.filename}</div>
+                                <div class="muted-sm">{format!("{} KB · {} baris data · {} pelajaran", draft.file_kb, p.total_rows, p.lessons_count)}</div>
+                            </div>
+
+                            <div class="stats-grid">
+                                <div class="stat-tile">
+                                    <div class="stat-lbl">{i18n::CSV_STAT_UNIQUE}</div>
+                                    <div class="stat-val">{p.unique_cards}</div>
+                                    <div class="stat-sub">{i18n::CSV_STAT_UNIQUE_SUB}</div>
+                                </div>
+                                <div class="stat-tile">
+                                    <div class="stat-lbl">{i18n::CSV_STAT_MERGED}</div>
+                                    <div class="stat-val">{p.merged_duplicates}</div>
+                                    <div class="stat-sub">{i18n::CSV_STAT_MERGED_SUB}</div>
+                                </div>
+                                <div class="stat-tile">
+                                    <div class="stat-lbl">{i18n::CSV_STAT_ERROR}</div>
+                                    <div class=if p.errors.is_empty() { "stat-val" } else { "stat-val accent-text" }>{p.errors.len()}</div>
+                                    <div class="stat-sub">{i18n::CSV_STAT_ERROR_SUB}</div>
+                                </div>
+                            </div>
+
+                            <div class="banner banner-error">
+                                <span inner_html=ICON_WARN></span>
+                                <div>
+                                    <div class="banner-title">{i18n::CSV_WARN_TITLE}</div>
+                                    <div class="banner-sub">{i18n::CSV_WARN_BODY}</div>
+                                </div>
+                            </div>
+
+                            {sample.map(|c| view! {
+                                <div class="card">
+                                    <div class="eyebrow">{i18n::CSV_PREVIEW_EYEBROW}</div>
+                                    <div class="card-title mt-10">{format!("{} ({}) → {}", c.term, c.reading_kana, c.display_meaning())}</div>
+                                    <div class="muted-sm">{format!("GUID: {}", c.guid)}</div>
+                                </div>
+                            })}
+                        </main>
+                        <div class="footer-cta">
+                            {if can_import {
+                                view! {
+                                    <button class="btn btn-primary" on:click=on_confirm_csv_import>
+                                        {format!("Impor {uniq_cnt} Kartu Lokal")}
+                                    </button>
+                                }.into_any()
+                            } else {
+                                view! { <div class="muted-sm" style="text-align:center;">"Perbaiki error CSV sebelum impor."</div> }.into_any()
+                            }}
+                            <button class="btn btn-secondary" on:click=move |_| set_screen.set(Screen::Settings)>
+                                {i18n::CSV_CANCEL}
+                            </button>
+                        </div>
+                    }.into_any()
+                }
+
+                Screen::CsvDone => {
+                    let cnt = csv_imported_count.get();
+                    view! {
+                        <header class="app-bar">
+                            <h1 class="app-title">{i18n::CSV_DONE_TITLE}</h1>
+                            <span class="badge">{i18n::CSV_BADGE_LOCAL}</span>
+                        </header>
+                        <main class="content">
+                            <div class="card hero-card">
+                                <span class="success-icon" inner_html=ICON_CHECK></span>
+                                <div class="summary-score">{format!("{cnt} Kartu Ditambahkan")}</div>
+                                <div class="muted-sm">{i18n::CSV_DONE_SUB}</div>
+                            </div>
+                        </main>
+                        <div class="footer-cta">
+                            <button class="btn btn-primary" on:click=move |_| set_screen.set(Screen::Home)>
+                                {i18n::CSV_DONE_GO_HOME}
+                            </button>
+                        </div>
+                    }.into_any()
+                }
+            }}
+            {move || banner_msg.get().map(|m| {
+                let lower = m.to_lowercase();
+                let tone = if lower.contains("gagal")
+                    || lower.contains("error")
+                    || lower.contains("tidak valid")
+                    || lower.contains("habis")
+                    || lower.contains("batas")
+                    || lower.contains("ditolak")
+                    || lower.contains("tidak ada koneksi")
+                    || lower.contains("masukkan")
+                    || lower.contains("atur deepseek")
+                    || lower.contains("tidak tersedia")
+                {
+                    "floating-toast toast-err"
+                } else if lower.contains("berhasil")
+                    || lower.contains("tersimpan")
+                    || lower.contains("ditandai")
+                    || lower.contains("dijadwalkan")
+                    || lower.contains("dihapus")
+                    || lower.contains("aktif")
+                    || lower.contains("siap")
+                {
+                    "floating-toast toast-ok"
+                } else {
+                    "floating-toast toast-info"
+                };
+                view! {
+                    <button class=tone role="status" on:click=move |_| set_banner_msg.set(None)>
+                        <span style="flex:1;text-align:left;">{m}</span>
+                        <span class="toast-x">"×"</span>
+                    </button>
+                }
+            })}
+            {move || exit_toast.get().then(|| view! {
+                <div class="exit-toast" role="status">{i18n::EXIT_BACK_TOAST}</div>
+            })}
+        </div>
+    }
+}
+
+const ICON_HOME: &str = r#"<svg class="ic" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>"#;
+const ICON_BROWSE: &str = r#"<svg class="ic" viewBox="0 0 24 24"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>"#;
+const ICON_SEARCH: &str = r#"<svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>"#;
+const ICON_SETTINGS: &str = r#"<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/></svg>"#;
+const ICON_X: &str =
+    r#"<svg class="ic" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>"#;
+const ICON_BACK: &str =
+    r#"<svg class="ic" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>"#;
+const ICON_CHEVRON: &str = r#"<svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>"#;
+const ICON_FLAME: &str = r#"<svg class="ic-sm" viewBox="0 0 24 24"><path d="M12 2s-5 5.2-5 10.5a5 5 0 0 0 10 0c0-2.7-1.5-5-3-6.5 0 2-1.2 3.2-2.5 3.2 0-2 .5-4.7.5-7.2z"/></svg>"#;
+const ICON_CHECK: &str = r#"<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8.5 12.5L11 15l4.5-5.5"/></svg>"#;
+const ICON_XCIRCLE: &str = r#"<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>"#;
+const ICON_VOLUME: &str = r#"<svg class="ic" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>"#;
+const ICON_WARN: &str = r#"<svg class="ic" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></svg>"#;
+
+const APP_CSS: &str = r#"
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; height: 100%; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.theme-washi {
+  --bg: #F4F6FA; --surface: #FFFFFF; --alt: #E8EDF5;
+  --ink: #111827; --muted: #526077; --border: #DCE3EE; --surface-edge: #C7D2E3;
+  --primary: #2B57B8; --primary-edge: #1C3D8A; --on-primary: #FFFFFF; --accent-text: #234AA0; --indicator: #3666CF;
+  --ok: #1E7A56; --ok-edge: #13583D; --ok-bg: #E4F4ED; --ok-text: #14533A;
+  --err: #C63636; --err-edge: #932222; --err-bg: #FBEAEA; --err-text: #8F1F1F;
+  --learn-bg: #EBF1FD; --learn-border: #7CA0E8;
+}
+.theme-dusk {
+  --bg: #0E131D; --surface: #161E2E; --alt: #202B40;
+  --ink: #F1F5FB; --muted: #96A6C0; --border: #26334B; --surface-edge: #090D14;
+  --primary: #3D6EE6; --primary-edge: #254BB0; --on-primary: #FFFFFF; --accent-text: #8AB0FF; --indicator: #6B9BFF;
+  --ok: #2FA372; --ok-edge: #1D734F; --ok-bg: #132B23; --ok-text: #7BE0B3;
+  --err: #E05252; --err-edge: #9F2B2B; --err-bg: #2D171A; --err-text: #FFA0A0;
+  --learn-bg: #1B2945; --learn-border: #4C7BF0;
+}
+.app-shell {
+  min-height: 100vh; height: 100vh; display: flex; flex-direction: column;
+  background: var(--bg); color: var(--ink);
+  padding-top: env(safe-area-inset-top, 12px);
+}
+.app-bar {
+  min-height: 62px; flex: 0 0 auto; padding: 8px 20px 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--bg); border-bottom: 1px solid var(--border);
+}
+.app-bar-left { display: flex; align-items: center; gap: 8px; }
+.title-block { display: flex; flex-direction: column; gap: 2px; }
+.app-kicker {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
+  color: var(--accent-text); text-transform: uppercase; line-height: 1.2;
+}
+.app-title { font-size: 22px; font-weight: 800; letter-spacing: -0.025em; margin: 0; line-height: 1.15; }
+.badge { padding: 5px 10px; border-radius: 999px; background: var(--alt); color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+.content { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+.content > * { flex-shrink: 0; }
+.card { background: var(--surface); border: 1px solid var(--border); border-bottom: 3px solid var(--surface-edge); border-radius: 14px; padding: 16px; }
+.card-resume { display: flex; align-items: center; justify-content: space-between; text-align: left; width: 100%; border-color: var(--indicator); border-bottom: 3px solid var(--primary-edge); color: inherit; cursor: pointer; transition: transform 80ms ease; }
+.card-resume:active { transform: translateY(2px); }
+.card-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.card-title-sm { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.accent-text { color: var(--accent-text); }
+.muted { color: var(--muted); font-size: 14px; }
+.muted-sm { color: var(--muted); font-size: 13px; }
+.mt-10 { margin-top: 10px; }
+.mt-14 { margin-top: 14px; }
+.divider { height: 1px; background: var(--border); margin: 12px 0; }
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.stat-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+.stat-lbl { font-size: 11px; color: var(--muted); font-weight: 500; }
+.stat-val { font-size: 28px; font-weight: 700; line-height: 1.2; margin: 4px 0; display: flex; align-items: center; gap: 4px; }
+.stat-sub { font-size: 10px; color: var(--muted); }
+.flame { color: var(--indicator); display: inline-flex; }
+.btn {
+  width: 100%; min-height: 52px; border-radius: 12px; font-size: 15px; font-weight: 600;
+  border: 1px solid transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  transition: transform 60ms ease, opacity 120ms ease;
+}
+.btn:active { transform: translateY(2px); }
+.btn-primary { background: var(--primary); color: var(--on-primary); border-bottom: 4px solid var(--primary-edge); }
+.btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--border); border-bottom: 3px solid var(--surface-edge); }
+.icon-btn { width: 44px; height: 44px; margin-left: -10px; border: 0; background: transparent; color: var(--ink); border-radius: 10px; display: grid; place-items: center; cursor: pointer; }
+.speak-btn { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 10px; border: 1px solid currentColor; background: transparent; color: inherit; display: grid; place-items: center; cursor: pointer; }
+.speak-pill { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--accent-text); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.progress-track { height: 7px; border-radius: 999px; background: var(--alt); overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 999px; background: var(--indicator); transition: width 160ms ease; }
+.hero-card { text-align: center; padding: 22px 16px; }
+.hero-kana { font-size: 64px; font-weight: 700; line-height: 1.25; margin-top: 10px; }
+.hero-kana-sm { font-size: 32px; line-height: 1.4; }
+.fb-term { font-size: 32px; font-weight: 700; line-height: 1.25; }
+.fb-ex-jp { font-size: 16px; font-weight: 500; margin: 4px 0; line-height: 1.5; }
+.fb-note { font-size: 13px; line-height: 1.55; margin-top: 4px; }
+.stage-row { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.stage-row.mastered { color: var(--ok-text); }
+.dots { display: inline-flex; gap: 3px; }
+.dot { width: 7px; height: 7px; border-radius: 999px; background: var(--border); }
+.dot.on { background: var(--indicator); }
+.stage-row.mastered .dot.on { background: var(--ok); }
+.opt-stack { display: flex; flex-direction: column; gap: 10px; }
+.opt-card {
+  width: 100%; min-height: 58px; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid var(--border); border-bottom: 3px solid var(--surface-edge);
+  background: var(--surface); color: var(--ink);
+  display: flex; align-items: center; gap: 12px; text-align: left; font-size: 16px; font-weight: 500; cursor: pointer;
+  transition: transform 60ms ease, opacity 120ms ease;
+}
+.opt-card:active { transform: translateY(2px); }
+.opt-num { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 6px; background: var(--alt); color: var(--muted); display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+.opt-correct { background: var(--ok-bg); border-color: var(--ok); border-bottom-color: var(--ok-edge); color: var(--ok-text); }
+.opt-wrong { background: var(--err-bg); border-color: var(--err); border-bottom-color: var(--err-edge); color: var(--err-text); }
+.opt-dim { opacity: 0.52; }
+.recall-box { flex-direction: column; gap: 10px; padding: 14px 16px; }
+.recall-track { width: 100%; height: 5px; border-radius: 999px; background: var(--alt); overflow: hidden; }
+.recall-bar { height: 100%; width: 100%; background: var(--indicator); transform-origin: left; animation-name: recallShrink; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes recallShrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.kana-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.gojuon-table { display: flex; flex-direction: column; gap: 7px; }
+.gojuon-row-5 { display: grid; grid-template-columns: 22px repeat(5, 1fr); gap: 6px; align-items: center; }
+.gojuon-row-3 { display: grid; grid-template-columns: 28px repeat(3, 1fr); gap: 8px; align-items: center; }
+.gojuon-head { padding-bottom: 2px; }
+.gojuon-col-lbl { text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.06em; }
+.gojuon-row-lbl { text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); }
+.kana-spacer { min-height: 58px; border-radius: 10px; background: var(--alt); opacity: 0.35; }
+.kana-cell {
+  min-height: 58px; border-radius: 12px; border: 1px solid var(--border); border-bottom: 3px solid var(--surface-edge);
+  background: var(--surface); color: var(--ink); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 6px 2px;
+  transition: transform 60ms ease;
+}
+.exit-toast {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 16px) + 74px);
+  transform: translateX(-50%); background: var(--ink); color: var(--bg);
+  padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  z-index: 100; white-space: nowrap; pointer-events: none;
+}
+.kana-cell:active { transform: translateY(2px); }
+.kana-glyph { font-size: 22px; font-weight: 700; line-height: 1.1; }
+.kana-romaji { font-size: 10px; color: var(--muted); font-weight: 600; }
+.cell-new { background: var(--surface); }
+.cell-learning { background: var(--learn-bg); border-color: var(--learn-border); border-bottom-color: var(--indicator); }
+.cell-mastered { background: var(--ok-bg); border-color: var(--ok); border-bottom-color: var(--ok-edge); color: var(--ok-text); }
+.legend-row { display: flex; gap: 14px; justify-content: center; font-size: 11px; color: var(--muted); }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.legend-dot { width: 12px; height: 12px; border-radius: 4px; border: 1px solid var(--border); display: inline-block; }
+.lesson-card {
+  width: 100%; padding: 14px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--border); border-bottom: 3px solid var(--surface-edge);
+  color: inherit; cursor: pointer; text-align: left; transition: transform 60ms ease;
+}
+.lesson-card:active { transform: translateY(2px); }
+.lesson-head { display: flex; align-items: center; gap: 12px; }
+.lesson-num {
+  width: 40px; height: 40px; flex: 0 0 40px; border-radius: 10px;
+  background: var(--learn-bg); border: 1px solid var(--border); color: var(--accent-text);
+  display: grid; place-items: center; font-size: 14px; font-weight: 800; letter-spacing: -0.02em;
+}
+.lesson-meta { flex: 1; min-width: 0; }
+.lesson-eyebrow {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  color: var(--muted); text-transform: uppercase; margin-bottom: 2px;
+}
+.lesson-topic {
+  font-size: 15px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em;
+  color: var(--ink); text-wrap: balance;
+}
+.lesson-actions { display: flex; flex-direction: column; gap: 8px; }
+.add-form { display: flex; flex-direction: column; gap: 10px; }
+.field-input {
+  width: 100%; min-height: 46px; padding: 0 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+  font-size: 14px; outline: none;
+}
+.field-input:focus { border-color: var(--indicator); }
+.note-area {
+  width: 100%; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+  font-family: inherit; font-size: 14px; line-height: 1.45; resize: vertical; outline: none;
+}
+.note-area:focus { border-color: var(--indicator); }
+.furi-tap-box { cursor: pointer; padding: 6px 8px; border-radius: 8px; background: var(--bg); }
+ruby { ruby-position: over; }
+ruby rt { font-size: max(0.55em, 10px); color: var(--accent-text); font-weight: 600; }
+.listen-btn {
+  width: 100%; min-height: 84px; border-radius: 14px;
+  border: 1px solid var(--primary); border-bottom: 4px solid var(--primary-edge);
+  background: var(--learn-bg); color: var(--accent-text);
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  font-size: 16px; font-weight: 700; cursor: pointer; transition: transform 60ms ease;
+}
+.listen-btn:active { transform: translateY(2px); }
+.ai-btn-row { display: flex; gap: 10px; }
+.btn-sm { min-height: 44px; font-size: 13px; padding: 0 12px; }
+.floating-toast {
+  position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom, 16px) + 76px);
+  z-index: 120; border-radius: 12px; padding: 12px 14px; border: 1px solid;
+  display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600;
+  cursor: pointer; line-height: 1.35;
+}
+.toast-ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok-text); }
+.toast-err { background: var(--err-bg); border-color: var(--err); color: var(--err-text); }
+.toast-info { background: var(--surface); border-color: var(--indicator); color: var(--ink); }
+.toast-x { font-size: 18px; line-height: 1; opacity: 0.7; flex-shrink: 0; }
+body.kb-open .bottom-nav { display: none; }
+body.kb-open .floating-toast { bottom: 12px; }
+.back-pill {
+  align-self: flex-start; min-height: 40px; padding: 0 14px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border); border-bottom: 2px solid var(--surface-edge);
+  color: var(--accent-text); font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.banner { border-radius: 12px; padding: 12px 14px; border: 1px solid; display: flex; align-items: center; gap: 10px; }
+.banner-success { background: var(--ok-bg); border-color: var(--ok); color: var(--ok-text); }
+.banner-error { background: var(--err-bg); border-color: var(--err); color: var(--err-text); }
+.banner-title { font-size: 15px; font-weight: 700; }
+.banner-sub { font-size: 13px; margin-top: 2px; }
+.banner-info { background: var(--surface); border: 1px solid var(--indicator); border-radius: 10px; padding: 10px 12px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.icon-mini { border: 0; background: transparent; color: var(--muted); font-size: 18px; min-width: 32px; min-height: 32px; cursor: pointer; }
+.footer-cta { padding: 8px 20px calc(env(safe-area-inset-bottom, 16px) + 12px); display: flex; flex-direction: column; gap: 10px; }
+.bottom-safe { height: env(safe-area-inset-bottom, 16px); flex: 0 0 auto; }
+.bottom-nav {
+  flex: 0 0 auto; background: var(--surface); border-top: 1px solid var(--border);
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  padding: 6px 12px calc(env(safe-area-inset-bottom, 12px) + 6px);
+}
+.search-box {
+  min-height: 46px; padding: 0 14px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px; color: var(--muted);
+}
+.search-box input {
+  border: 0; background: transparent; color: var(--ink);
+  font-size: 14px; width: 100%; outline: none; min-height: 44px;
+}
+.card-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 14px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  cursor: pointer; width: 100%; text-align: left; color: inherit;
+}
+.row-term { font-size: 19px; font-weight: 700; }
+.row-meaning { font-size: 13px; margin: 2px 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.danger-text { color: var(--err-text); }
+.danger-btn { background: var(--err); color: var(--on-primary); }
+.nav-tab {
+  min-height: 52px; border: 0; background: transparent; color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  font-size: 11px; font-weight: 500; cursor: pointer;
+}
+.nav-tab.active { color: var(--accent-text); font-weight: 600; }
+.setting-group { border-radius: 12px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
+.setting-block { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.setting-block + .setting-block, .setting-block + .setting-row { border-top: 1px solid var(--border); }
+.setting-lbl { font-size: 14px; font-weight: 500; }
+.seg-group { display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+.seg-btn {
+  flex: 1; min-width: 0; min-height: 40px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.seg-btn.active { background: var(--primary); color: var(--on-primary); }
+.chip-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.chip-row::-webkit-scrollbar { display: none; }
+.chip-btn {
+  flex: 0 0 auto; min-height: 40px; padding: 0 15px; border-radius: 999px;
+  border: 1px solid var(--border); border-bottom: 2px solid var(--surface-edge);
+  background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600;
+  white-space: nowrap; cursor: pointer; transition: transform 60ms ease;
+}
+.chip-btn:active { transform: translateY(1px); }
+.chip-btn.active { background: var(--primary); border-color: var(--primary); border-bottom-color: var(--primary-edge); color: var(--on-primary); }
+.setting-row {
+  width: 100%; min-height: 56px; padding: 0 16px; border: 0; background: transparent; color: var(--ink);
+  display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 500; cursor: pointer; text-align: left;
+}
+.setting-row + .setting-row { border-top: 1px solid var(--border); }
+.static-row { cursor: default; }
+.setting-val { font-size: 13px; font-weight: 600; color: var(--accent-text); }
+.switch {
+  width: 48px; height: 28px; border-radius: 999px; background: var(--alt); border: 1px solid var(--border);
+  padding: 2px; display: inline-flex; align-items: center; flex-shrink: 0; transition: background 140ms ease;
+}
+.switch.on { background: var(--primary); border-color: var(--primary); }
+.switch-knob {
+  width: 22px; height: 22px; border-radius: 999px; background: var(--surface);
+  transition: transform 140ms ease;
+}
+.switch.on .switch-knob { transform: translateX(20px); background: var(--on-primary); }
+.summary-score { font-size: 28px; font-weight: 700; margin: 8px 0 4px; }
+.success-icon { color: var(--ok); }
+.success-note { font-size: 12px; color: var(--ok-text); margin-top: 8px; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.missed-term { font-size: 22px; font-weight: 700; }
+svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+svg.ic-sm { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+"#;

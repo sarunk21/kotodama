@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="id" data-theme="washi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Kotodama — Prototipe Interaktif (Indigo Terang &amp; Indigo Gelap)</title>
+  <style>
+    :root, [data-theme="washi"] {
+      --bg-canvas: #F4F6FA;
+      --bg-surface: #FFFFFF;
+      --bg-surface-alt: #E8EDF5;
+      --text-ink: #111827;
+      --text-muted: #526077;
+      --accent-primary: #2B57B8;
+      --accent-on-primary: #FFFFFF;
+      --accent-text: #234AA0;
+      --accent-indicator: #3666CF;
+      --border-subtle: #DCE3EE;
+      --status-success: #1E7A56;
+      --status-success-bg: #E4F4ED;
+      --status-success-text: #14533A;
+      --status-error: #C63636;
+      --status-error-bg: #FBEAEA;
+      --status-error-text: #8F1F1F;
+      --stage-backdrop: #E2E7F0;
+    }
+    [data-theme="dusk"] {
+      --bg-canvas: #0E131D;
+      --bg-surface: #161E2E;
+      --bg-surface-alt: #202B40;
+      --text-ink: #F1F5FB;
+      --text-muted: #96A6C0;
+      --accent-primary: #3D6EE6;
+      --accent-on-primary: #FFFFFF;
+      --accent-text: #8AB0FF;
+      --accent-indicator: #6B9BFF;
+      --border-subtle: #26334B;
+      --status-success: #2FA372;
+      --status-success-bg: #132B23;
+      --status-success-text: #7BE0B3;
+      --status-error: #E05252;
+      --status-error-bg: #2D171A;
+      --status-error-text: #FFA0A0;
+      --stage-backdrop: #070A10;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--stage-backdrop);
+      color: var(--text-ink);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 32px;
+      gap: 16px;
+      transition: background 160ms ease;
+    }
+
+    /* Prototype top toolbar */
+    .proto-bar {
+      width: 100%;
+      max-width: 780px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .proto-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+    .app-icon-mini {
+      width: 28px; height: 28px; border-radius: 7px;
+      background: var(--accent-primary); color: var(--accent-on-primary);
+      display: grid; place-items: center; font-weight: 700; font-size: 15px;
+      font-family: "Yu Gothic UI", "Hiragino Sans", sans-serif;
+    }
+    .proto-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ctrl-btn {
+      height: 36px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-canvas); color: var(--text-ink);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .ctrl-btn[aria-pressed="true"] {
+      border-color: var(--accent-indicator);
+      color: var(--accent-text);
+      background: var(--bg-surface-alt);
+    }
+
+    .screen-pills {
+      width: 100%; max-width: 780px;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+    }
+    .screen-pill {
+      padding: 6px 10px; border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface); color: var(--text-muted);
+      font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .screen-pill.active {
+      background: var(--accent-primary); color: var(--accent-on-primary);
+      border-color: var(--accent-primary);
+    }
+
+    /* Mobile Frame 390 x 844 */
+    .phone {
+      position: relative;
+      width: 390px;
+      height: 844px;
+      background: var(--bg-canvas);
+      border-radius: 32px;
+      border: 2px solid var(--border-subtle);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: background 160ms ease, color 160ms ease;
+    }
+
+    /* Safe Area Overlay (toggleable) */
+    .safe-overlay {
+      position: absolute; inset: 0; pointer-events: none; z-index: 50;
+      display: none;
+    }
+    .phone.show-safe .safe-overlay { display: block; }
+    .safe-top {
+      position: absolute; top: 0; left: 0; right: 0; height: 48px;
+      background: rgba(179, 50, 41, 0.16); border-bottom: 1px dashed var(--status-error);
+      font-size: 10px; font-weight: 700; color: var(--status-error-text);
+      display: grid; place-items: center;
+    }
+    .safe-bottom {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 34px;
+      background: rgba(179, 50, 41, 0.16); border-top: 1px dashed var(--status-error);
+      font-size: 10px; font-weight: 700; color: var(--status-error-text);
+      display: grid; place-items: center;
+    }
+    .safe-gutter-l, .safe-gutter-r {
+      position: absolute; top: 48px; bottom: 34px; width: 20px;
+      background: rgba(45, 106, 79, 0.14);
+    }
+    .safe-gutter-l { left: 0; border-right: 1px dashed var(--status-success); }
+    .safe-gutter-r { right: 0; border-left: 1px dashed var(--status-success); }
+
+    /* Status Bar (inside 48px top safe area) */
+    .status-bar {
+      height: 48px; flex: 0 0 48px;
+      padding: 16px 24px 0;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; font-weight: 600; color: var(--text-muted);
+    }
+    .battery {
+      width: 22px; height: 10px; border: 1.5px solid var(--text-muted);
+      border-radius: 3px; padding: 1.5px; display: flex;
+    }
+    .battery span { width: 70%; background: var(--text-muted); border-radius: 1px; }
+
+    /* App Bar (56px) */
+    .app-bar {
+      height: 56px; flex: 0 0 56px;
+      padding: 0 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px;
+    }
+    .app-bar-left { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      width: 44px; height: 44px; margin-left: -10px;
+      border: 0; background: transparent; color: var(--text-ink);
+      border-radius: 10px; cursor: pointer;
+      display: grid; place-items: center;
+    }
+    .icon-btn:hover { background: var(--bg-surface-alt); }
+    .app-title { font-size: 20px; font-weight: 600; margin: 0; }
+    .badge {
+      padding: 5px 10px; border-radius: 999px;
+      background: var(--bg-surface-alt); color: var(--text-muted);
+      font-size: 11px; font-weight: 600; white-space: nowrap;
+    }
+
+    /* Main Scrollable Content (20px gutters) */
+    .content {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 8px 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .footer-cta {
+      padding: 8px 20px 12px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+
+    /* Bottom Nav (64px) + Bottom Safe Area (34px) */
+    .bottom-nav {
+      height: 64px; flex: 0 0 64px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      padding: 4px 12px;
+    }
+    .nav-tab {
+      border: 0; background: transparent; color: var(--text-muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; cursor: pointer; border-radius: 10px; position: relative;
+      min-height: 52px; font-size: 11px; font-weight: 500;
+    }
+    .nav-tab.active { color: var(--accent-text); font-weight: 600; }
+    .nav-tab.active::after {
+      content: ""; position: absolute; bottom: 2px;
+      width: 24px; height: 3px; border-radius: 999px;
+      background: var(--accent-indicator);
+    }
+    .bottom-safe {
+      height: 34px; flex: 0 0 34px;
+      background: var(--bg-canvas);
+      display: grid; place-items: center;
+    }
+    .bottom-safe.nav-match { background: var(--bg-surface); }
+    .home-bar { width: 128px; height: 4px; border-radius: 999px; background: var(--border-subtle); }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .card-click {
+      cursor: pointer; text-align: left; width: 100%; color: inherit; font: inherit;
+      transition: transform 120ms ease, border-color 120ms ease;
+    }
+    .card-click:active { transform: scale(0.99); }
+    .eyebrow {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
+      text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;
+    }
+    .btn {
+      width: 100%; min-height: 52px; border-radius: 10px;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: 1px solid transparent; padding: 0 16px;
+      transition: transform 120ms ease, opacity 120ms ease;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn-primary { background: var(--accent-primary); color: var(--accent-on-primary); }
+    .btn-secondary { background: var(--bg-surface); color: var(--text-ink); border-color: var(--border-subtle); }
+    .btn-ghost { background: transparent; color: var(--accent-text); min-height: 44px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .stat-tile { padding: 12px; border-radius: 12px; background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+    .stat-val { font-size: 28px; font-weight: 700; line-height: 1.15; margin: 4px 0; display: flex; align-items: center; gap: 4px; }
+    .stat-val.accent { color: var(--accent-text); }
+    .stat-lbl { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+    .stat-sub { font-size: 10px; color: var(--text-muted); }
+
+    .mode-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+    .pill {
+      min-height: 44px; border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: transparent; color: var(--text-muted);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .pill.active {
+      background: var(--bg-surface-alt); color: var(--accent-text);
+      border-color: var(--accent-indicator);
+    }
+
+    .progress-track { height: 6px; border-radius: 999px; background: var(--bg-surface-alt); overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 999px; background: var(--accent-indicator); }
+
+    .jp { font-family: "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+    .hero-jp { font-size: 62px; font-weight: 700; line-height: 1.5; text-align: center; }
+    ruby rt { font-size: 16px; font-weight: 500; color: var(--text-muted); }
+
+    .opt-card {
+      width: 100%; min-height: 58px; padding: 12px 14px;
+      border-radius: 12px; border: 1px solid var(--border-subtle);
+      background: var(--bg-surface); color: var(--text-ink);
+      display: flex; align-items: center; gap: 12px; text-align: left;
+      font-size: 15px; font-weight: 500; cursor: pointer;
+    }
+    .opt-num {
+      width: 28px; height: 28px; flex: 0 0 28px; border-radius: 6px;
+      background: var(--bg-surface-alt); color: var(--text-muted);
+      display: grid; place-items: center; font-size: 12px; font-weight: 600;
+    }
+
+    .banner {
+      border-radius: 12px; padding: 12px 14px;
+      display: flex; align-items: flex-start; gap: 10px;
+      border: 1px solid;
+    }
+    .banner-success { background: var(--status-success-bg); border-color: var(--status-success); color: var(--status-success-text); }
+    .banner-error { background: var(--status-error-bg); border-color: var(--status-error); color: var(--status-error-text); }
+
+    .pitch { display: inline-flex; gap: 2px; font-size: 15px; font-weight: 500; }
+    .pitch span { padding: 2px 3px 0; }
+    .pitch .hi { border-top: 2px solid var(--accent-indicator); }
+    .pitch .drop { border-right: 2px solid var(--accent-indicator); }
+
+    .stage-row { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); font-weight: 500; }
+    .stage-row.mastered { color: var(--status-success-text); }
+    .dots { display: inline-flex; gap: 3px; }
+    .dot { width: 6px; height: 6px; border-radius: 999px; background: var(--border-subtle); }
+    .dot.on { background: var(--accent-indicator); }
+    .stage-row.mastered .dot.on { background: var(--status-success); }
+
+    .search-box {
+      height: 46px; padding: 0 14px; border-radius: 10px;
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      display: flex; align-items: center; gap: 10px; color: var(--text-muted);
+    }
+    .search-box input {
+      border: 0; background: transparent; color: var(--text-ink);
+      font-size: 14px; width: 100%; outline: none;
+    }
+    .filter-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .chip {
+      min-height: 40px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--border-subtle); background: var(--bg-surface);
+      color: var(--text-muted); font-size: 12px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .chip.active { background: var(--accent-primary); color: var(--accent-on-primary); border-color: var(--accent-primary); }
+
+    .card-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 14px; border-radius: 12px;
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      cursor: pointer; width: 100%; text-align: left; color: inherit;
+    }
+    .divider { height: 1px; background: var(--border-subtle); margin: 12px 0; }
+    .setting-group { border-radius: 12px; background: var(--bg-surface); border: 1px solid var(--border-subtle); overflow: hidden; }
+    .setting-row {
+      width: 100%; min-height: 54px; padding: 0 16px; border: 0; background: transparent;
+      color: var(--text-ink); display: flex; align-items: center; justify-content: space-between;
+      font-size: 14px; font-weight: 500; cursor: pointer; text-align: left;
+    }
+    .setting-row + .setting-row { border-top: 1px solid var(--border-subtle); }
+    .setting-val { font-size: 13px; font-weight: 600; color: var(--accent-text); display: inline-flex; align-items: center; gap: 6px; }
+    svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <div class="proto-bar">
+    <div class="proto-title">
+      <span class="app-icon-mini">あ</span>
+      <span>Kotodama · Prototipe 9 Layar (390×844)</span>
+    </div>
+    <div class="proto-controls">
+      <button id="btnTheme" class="ctrl-btn" aria-pressed="false">Tema: Washi Soft</button>
+      <button id="btnSafe" class="ctrl-btn" aria-pressed="false">Safe Area Overlay</button>
+    </div>
+  </div>
+
+  <div id="screenPills" class="screen-pills"></div>
+
+  <div id="phone" class="phone">
+    <div class="safe-overlay">
+      <div class="safe-top">TOP SAFE AREA · 48 px</div>
+      <div class="safe-gutter-l"></div>
+      <div class="safe-gutter-r"></div>
+      <div class="safe-bottom">BOTTOM SAFE AREA · 34 px</div>
+    </div>
+    <div id="appRoot" style="display:flex;flex-direction:column;height:100%;"></div>
+  </div>
+
+  <script>
+    const ICONS = {
+      home: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>',
+      browse: '<svg class="ic" viewBox="0 0 24 24"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>',
+      settings: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/></svg>',
+      back: '<svg class="ic" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>',
+      x: '<svg class="ic" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+      check: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8.5 12.5L11 15l4.5-5.5"/></svg>',
+      xcircle: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>',
+      flame: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 2s-5 5.2-5 10.5a5 5 0 0 0 10 0c0-2.7-1.5-5-3-6.5 0 2-1.2 3.2-2.5 3.2 0-2 .5-4.7.5-7.2z"/></svg>',
+      search: '<svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>',
+      chev: '<svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+      upload: '<svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>',
+      warn: '<svg class="ic" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></svg>',
+    };
+
+    const CARDS = [
+      { id: 'gakusei', term: '学生', kana: 'がくせい', romaji: 'gakusei', kind: 'Kotoba', level: 'N5 · NTJ', meaning: 'pelajar, mahasiswa', lesson: 'Pelajaran 06 · わたしは リンです', stage: 3, stageLbl: 'Dikuasai', pitch: [['が',0],['く',1],['せ',1],['い',1]], exJp: '<ruby>学生<rt>がくせい</rt></ruby>ですか。', exId: 'Apakah (dia) pelajar?', note: '' },
+      { id: 'sensei', term: '先生', kana: 'せんせい', romaji: 'sensei', kind: 'Kotoba', level: 'N5 · NTJ', meaning: 'guru', lesson: 'Pelajaran 06 · わたしは リンです', stage: 4, stageLbl: 'Dikuasai', pitch: [['せ',0],['ん',1],['せ',2],['い',0]], exJp: 'ねこ<ruby>先生<rt>せんせい</rt></ruby>は <ruby>先生<rt>せんせい</rt></ruby>です。', exId: 'Guru Kucing adalah guru.', note: 'Dipakai untuk guru atau dokter. Setelah nama jadi panggilan hormat; さん tidak boleh dipakai untuk nama sendiri.' },
+      { id: 'san', term: '〜さん', kana: '〜さん', romaji: '-san', kind: 'Kotoba', level: 'N5 · NTJ', meaning: 'Pak / Bu / Mas / Mbak ~ (panggilan sopan untuk orang lain)', lesson: 'Pelajaran 06 · わたしは リンです', stage: 1, stageLbl: 'Belajar', pitch: [], exJp: 'リンさんは <ruby>台湾人<rt>たいわんじん</rt></ruby>です。', exId: 'Rin orang Taiwan.', note: 'Ditaruh setelah nama orang lain sebagai tanda hormat. Jangan pernah dipakai untuk namamu sendiri!' },
+      { id: 'konnichiwa', term: 'こんにちは', kana: 'こんにちは', romaji: 'konnichiwa', kind: 'Kotoba', level: 'N5 · NTJ', meaning: 'Halo / Selamat siang', lesson: 'Pelajaran 05 · Salam', stage: 2, stageLbl: 'Belajar', pitch: [['こ',0],['ん',1],['に',1],['ち',1],['は',2]], exJp: '', exId: '', note: 'は di akhir dibaca wa. Penulisan tetap, baca apa adanya.' },
+      { id: 'yu', term: 'ゆ', kana: 'ゆ', romaji: 'yu', kind: 'Kana', level: 'N5 · NTJ', meaning: 'air panas (tulisan di tirai pemandian)', lesson: 'Pelajaran 02 · Hiragana', stage: 0, stageLbl: 'Baru', pitch: [], exJp: '', exId: '', note: 'Sehari-hari biasanya disebut おゆ (o-yu), artinya sama: air panas.' },
+    ];
+
+    const state = {
+      screen: '01',
+      mode: 'Campur',
+      drillType: 'kotoba', // 'kotoba' | 'kanji_in_word'
+      filter: 'Semua',
+      query: '',
+      selectedCard: CARDS[1],
+      answeredCorrect: true,
+    };
+
+    const SCREENS = [
+      ['01', '01 Beranda'],
+      ['02', '02 Drill'],
+      ['03', '03 Umpan Balik'],
+      ['04', '04 Ringkasan'],
+      ['05', '05 Telusuri'],
+      ['06', '06 Detail'],
+      ['07', '07 Pengaturan'],
+      ['08', '08 Impor CSV'],
+      ['09', '09 Impor Selesai'],
+    ];
+
+    function stageHtml(stage, lbl) {
+      const dots = Array.from({ length: 5 }, (_, i) => `<span class="dot ${i < stage ? 'on' : ''}"></span>`).join('');
+      return `<span class="stage-row ${stage >= 3 ? 'mastered' : ''}"><span>${lbl}</span><span class="dots">${dots}</span></span>`;
+    }
+
+    function pitchHtml(pitch) {
+      if (!pitch || !pitch.length) return '';
+      return `<div class="pitch jp">${pitch.map(([m, t]) => `<span class="${t >= 1 ? 'hi' : ''} ${t === 2 ? 'drop' : ''}">${m}</span>`).join('')}</div>`;
+    }
+
+    function statusBar() {
+      return `<div class="status-bar"><span>9:41</span><div class="battery"><span></span></div></div>`;
+    }
+
+    function bottomNav(active) {
+      return `
+        <nav class="bottom-nav" aria-label="Navigasi utama">
+          <button class="nav-tab ${active === '01' ? 'active' : ''}" onclick="go('01')">${ICONS.home}<span>Beranda</span></button>
+          <button class="nav-tab ${active === '05' ? 'active' : ''}" onclick="go('05')">${ICONS.browse}<span>Telusuri</span></button>
+          <button class="nav-tab ${active === '07' ? 'active' : ''}" onclick="go('07')">${ICONS.settings}<span>Pengaturan</span></button>
+        </nav>
+        <div class="bottom-safe nav-match"><div class="home-bar"></div></div>`;
+    }
+
+    function bottomSafeOnly() {
+      return `<div class="bottom-safe"><div class="home-bar"></div></div>`;
+    }
+
+    function render() {
+      document.getElementById('screenPills').innerHTML = SCREENS.map(
+        ([id, name]) => `<button class="screen-pill ${state.screen === id ? 'active' : ''}" onclick="go('${id}')">${name}</button>`
+      ).join('');
+
+      const root = document.getElementById('appRoot');
+      if (state.screen === '01') {
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar"><h1 class="app-title">Kotodama</h1><span class="badge">N5 · N4</span></div>
+          <div class="content">
+            <button class="card card-click" style="border-color:var(--accent-indicator);display:flex;align-items:center;justify-content:space-between;" onclick="go('02')">
+              <div>
+                <div class="eyebrow" style="color:var(--accent-text);margin-bottom:3px;">Lanjutkan Sesi</div>
+                <div style="font-size:15px;font-weight:600;">Drill Campur · Soal 7 dari 20</div>
+              </div>
+              <span style="color:var(--accent-text)">${ICONS.chev}</span>
+            </button>
+            <div class="stats-grid">
+              <div class="stat-tile"><div class="stat-lbl">Jatuh Tempo</div><div class="stat-val accent">14</div><div class="stat-sub">siap diulang</div></div>
+              <div class="stat-tile"><div class="stat-lbl">Kartu Baru</div><div class="stat-val">10</div><div class="stat-sub">kuota hari ini</div></div>
+              <div class="stat-tile"><div class="stat-lbl">Streak</div><div class="stat-val">6 <span style="color:var(--accent-indicator)">${ICONS.flame}</span></div><div class="stat-sub">hari beruntun</div></div>
+            </div>
+            <div class="card">
+              <div class="eyebrow">Sesi Harian</div>
+              <div style="font-size:18px;font-weight:600;margin-bottom:4px;">Siap latihan 20 soal hari ini</div>
+              <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">14 kartu due + 6 kartu baru · Offline penuh</div>
+              <button class="btn btn-primary" onclick="go('02')">Mulai Drill (${state.mode})</button>
+              <div class="mode-pills">
+                ${['Campur', 'Kana', 'Kanji', 'Kotoba'].map((m) => `<button class="pill ${state.mode === m ? 'active' : ''}" onclick="setMode('${m}')">${m}</button>`).join('')}
+              </div>
+            </div>
+            <div class="card">
+              <div style="font-size:13px;font-weight:600;">Progres Koleksi</div>
+              <div style="font-size:12px;color:var(--text-muted);margin:3px 0 10px;">148 dikuasai · 831 kartu aktif</div>
+              <div class="progress-track"><div class="progress-fill" style="width:28%;"></div></div>
+            </div>
+          </div>
+          ${bottomNav('01')}`;
+      } else if (state.screen === '02') {
+        const c = CARDS[0];
+        const isKanjiCtx = state.drillType === 'kanji_in_word';
+        const opts = isKanjiCtx
+          ? [
+              ['1', 'がくせい', true],
+              ['2', 'せんせい', false],
+              ['3', 'りゅうがくせい', false],
+              ['4', 'かいしゃいん', false],
+            ]
+          : [
+              ['1', 'pelajar, mahasiswa', true],
+              ['2', 'karyawan kantor (pegawai perusahaan)', false],
+              ['3', 'guru', false],
+              ['4', 'pelajar asing (mahasiswa internasional)', false],
+            ];
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar">
+            <div class="app-bar-left">
+              <button class="icon-btn" aria-label="Simpan dan kembali" onclick="go('01')">${ICONS.x}</button>
+              <h1 class="app-title">7 / 20</h1>
+            </div>
+            <button class="badge" style="border:1px solid var(--border-subtle);cursor:pointer;" onclick="toggleDrillType()">${isKanjiCtx ? 'Kanji · Konteks ⇄' : 'Kotoba · N5 · NTJ ⇄'}</button>
+          </div>
+          <div class="content">
+            <div class="progress-track"><div class="progress-fill" style="width:35%;"></div></div>
+            <div class="card" style="padding:24px 16px;text-align:center;">
+              <div class="eyebrow">${isKanjiCtx ? 'Kanji dalam Kata · Pilih Bacaan Utuh' : 'Pilih Arti yang Tepat'}</div>
+              ${isKanjiCtx
+                ? `<div class="hero-jp jp"><span style="color:var(--accent-text);">学</span>生</div>
+                   <div style="font-size:13px;color:var(--text-muted);margin-top:6px;">Arti kata: ${c.meaning}</div>`
+                : `<div class="hero-jp jp"><ruby>${c.term}<rt>${c.kana}</rt></ruby></div>
+                   <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">${c.lesson}</div>`
+              }
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
+              ${opts.map(([n, t, ok]) => `<button class="opt-card ${isKanjiCtx ? 'jp' : ''}" onclick="answer(${ok})"><span class="opt-num">${n}</span><span>${t}</span></button>`).join('')}
+            </div>
+          </div>
+          ${bottomSafeOnly()}`;
+      } else if (state.screen === '03') {
+        const c = CARDS[0];
+        const ok = state.answeredCorrect;
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar">
+            <div class="app-bar-left">
+              <button class="icon-btn" aria-label="Simpan dan kembali" onclick="go('01')">${ICONS.x}</button>
+              <h1 class="app-title">7 / 20</h1>
+            </div>
+            <span class="badge">Kotoba · N5 · NTJ</span>
+          </div>
+          <div class="content">
+            <div class="progress-track"><div class="progress-fill" style="width:35%;"></div></div>
+            <div class="banner ${ok ? 'banner-success' : 'banner-error'}">
+              ${ok ? ICONS.check : ICONS.xcircle}
+              <div>
+                <div style="font-size:15px;font-weight:700;">${ok ? 'Benar' : 'Belum tepat'}</div>
+                <div style="font-size:13px;">Jawaban: ${c.meaning}</div>
+              </div>
+            </div>
+            <div class="card">
+              <div style="display:flex;align-items:baseline;gap:12px;">
+                <div class="jp" style="font-size:40px;font-weight:700;line-height:1.3;"><ruby>${c.term}<rt>${c.kana}</rt></ruby></div>
+                <div style="font-size:14px;color:var(--text-muted);font-weight:500;">${c.romaji}</div>
+              </div>
+              <div class="eyebrow" style="margin-top:12px;">Pitch Accent</div>
+              ${pitchHtml(c.pitch)}
+              <div class="divider"></div>
+              <div class="eyebrow">Contoh Kalimat</div>
+              <div class="jp" style="font-size:16px;font-weight:500;line-height:1.7;">${c.exJp}</div>
+              <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">${c.exId}</div>
+              <div class="divider"></div>
+              <div class="eyebrow">Kotoba Terkait Kanji 生</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
+                <button class="chip jp" style="min-height:34px;" onclick="openCard('gakusei')">学生 · pelajar</button>
+                <button class="chip jp" style="min-height:34px;" onclick="openCard('sensei')">先生 · guru</button>
+              </div>
+              <div class="divider"></div>
+              <div class="eyebrow">Status SRS</div>
+              ${stageHtml(c.stage, c.stageLbl)}
+              <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">Review berikutnya: 7 hari lagi · Sumber: NTJ</div>
+            </div>
+          </div>
+          <div class="footer-cta"><button class="btn btn-primary" onclick="go('04')">Lanjut ke Ringkasan</button></div>
+          ${bottomSafeOnly()}`;
+      } else if (state.screen === '04') {
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar"><h1 class="app-title">Ringkasan Sesi</h1><span class="badge">Selesai</span></div>
+          <div class="content">
+            <div class="card" style="text-align:center;padding:22px 16px;">
+              <div style="color:var(--status-success);margin-bottom:6px;">${ICONS.check}</div>
+              <div style="font-size:28px;font-weight:700;">18 / 20 Benar</div>
+              <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">Akurasi 90% · Streak naik ke 7 hari</div>
+              <div style="font-size:11px;color:var(--status-success-text);margin-top:8px;">Semua jawaban tersimpan aman di perangkat</div>
+            </div>
+            <div class="eyebrow" style="margin:6px 0 0;">Perlu Diulang (2)</div>
+            ${[CARDS[2], CARDS[3]].map((c) => `
+              <button class="card-row" onclick="openCard('${c.id}')">
+                <div>
+                  <div class="jp" style="font-size:18px;font-weight:700;">${c.term} <span style="font-size:12px;font-weight:500;color:var(--text-muted);">${c.romaji}</span></div>
+                  <div style="font-size:13px;margin:2px 0 6px;">${c.meaning}</div>
+                  ${stageHtml(c.stage, c.stageLbl)}
+                </div>
+                <span style="color:var(--text-muted)">${ICONS.chev}</span>
+              </button>`).join('')}
+          </div>
+          <div class="footer-cta">
+            <button class="btn btn-secondary" onclick="go('02')">Ulangi 2 Kartu Salah</button>
+            <button class="btn btn-primary" onclick="go('01')">Kembali ke Beranda</button>
+          </div>
+          ${bottomSafeOnly()}`;
+      } else if (state.screen === '05') {
+        const filtered = CARDS.filter((c) => {
+          const matchKind = state.filter === 'Semua' || c.kind === state.filter;
+          const q = state.query.trim().toLowerCase();
+          const matchQ = !q || [c.term, c.kana, c.romaji, c.meaning, c.lesson].some((s) => s.toLowerCase().includes(q));
+          return matchKind && matchQ;
+        });
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar"><h1 class="app-title">Telusuri</h1><span class="badge">831 kartu</span></div>
+          <div class="content">
+            <div class="search-box">
+              ${ICONS.search}
+              <input type="text" placeholder="Cari kata, romaji, arti, atau pelajaran…" value="${state.query}" oninput="setQuery(this.value)" />
+            </div>
+            <div class="filter-row">
+              ${['Semua', 'Kana', 'Kanji', 'Kotoba'].map((f) => `<button class="chip ${state.filter === f ? 'active' : ''}" onclick="setFilter('${f}')">${f}</button>`).join('')}
+              <button class="chip">N5 · NTJ ▾</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              ${filtered.map((c) => `
+                <button class="card-row" onclick="openCard('${c.id}')">
+                  <div style="min-width:0;">
+                    <div class="jp" style="font-size:19px;font-weight:700;">${c.term} <span style="font-size:12px;font-weight:500;color:var(--text-muted);">${c.kana}</span></div>
+                    <div style="font-size:13px;margin:2px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.meaning}</div>
+                    ${stageHtml(c.stage, c.stageLbl)}
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                    <span class="badge">${c.level}</span>
+                    <span style="color:var(--text-muted)">${ICONS.chev}</span>
+                  </div>
+                </button>`).join('')}
+            </div>
+          </div>
+          ${bottomNav('05')}`;
+      } else if (state.screen === '06') {
+        const c = state.selectedCard;
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar">
+            <div class="app-bar-left">
+              <button class="icon-btn" aria-label="Kembali" onclick="go('05')">${ICONS.back}</button>
+              <h1 class="app-title">Detail Kartu</h1>
+            </div>
+            <span class="badge">${c.level}</span>
+          </div>
+          <div class="content">
+            <div class="card" style="text-align:center;">
+              <div class="jp" style="font-size:52px;font-weight:700;line-height:1.4;"><ruby>${c.term}<rt>${c.kana}</rt></ruby></div>
+              <div style="font-size:14px;color:var(--text-muted);margin-bottom:10px;">${c.romaji}</div>
+              ${pitchHtml(c.pitch)}
+            </div>
+            <div class="card">
+              <div class="eyebrow">Arti (Sumber: NTJ)</div>
+              <div style="font-size:17px;font-weight:700;">${c.meaning}</div>
+              ${c.exJp ? `<div class="divider"></div><div class="eyebrow">Contoh Kalimat</div><div class="jp" style="font-size:16px;line-height:1.7;">${c.exJp}</div><div style="font-size:13px;color:var(--text-muted);margin-top:4px;">${c.exId}</div>` : ''}
+              ${c.note ? `<div class="divider"></div><div class="eyebrow" style="color:var(--accent-text);">Catatan</div><div style="font-size:13px;line-height:1.55;">${c.note}</div>` : ''}
+            </div>
+            <div class="card">
+              ${stageHtml(c.stage, c.stageLbl)}
+              <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">${c.lesson} · Offline lokal</div>
+            </div>
+          </div>
+          <div class="footer-cta"><button class="btn btn-primary" onclick="go('02')">Latih Kartu Ini</button></div>
+          ${bottomSafeOnly()}`;
+      } else if (state.screen === '07') {
+        const isDusk = document.documentElement.getAttribute('data-theme') === 'dusk';
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar"><h1 class="app-title">Pengaturan</h1><span class="badge">v0.1.0</span></div>
+          <div class="content">
+            <div class="eyebrow" style="margin-bottom:-6px;">Sesi Harian</div>
+            <div class="setting-group">
+              <button class="setting-row"><span>Kartu baru per hari</span><span class="setting-val">10 kartu ${ICONS.chev}</span></button>
+              <button class="setting-row"><span>Ukuran sesi drill</span><span class="setting-val">20 soal ${ICONS.chev}</span></button>
+              <button class="setting-row" onclick="toggleTheme()"><span>Tema warna</span><span class="setting-val">${isDusk ? 'Warm Dusk' : 'Washi Soft'} ${ICONS.chev}</span></button>
+            </div>
+            <div class="eyebrow" style="margin:4px 0 -6px;">Data &amp; Backup</div>
+            <div class="setting-group">
+              <button class="setting-row"><span>Ekspor Backup JSON</span><span class="setting-val">${ICONS.chev}</span></button>
+              <button class="setting-row"><span>Impor Backup JSON</span><span class="setting-val">${ICONS.chev}</span></button>
+              <button class="setting-row" onclick="go('08')"><span>Impor CSV Anki (Lokal)</span><span class="setting-val">NTJ N5 ${ICONS.chev}</span></button>
+            </div>
+            <div class="eyebrow" style="margin:4px 0 -6px;">Tentang Aplikasi</div>
+            <div class="setting-group">
+              <button class="setting-row"><span>Atribusi &amp; Lisensi Data</span><span class="setting-val">EDRDG · OpenJLPT ${ICONS.chev}</span></button>
+              <div class="setting-row" style="cursor:default;"><span>Mode penyimpanan</span><span style="font-size:12px;color:var(--text-muted);">Offline penuh</span></div>
+            </div>
+          </div>
+          ${bottomNav('07')}`;
+      } else if (state.screen === '08') {
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar">
+            <div class="app-bar-left">
+              <button class="icon-btn" aria-label="Kembali" onclick="go('07')">${ICONS.back}</button>
+              <h1 class="app-title">Impor CSV Anki</h1>
+            </div>
+            <span class="badge">Lokal</span>
+          </div>
+          <div class="content">
+            <div class="card" style="display:flex;gap:12px;align-items:flex-start;">
+              <span style="color:var(--accent-text);margin-top:2px;">${ICONS.upload}</span>
+              <div>
+                <div style="font-size:15px;font-weight:600;">NTJ_N5_anki_id.csv</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">477 KB · 698 baris data · 47 pelajaran (L02–L49)</div>
+                <div style="font-size:11px;color:var(--status-success-text);margin-top:5px;">Format Anki CSV terverifikasi (RFC 4180)</div>
+              </div>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-tile"><div class="stat-lbl">Kartu Unik</div><div class="stat-val">623</div><div class="stat-sub">term + arti</div></div>
+              <div class="stat-tile"><div class="stat-lbl">Digabung</div><div class="stat-val">75</div><div class="stat-sub">duplikat sama</div></div>
+              <div class="stat-tile"><div class="stat-lbl">Error</div><div class="stat-val" style="color:var(--status-success-text);">0</div><div class="stat-sub">valid semua</div></div>
+            </div>
+            <div class="banner banner-error">
+              ${ICONS.warn}
+              <div>
+                <div style="font-size:14px;font-weight:700;margin-bottom:3px;">Pemakaian Pribadi Saja</div>
+                <div style="font-size:12px;line-height:1.5;">Lisensi berkas NTJ belum diverifikasi untuk distribusi publik. Kartu diimpor sebagai tambahan (badge NTJ) dan tidak menimpa progres lama.</div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="eyebrow">Pratinjau Parsing</div>
+              <div class="jp" style="font-size:14px;font-weight:600;">学生 (がくせい) → pelajar, mahasiswa</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:4px;word-break:break-all;">GUID: kotodama:kotoba:ntj:sentence:v.gakusei:id</div>
+            </div>
+          </div>
+          <div class="footer-cta">
+            <button class="btn btn-primary" onclick="go('09')">Impor 623 Kartu Lokal</button>
+            <button class="btn btn-ghost" onclick="go('07')">Batal</button>
+          </div>
+          ${bottomSafeOnly()}`;
+      } else if (state.screen === '09') {
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar"><h1 class="app-title">Impor Selesai</h1><span class="badge">NTJ N5</span></div>
+          <div class="content">
+            <div class="banner banner-success" style="flex-direction:column;align-items:center;text-align:center;padding:22px 16px;">
+              ${ICONS.check}
+              <div style="font-size:21px;font-weight:700;">623 Kartu Ditambahkan</div>
+              <div style="font-size:13px;line-height:1.5;">Tersimpan lokal dengan tag sumber NTJ. Progres belajar lama tetap utuh.</div>
+            </div>
+            <div class="card" style="padding:4px 16px;">
+              ${[
+                ['Sumber berkas', 'NTJ_N5_anki_id.csv'],
+                ['Total baris dibaca', '698 baris'],
+                ['Kartu baru ditambahkan', '623 kartu'],
+                ['Duplikat term+arti digabung', '75 baris'],
+                ['Baris dilewati / error', '0 baris'],
+              ].map(([k, v], i) => `<div style="display:flex;justify-content:space-between;padding:12px 0;${i ? 'border-top:1px solid var(--border-subtle);' : ''}font-size:13px;"><span style="color:var(--text-muted);">${k}</span><strong>${v}</strong></div>`).join('')}
+            </div>
+          </div>
+          <div class="footer-cta">
+            <button class="btn btn-primary" onclick="go('05')">Lihat di Telusuri</button>
+            <button class="btn btn-secondary" onclick="go('01')">Kembali ke Beranda</button>
+          </div>
+          ${bottomSafeOnly()}`;
+      }
+    }
+
+    window.go = (id) => { state.screen = id; render(); };
+    window.setMode = (m) => { state.mode = m; state.drillType = m === 'Kanji' ? 'kanji_in_word' : 'kotoba'; render(); };
+    window.toggleDrillType = () => { state.drillType = state.drillType === 'kotoba' ? 'kanji_in_word' : 'kotoba'; render(); };
+    window.setFilter = (f) => { state.filter = f; render(); };
+    window.setQuery = (q) => { state.query = q; render(); };
+    window.answer = (ok) => { state.answeredCorrect = ok; state.screen = '03'; render(); };
+    window.openCard = (id) => { state.selectedCard = CARDS.find((x) => x.id === id) || CARDS[0]; state.screen = '06'; render(); };
+    window.toggleTheme = () => {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dusk' ? 'washi' : 'dusk';
+      html.setAttribute('data-theme', next);
+      const btn = document.getElementById('btnTheme');
+      btn.textContent = next === 'dusk' ? 'Tema: Warm Dusk' : 'Tema: Washi Soft';
+      btn.setAttribute('aria-pressed', String(next === 'dusk'));
+      render();
+    };
+
+    document.getElementById('btnTheme').addEventListener('click', window.toggleTheme);
+    document.getElementById('btnSafe').addEventListener('click', (e) => {
+      const phone = document.getElementById('phone');
+      const on = phone.classList.toggle('show-safe');
+      e.currentTarget.setAttribute('aria-pressed', String(on));
+    });
+
+    render();
+  </script>
+</body>
+</html>

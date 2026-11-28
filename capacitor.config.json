@@ -1,0 +1,8 @@
+{
+  "appId": "com.kotodama.app",
+  "appName": "Kotodama",
+  "webDir": "crates/app/dist",
+  "android": {
+    "allowMixedContent": false
+  }
+}

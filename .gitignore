@@ -1,0 +1,35 @@
+# Rust / Trunk
+/target
+/crates/app/dist
+**/*.rs.bk
+
+# Node / Capacitor
+/node_modules
+/crates/app/assets/glue.js
+npm-debug.log*
+
+# Android build outputs & signing secrets
+/android/.gradle
+/android/build
+/android/app/build
+/android/app/src/main/assets/public
+/android/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
+
+# Private user Anki CSV (Q-09: personal use only, excluded from public repo)
+docs/NTJ_N5_anki_id.csv
+
+# Raw downloaded content sources (keep seed/ & SOURCES.md)
+/content-src/*
+!/content-src/seed/
+!/content-src/SOURCES.md
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
