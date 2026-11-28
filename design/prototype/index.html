@@ -176,7 +176,38 @@
       display: grid; place-items: center;
     }
     .icon-btn:hover { background: var(--bg-surface-alt); }
-    .app-title { font-size: 20px; font-weight: 600; margin: 0; }
+    .app-kicker {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
+      color: var(--accent-text); line-height: 1.2;
+      font-family: "Yu Gothic UI", "Hiragino Sans", sans-serif;
+    }
+    .app-title { font-size: 20px; font-weight: 700; margin: 0; line-height: 1.2; }
+    .seg-group {
+      display: flex; gap: 3px; padding: 3px; border-radius: 10px;
+      background: var(--bg-surface-alt);
+    }
+    .seg-btn {
+      flex: 1; min-height: 38px; border: 0; border-radius: 8px;
+      background: transparent; color: var(--text-muted);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .seg-btn.active { background: var(--accent-primary); color: var(--accent-on-primary); }
+    .speak-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 36px; padding: 0 14px; border-radius: 999px;
+      background: var(--bg-surface-alt); border: 1px solid var(--border-subtle);
+      color: var(--accent-text); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .switch {
+      width: 44px; height: 26px; border-radius: 999px; background: var(--accent-primary);
+      padding: 3px; display: inline-flex; justify-content: flex-end; align-items: center;
+    }
+    .switch-knob { width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+    .field-input {
+      width: 100%; height: 42px; border-radius: 10px; padding: 0 12px;
+      background: var(--bg-canvas); border: 1px solid var(--border-subtle);
+      color: var(--text-muted); font-size: 13px; display: flex; align-items: center;
+    }
     .badge {
       padding: 5px 10px; border-radius: 999px;
       background: var(--bg-surface-alt); color: var(--text-muted);
@@ -355,7 +386,7 @@
       <span>Kotodama · Prototipe 9 Layar (390×844)</span>
     </div>
     <div class="proto-controls">
-      <button id="btnTheme" class="ctrl-btn" aria-pressed="false">Tema: Washi Soft</button>
+      <button id="btnTheme" class="ctrl-btn" aria-pressed="false">Tema: Indigo Terang</button>
       <button id="btnSafe" class="ctrl-btn" aria-pressed="false">Safe Area Overlay</button>
     </div>
   </div>
@@ -455,12 +486,15 @@
       if (state.screen === '01') {
         root.innerHTML = `
           ${statusBar()}
-          <div class="app-bar"><h1 class="app-title">Kotodama</h1><span class="badge">N5 · N4</span></div>
+          <div class="app-bar">
+            <div><div class="app-kicker">ことだま · LATIHAN HARIAN</div><h1 class="app-title">Kotodama</h1></div>
+            <span class="badge">1.819 kartu</span>
+          </div>
           <div class="content">
             <button class="card card-click" style="border-color:var(--accent-indicator);display:flex;align-items:center;justify-content:space-between;" onclick="go('02')">
               <div>
                 <div class="eyebrow" style="color:var(--accent-text);margin-bottom:3px;">Lanjutkan Sesi</div>
-                <div style="font-size:15px;font-weight:600;">Drill Campur · Soal 7 dari 20</div>
+                <div style="font-size:15px;font-weight:600;">Soal 7 dari 20</div>
               </div>
               <span style="color:var(--accent-text)">${ICONS.chev}</span>
             </button>
@@ -471,17 +505,25 @@
             </div>
             <div class="card">
               <div class="eyebrow">Sesi Harian</div>
-              <div style="font-size:18px;font-weight:600;margin-bottom:4px;">Siap latihan 20 soal hari ini</div>
-              <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">14 kartu due + 6 kartu baru · Offline penuh</div>
+              <div style="font-size:17px;font-weight:700;margin-bottom:4px;">Siap latihan 20 soal (${state.mode})</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">14 jatuh tempo + 10 baru · Offline penuh</div>
               <button class="btn btn-primary" onclick="go('02')">Mulai Drill (${state.mode})</button>
-              <div class="mode-pills">
-                ${['Campur', 'Kana', 'Kanji', 'Kotoba'].map((m) => `<button class="pill ${state.mode === m ? 'active' : ''}" onclick="setMode('${m}')">${m}</button>`).join('')}
+              <div class="seg-group" style="margin-top:12px;">
+                ${['Campur', 'Kana', 'Kanji', 'Kotoba'].map((m) => `<button class="seg-btn ${state.mode === m ? 'active' : ''}" onclick="setMode('${m}')">${m}</button>`).join('')}
               </div>
             </div>
+            <button class="card card-click" style="border-color:var(--accent-indicator);display:flex;align-items:center;justify-content:space-between;gap:12px;" onclick="go('02')">
+              <div>
+                <div class="eyebrow" style="color:var(--accent-text);margin-bottom:3px;">Latihan Dengar (Listening)</div>
+                <div style="font-size:14px;font-weight:600;">Drill Pendengaran Kotoba</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Dengarkan suara Jepang lalu pilih artinya (tanpa teks soal)</div>
+              </div>
+              <span style="color:var(--accent-text);font-size:18px;">🔊</span>
+            </button>
             <div class="card">
-              <div style="font-size:13px;font-weight:600;">Progres Koleksi</div>
-              <div style="font-size:12px;color:var(--text-muted);margin:3px 0 10px;">148 dikuasai · 831 kartu aktif</div>
-              <div class="progress-track"><div class="progress-fill" style="width:28%;"></div></div>
+              <div style="font-size:13px;font-weight:600;">Progres Penguasaan</div>
+              <div style="font-size:12px;color:var(--text-muted);margin:3px 0 10px;">148 dikuasai · 1.819 kartu aktif</div>
+              <div class="progress-track"><div class="progress-fill" style="width:22%;"></div></div>
             </div>
           </div>
           ${bottomNav('01')}`;
@@ -508,7 +550,7 @@
               <button class="icon-btn" aria-label="Simpan dan kembali" onclick="go('01')">${ICONS.x}</button>
               <h1 class="app-title">7 / 20</h1>
             </div>
-            <button class="badge" style="border:1px solid var(--border-subtle);cursor:pointer;" onclick="toggleDrillType()">${isKanjiCtx ? 'Kanji · Konteks ⇄' : 'Kotoba · N5 · NTJ ⇄'}</button>
+            <button class="badge" style="border:1px solid var(--border-subtle);cursor:pointer;" onclick="toggleDrillType()">${isKanjiCtx ? 'Kanji ⇄' : 'Kotoba ⇄'}</button>
           </div>
           <div class="content">
             <div class="progress-track"><div class="progress-fill" style="width:35%;"></div></div>
@@ -517,9 +559,9 @@
               ${isKanjiCtx
                 ? `<div class="hero-jp jp"><span style="color:var(--accent-text);">学</span>生</div>
                    <div style="font-size:13px;color:var(--text-muted);margin-top:6px;">Arti kata: ${c.meaning}</div>`
-                : `<div class="hero-jp jp"><ruby>${c.term}<rt>${c.kana}</rt></ruby></div>
-                   <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">${c.lesson}</div>`
+                : `<div class="hero-jp jp">${c.term}</div>`
               }
+              <div style="margin-top:14px;"><button class="speak-pill">🔊 Dengar</button></div>
             </div>
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
               ${opts.map(([n, t, ok]) => `<button class="opt-card ${isKanjiCtx ? 'jp' : ''}" onclick="answer(${ok})"><span class="opt-num">${n}</span><span>${t}</span></button>`).join('')}
@@ -536,41 +578,36 @@
               <button class="icon-btn" aria-label="Simpan dan kembali" onclick="go('01')">${ICONS.x}</button>
               <h1 class="app-title">7 / 20</h1>
             </div>
-            <span class="badge">Kotoba · N5 · NTJ</span>
+            <span class="badge">Kotoba</span>
           </div>
           <div class="content">
             <div class="progress-track"><div class="progress-fill" style="width:35%;"></div></div>
             <div class="banner ${ok ? 'banner-success' : 'banner-error'}">
               ${ok ? ICONS.check : ICONS.xcircle}
-              <div>
+              <div style="flex:1;">
                 <div style="font-size:15px;font-weight:700;">${ok ? 'Benar' : 'Belum tepat'}</div>
                 <div style="font-size:13px;">Jawaban: ${c.meaning}</div>
               </div>
+              <button class="speak-pill" style="height:36px;padding:0 10px;">🔊</button>
             </div>
             <div class="card">
-              <div style="display:flex;align-items:baseline;gap:12px;">
-                <div class="jp" style="font-size:40px;font-weight:700;line-height:1.3;"><ruby>${c.term}<rt>${c.kana}</rt></ruby></div>
-                <div style="font-size:14px;color:var(--text-muted);font-weight:500;">${c.romaji}</div>
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div>
+                  <div class="jp" style="font-size:34px;font-weight:700;line-height:1.2;">${c.term}</div>
+                  <div style="font-size:13px;color:var(--text-muted);">${c.kana} · ${c.romaji}</div>
+                </div>
+                ${stageHtml(c.stage, c.stageLbl)}
               </div>
-              <div class="eyebrow" style="margin-top:12px;">Pitch Accent</div>
-              ${pitchHtml(c.pitch)}
+              <div class="divider"></div>
+              <div class="eyebrow" style="color:var(--accent-text);">Cerita Saya (Mnemonik Pribadi)</div>
+              <div style="font-size:13px;line-height:1.5;">Anak yang belajar (学) sepanjang hidup (生) itu adalah pelajar (gakusei).</div>
               <div class="divider"></div>
               <div class="eyebrow">Contoh Kalimat</div>
-              <div class="jp" style="font-size:16px;font-weight:500;line-height:1.7;">${c.exJp}</div>
-              <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">${c.exId}</div>
-              <div class="divider"></div>
-              <div class="eyebrow">Kotoba Terkait Kanji 生</div>
-              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
-                <button class="chip jp" style="min-height:34px;" onclick="openCard('gakusei')">学生 · pelajar</button>
-                <button class="chip jp" style="min-height:34px;" onclick="openCard('sensei')">先生 · guru</button>
-              </div>
-              <div class="divider"></div>
-              <div class="eyebrow">Status SRS</div>
-              ${stageHtml(c.stage, c.stageLbl)}
-              <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">Review berikutnya: 7 hari lagi · Sumber: NTJ</div>
+              <div class="jp" style="font-size:16px;font-weight:500;line-height:1.8;">私は<ruby>学生<rt>がくせい</rt></ruby>ですか。</div>
+              <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">Apakah kamu seorang pelajar?</div>
             </div>
           </div>
-          <div class="footer-cta"><button class="btn btn-primary" onclick="go('04')">Lanjut ke Ringkasan</button></div>
+          <div class="footer-cta"><button class="btn btn-primary" onclick="go('04')">Lanjut</button></div>
           ${bottomSafeOnly()}`;
       } else if (state.screen === '04') {
         root.innerHTML = `
@@ -580,22 +617,22 @@
             <div class="card" style="text-align:center;padding:22px 16px;">
               <div style="color:var(--status-success);margin-bottom:6px;">${ICONS.check}</div>
               <div style="font-size:28px;font-weight:700;">18 / 20 Benar</div>
-              <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">Akurasi 90% · Streak naik ke 7 hari</div>
+              <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">Akurasi 90%</div>
               <div style="font-size:11px;color:var(--status-success-text);margin-top:8px;">Semua jawaban tersimpan aman di perangkat</div>
             </div>
-            <div class="eyebrow" style="margin:6px 0 0;">Perlu Diulang (2)</div>
+            <div class="eyebrow" style="margin:6px 0 0;">Kartu yang Salah (2)</div>
             ${[CARDS[2], CARDS[3]].map((c) => `
               <button class="card-row" onclick="openCard('${c.id}')">
                 <div>
-                  <div class="jp" style="font-size:18px;font-weight:700;">${c.term} <span style="font-size:12px;font-weight:500;color:var(--text-muted);">${c.romaji}</span></div>
-                  <div style="font-size:13px;margin:2px 0 6px;">${c.meaning}</div>
-                  ${stageHtml(c.stage, c.stageLbl)}
+                  <div class="jp" style="font-size:18px;font-weight:700;">${c.term}</div>
+                  <div style="font-size:12px;color:var(--text-muted);">${c.romaji}</div>
                 </div>
-                <span style="color:var(--text-muted)">${ICONS.chev}</span>
+                <span style="font-size:13px;color:var(--text-muted);">${c.meaning}</span>
               </button>`).join('')}
           </div>
           <div class="footer-cta">
             <button class="btn btn-secondary" onclick="go('02')">Ulangi 2 Kartu Salah</button>
+            <button class="btn btn-secondary" onclick="go('02')">Mulai Sesi Baru</button>
             <button class="btn btn-primary" onclick="go('01')">Kembali ke Beranda</button>
           </div>
           ${bottomSafeOnly()}`;
@@ -608,15 +645,17 @@
         });
         root.innerHTML = `
           ${statusBar()}
-          <div class="app-bar"><h1 class="app-title">Telusuri</h1><span class="badge">831 kartu</span></div>
+          <div class="app-bar">
+            <div><div class="app-kicker">探索 · KOLEKSI KARTU</div><h1 class="app-title">Telusuri</h1></div>
+            <span class="badge">1.819 kartu</span>
+          </div>
           <div class="content">
             <div class="search-box">
               ${ICONS.search}
-              <input type="text" placeholder="Cari kata, romaji, arti, atau pelajaran…" value="${state.query}" oninput="setQuery(this.value)" />
+              <input type="text" placeholder="Cari kata, bacaan, romaji, arti…" value="${state.query}" oninput="setQuery(this.value)" />
             </div>
             <div class="filter-row">
-              ${['Semua', 'Kana', 'Kanji', 'Kotoba'].map((f) => `<button class="chip ${state.filter === f ? 'active' : ''}" onclick="setFilter('${f}')">${f}</button>`).join('')}
-              <button class="chip">N5 · NTJ ▾</button>
+              ${['Semua', 'Kana', 'Kanji', 'Kotoba', 'Lemah'].map((f) => `<button class="chip ${state.filter === f ? 'active' : ''}" onclick="setFilter('${f}')">${f}</button>`).join('')}
             </div>
             <div style="display:flex;flex-direction:column;gap:10px;">
               ${filtered.map((c) => `
@@ -627,7 +666,7 @@
                     ${stageHtml(c.stage, c.stageLbl)}
                   </div>
                   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                    <span class="badge">${c.level}</span>
+                    <span class="badge">N5</span>
                     <span style="color:var(--text-muted)">${ICONS.chev}</span>
                   </div>
                 </button>`).join('')}
@@ -643,49 +682,85 @@
               <button class="icon-btn" aria-label="Kembali" onclick="go('05')">${ICONS.back}</button>
               <h1 class="app-title">Detail Kartu</h1>
             </div>
-            <span class="badge">${c.level}</span>
+            <span class="badge">OpenJLPT</span>
           </div>
           <div class="content">
             <div class="card" style="text-align:center;">
-              <div class="jp" style="font-size:52px;font-weight:700;line-height:1.4;"><ruby>${c.term}<rt>${c.kana}</rt></ruby></div>
-              <div style="font-size:14px;color:var(--text-muted);margin-bottom:10px;">${c.romaji}</div>
-              ${pitchHtml(c.pitch)}
+              <div class="jp" style="font-size:14px;color:var(--text-muted);">${c.kana}</div>
+              <div class="jp" style="font-size:48px;font-weight:700;line-height:1.2;">${c.term}</div>
+              <div style="font-size:13px;color:var(--text-muted);margin:6px 0 12px;">${c.romaji}</div>
+              <button class="speak-pill">🔊 Dengar</button>
             </div>
             <div class="card">
-              <div class="eyebrow">Arti (Sumber: NTJ)</div>
+              <div class="eyebrow">Arti</div>
               <div style="font-size:17px;font-weight:700;">${c.meaning}</div>
-              ${c.exJp ? `<div class="divider"></div><div class="eyebrow">Contoh Kalimat</div><div class="jp" style="font-size:16px;line-height:1.7;">${c.exJp}</div><div style="font-size:13px;color:var(--text-muted);margin-top:4px;">${c.exId}</div>` : ''}
-              ${c.note ? `<div class="divider"></div><div class="eyebrow" style="color:var(--accent-text);">Catatan</div><div style="font-size:13px;line-height:1.55;">${c.note}</div>` : ''}
+              <div class="divider"></div>
+              <div class="eyebrow">Contoh Kalimat</div>
+              <div class="jp" style="font-size:15px;line-height:1.8;">田中<ruby>先生<rt>せんせい</rt></ruby>はやさしいです。</div>
+              <div style="font-size:11px;color:var(--text-muted);">Ketuk kalimat untuk tampilkan/sembunyikan furigana</div>
+              <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">Pak Guru Tanaka orangnya baik hati.</div>
+              <div class="divider"></div>
+              <button class="btn btn-secondary" style="min-height:44px;font-size:13px;">✨ Buat Kalimat + Furigana AI</button>
             </div>
             <div class="card">
-              ${stageHtml(c.stage, c.stageLbl)}
-              <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">${c.lesson} · Offline lokal</div>
+              <div class="eyebrow" style="color:var(--accent-text);">Cerita Saya (Mnemonik Pribadi)</div>
+              <div class="field-input" style="height:auto;padding:10px 12px;color:var(--text-ink);line-height:1.45;margin-bottom:10px;">Orang yang lahir (生) lebih dulu (先) membimbing kita sebagai guru (sensei).</div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-secondary" style="min-height:42px;font-size:12px;">✨ Buat Cerita AI</button>
+                <button class="btn btn-primary" style="min-height:42px;font-size:12px;">Simpan Cerita</button>
+              </div>
             </div>
           </div>
-          <div class="footer-cta"><button class="btn btn-primary" onclick="go('02')">Latih Kartu Ini</button></div>
+          <div class="footer-cta"><button class="btn btn-secondary" onclick="go('02')">Uji Lagi di Sesi Berikutnya</button></div>
           ${bottomSafeOnly()}`;
       } else if (state.screen === '07') {
         const isDusk = document.documentElement.getAttribute('data-theme') === 'dusk';
         root.innerHTML = `
           ${statusBar()}
-          <div class="app-bar"><h1 class="app-title">Pengaturan</h1><span class="badge">v0.1.0</span></div>
+          <div class="app-bar">
+            <div><div class="app-kicker">設定 · PREFERENSI</div><h1 class="app-title">Pengaturan</h1></div>
+            <span class="badge">v0.5.0</span>
+          </div>
           <div class="content">
             <div class="eyebrow" style="margin-bottom:-6px;">Sesi Harian</div>
-            <div class="setting-group">
-              <button class="setting-row"><span>Kartu baru per hari</span><span class="setting-val">10 kartu ${ICONS.chev}</span></button>
-              <button class="setting-row"><span>Ukuran sesi drill</span><span class="setting-val">20 soal ${ICONS.chev}</span></button>
-              <button class="setting-row" onclick="toggleTheme()"><span>Tema warna</span><span class="setting-val">${isDusk ? 'Warm Dusk' : 'Washi Soft'} ${ICONS.chev}</span></button>
+            <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+              <div>
+                <div style="font-size:13px;font-weight:500;margin-bottom:6px;">Tema warna</div>
+                <div class="seg-group">
+                  <button class="seg-btn ${!isDusk ? 'active' : ''}" onclick="setTheme('washi')">Indigo Terang</button>
+                  <button class="seg-btn ${isDusk ? 'active' : ''}" onclick="setTheme('dusk')">Indigo Gelap</button>
+                </div>
+              </div>
+              <div class="divider" style="margin:0;"></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:13px;font-weight:500;">TTS otomatis (soal &amp; umpan balik)</span>
+                <span class="switch"><span class="switch-knob"></span></span>
+              </div>
+              <div class="divider" style="margin:0;"></div>
+              <div>
+                <div style="font-size:13px;font-weight:500;margin-bottom:6px;">Furigana kalimat contoh</div>
+                <div class="seg-group">
+                  <button class="seg-btn">Selalu</button>
+                  <button class="seg-btn active">Ketuk</button>
+                  <button class="seg-btn">Mati</button>
+                </div>
+              </div>
             </div>
-            <div class="eyebrow" style="margin:4px 0 -6px;">Data &amp; Backup</div>
-            <div class="setting-group">
-              <button class="setting-row"><span>Ekspor Backup JSON</span><span class="setting-val">${ICONS.chev}</span></button>
-              <button class="setting-row"><span>Impor Backup JSON</span><span class="setting-val">${ICONS.chev}</span></button>
-              <button class="setting-row" onclick="go('08')"><span>Impor CSV Anki (Lokal)</span><span class="setting-val">NTJ N5 ${ICONS.chev}</span></button>
+            <div class="eyebrow" style="margin:4px 0 -6px;">AI Generator (DeepSeek)</div>
+            <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span style="font-size:13px;font-weight:500;">DeepSeek API Key (disimpan lokal saja)</span>
+                <span class="badge">Aktif</span>
+              </div>
+              <div class="field-input">•••••••• (tersimpan lokal)</div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-primary" style="min-height:42px;font-size:13px;">Simpan Kunci</button>
+                <button class="btn btn-secondary" style="min-height:42px;font-size:13px;">Tes Koneksi</button>
+              </div>
             </div>
-            <div class="eyebrow" style="margin:4px 0 -6px;">Tentang Aplikasi</div>
+            <div class="eyebrow" style="margin:4px 0 -6px;">Koleksi Kartu (CSV)</div>
             <div class="setting-group">
-              <button class="setting-row"><span>Atribusi &amp; Lisensi Data</span><span class="setting-val">EDRDG · OpenJLPT ${ICONS.chev}</span></button>
-              <div class="setting-row" style="cursor:default;"><span>Mode penyimpanan</span><span style="font-size:12px;color:var(--text-muted);">Offline penuh</span></div>
+              <button class="setting-row" onclick="go('08')"><span>Impor CSV Anki (.csv)</span><span class="setting-val">623 kartu ${ICONS.chev}</span></button>
             </div>
           </div>
           ${bottomNav('07')}`;
@@ -700,60 +775,46 @@
             <span class="badge">Lokal</span>
           </div>
           <div class="content">
-            <div class="card" style="display:flex;gap:12px;align-items:flex-start;">
-              <span style="color:var(--accent-text);margin-top:2px;">${ICONS.upload}</span>
-              <div>
-                <div style="font-size:15px;font-weight:600;">NTJ_N5_anki_id.csv</div>
-                <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">477 KB · 698 baris data · 47 pelajaran (L02–L49)</div>
-                <div style="font-size:11px;color:var(--status-success-text);margin-top:5px;">Format Anki CSV terverifikasi (RFC 4180)</div>
-              </div>
+            <div class="card">
+              <div style="font-size:15px;font-weight:600;">koleksi_n5_anki.csv</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">477 KB · 698 baris data · 47 pelajaran</div>
             </div>
             <div class="stats-grid">
               <div class="stat-tile"><div class="stat-lbl">Kartu Unik</div><div class="stat-val">623</div><div class="stat-sub">term + arti</div></div>
               <div class="stat-tile"><div class="stat-lbl">Digabung</div><div class="stat-val">75</div><div class="stat-sub">duplikat sama</div></div>
-              <div class="stat-tile"><div class="stat-lbl">Error</div><div class="stat-val" style="color:var(--status-success-text);">0</div><div class="stat-sub">valid semua</div></div>
+              <div class="stat-tile"><div class="stat-lbl">Error</div><div class="stat-val">0</div><div class="stat-sub">baris gagal</div></div>
             </div>
             <div class="banner banner-error">
               ${ICONS.warn}
               <div>
                 <div style="font-size:14px;font-weight:700;margin-bottom:3px;">Pemakaian Pribadi Saja</div>
-                <div style="font-size:12px;line-height:1.5;">Lisensi berkas NTJ belum diverifikasi untuk distribusi publik. Kartu diimpor sebagai tambahan (badge NTJ) dan tidak menimpa progres lama.</div>
+                <div style="font-size:12px;line-height:1.5;">Pastikan berkas CSV hanya dipakai pribadi bila lisensinya belum terverifikasi. Kartu diimpor lokal tanpa menimpa progres lama.</div>
               </div>
             </div>
             <div class="card">
               <div class="eyebrow">Pratinjau Parsing</div>
               <div class="jp" style="font-size:14px;font-weight:600;">学生 (がくせい) → pelajar, mahasiswa</div>
-              <div style="font-size:11px;color:var(--text-muted);margin-top:4px;word-break:break-all;">GUID: kotodama:kotoba:ntj:sentence:v.gakusei:id</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:4px;word-break:break-all;">GUID: kotodama:kotoba:custom:v.gakusei:id</div>
             </div>
           </div>
           <div class="footer-cta">
             <button class="btn btn-primary" onclick="go('09')">Impor 623 Kartu Lokal</button>
-            <button class="btn btn-ghost" onclick="go('07')">Batal</button>
+            <button class="btn btn-secondary" onclick="go('07')">Batal</button>
           </div>
           ${bottomSafeOnly()}`;
       } else if (state.screen === '09') {
         root.innerHTML = `
           ${statusBar()}
-          <div class="app-bar"><h1 class="app-title">Impor Selesai</h1><span class="badge">NTJ N5</span></div>
+          <div class="app-bar"><h1 class="app-title">Impor Selesai</h1><span class="badge">Lokal</span></div>
           <div class="content">
-            <div class="banner banner-success" style="flex-direction:column;align-items:center;text-align:center;padding:22px 16px;">
-              ${ICONS.check}
-              <div style="font-size:21px;font-weight:700;">623 Kartu Ditambahkan</div>
-              <div style="font-size:13px;line-height:1.5;">Tersimpan lokal dengan tag sumber NTJ. Progres belajar lama tetap utuh.</div>
-            </div>
-            <div class="card" style="padding:4px 16px;">
-              ${[
-                ['Sumber berkas', 'NTJ_N5_anki_id.csv'],
-                ['Total baris dibaca', '698 baris'],
-                ['Kartu baru ditambahkan', '623 kartu'],
-                ['Duplikat term+arti digabung', '75 baris'],
-                ['Baris dilewati / error', '0 baris'],
-              ].map(([k, v], i) => `<div style="display:flex;justify-content:space-between;padding:12px 0;${i ? 'border-top:1px solid var(--border-subtle);' : ''}font-size:13px;"><span style="color:var(--text-muted);">${k}</span><strong>${v}</strong></div>`).join('')}
+            <div class="card" style="text-align:center;padding:24px 16px;">
+              <div style="color:var(--status-success);margin-bottom:8px;">${ICONS.check}</div>
+              <div style="font-size:22px;font-weight:700;">623 Kartu Ditambahkan</div>
+              <div style="font-size:13px;color:var(--text-muted);margin-top:6px;">Tersimpan lokal di SQLite. Progres belajar lama tetap utuh.</div>
             </div>
           </div>
           <div class="footer-cta">
-            <button class="btn btn-primary" onclick="go('05')">Lihat di Telusuri</button>
-            <button class="btn btn-secondary" onclick="go('01')">Kembali ke Beranda</button>
+            <button class="btn btn-primary" onclick="go('01')">Mulai Drill di Beranda</button>
           </div>
           ${bottomSafeOnly()}`;
       }
@@ -766,14 +827,16 @@
     window.setQuery = (q) => { state.query = q; render(); };
     window.answer = (ok) => { state.answeredCorrect = ok; state.screen = '03'; render(); };
     window.openCard = (id) => { state.selectedCard = CARDS.find((x) => x.id === id) || CARDS[0]; state.screen = '06'; render(); };
-    window.toggleTheme = () => {
-      const html = document.documentElement;
-      const next = html.getAttribute('data-theme') === 'dusk' ? 'washi' : 'dusk';
-      html.setAttribute('data-theme', next);
+    window.setTheme = (next) => {
+      document.documentElement.setAttribute('data-theme', next);
       const btn = document.getElementById('btnTheme');
-      btn.textContent = next === 'dusk' ? 'Tema: Warm Dusk' : 'Tema: Washi Soft';
+      btn.textContent = next === 'dusk' ? 'Tema: Indigo Gelap' : 'Tema: Indigo Terang';
       btn.setAttribute('aria-pressed', String(next === 'dusk'));
       render();
+    };
+    window.toggleTheme = () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dusk' ? 'washi' : 'dusk';
+      window.setTheme(next);
     };
 
     document.getElementById('btnTheme').addEventListener('click', window.toggleTheme);
