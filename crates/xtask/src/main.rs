@@ -1,4 +1,4 @@
-use kotodama_core::card::{Card, Kind};
+use kotodama_core::card::{Card, KanjiComponent, Kind};
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
@@ -99,6 +99,14 @@ fn build_content() -> Result<(), Box<dyn std::error::Error>> {
             HashMap::new()
         };
 
+    // 3c. Load curated Kanji components (KRADFILE-u CC BY-SA 4.0, Indonesian labels, v0.6.0)
+    let kanji_components: HashMap<String, Vec<KanjiComponent>> =
+        if let Ok(raw_comp) = fs::read_to_string("content-src/seed/kanji-components.json") {
+            serde_json::from_str(&raw_comp)?
+        } else {
+            HashMap::new()
+        };
+
     // 4. Load OpenJLPT N5 + N4 vocabulary (Q-01, Q-05, Q-07)
     let mut kotoba_cards: Vec<Card> = Vec::new();
     let mut seen_kotoba_guids: HashSet<String> = HashSet::new();
@@ -169,6 +177,7 @@ fn build_content() -> Result<(), Box<dyn std::error::Error>> {
                 deck_order: None,
                 tags: vec![jlpt, "OpenJLPT".to_string()],
                 related_kotoba: Vec::new(),
+                components: Vec::new(),
                 source_name: Some("OpenJLPT".to_string()),
                 source_ref: Some(v.id),
                 example_jp,
@@ -306,6 +315,7 @@ fn build_content() -> Result<(), Box<dyn std::error::Error>> {
 
         let kanji_guid = format!("kotodama:kanji:{ch}");
         let meaning_id = id_meanings.get(&kanji_guid).cloned();
+        let components = kanji_components.get(ch).cloned().unwrap_or_default();
         kanji_cards.push(Card {
             guid: kanji_guid,
             kind: Kind::Kanji,
@@ -319,6 +329,7 @@ fn build_content() -> Result<(), Box<dyn std::error::Error>> {
             deck_order: Some(order_idx),
             tags,
             related_kotoba,
+            components,
             source_name: Some("OpenJLPT".to_string()),
             source_ref: Some(format!("card:{order_idx}")),
             example_jp: None,

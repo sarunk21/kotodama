@@ -55,7 +55,7 @@ fn golden_srs_progression_reset_cap_and_retry_ignored() {
 
     // 1st correct -> stage 1, due +1 day
     let e1 = ev(g, base, 1, 1, "s1");
-    let st1 = derive_state(&[e1.clone()], base);
+    let st1 = derive_state(std::slice::from_ref(&e1), base);
     assert_eq!(st1.stage, 1);
     assert_eq!(st1.due_at, Some(base + INTERVAL_DAYS[0] * MS_PER_DAY));
     assert!(!st1.mastered);
@@ -139,7 +139,7 @@ fn golden_drill_deterministic_no_dup_options_ji_zu_safe_and_retry() {
         session_size: 20,
         new_per_day: 20,
         tz_offset_minutes: 420,
-        extra_new_today: 0,
+        ..DrillConfig::default()
     };
     let now = 1_795_700_000_000_i64;
 
@@ -445,7 +445,7 @@ fn golden_m2_content_bundle_kanji_deck_order_and_in_word_reading() {
         session_size: 10,
         new_per_day: 10,
         tz_offset_minutes: 420,
-        extra_new_today: 0,
+        ..DrillConfig::default()
     };
     let sess = build_session(
         &cards,
@@ -525,4 +525,153 @@ fn golden_m4_corrupt_imports_never_panic_or_corrupt_state() {
     let res = parse_anki_csv(bad_csv, "bad").expect("bad csv handled");
     assert_eq!(res.unique_cards, 0);
     assert_eq!(res.errors.len(), 2);
+}
+
+#[test]
+fn golden_v060_fsrs_interval_growth_and_lapse_recovery() {
+    use kotodama_core::srs::{SrsMode, derive_state_with_mode};
+
+    let t0 = 1_795_700_000_000_i64;
+    // 1. First correct answer initializes FSRS stability > 1 day and retrievability ~100%
+    let e1 = vec![ev("kanji:学", t0, 1, 1, "s1")];
+    let st1 = derive_state_with_mode(&e1, t0, SrsMode::Fsrs);
+    assert!(st1.stability_days.unwrap_or(0.0) >= 2.0);
+    assert_eq!(st1.retrievability_pct, Some(100));
+    assert!(!st1.is_due);
+
+    // 2. Subsequent timely correct reviews grow stability smoothly to mastered
+    let e3 = vec![
+        ev("kanji:学", t0, 1, 1, "s1"),
+        ev("kanji:学", t0 + 2 * MS_PER_DAY, 1, 1, "s2"),
+        ev("kanji:学", t0 + 7 * MS_PER_DAY, 1, 1, "s3"),
+        ev("kanji:学", t0 + 18 * MS_PER_DAY, 1, 1, "s4"),
+    ];
+    let st3 = derive_state_with_mode(&e3, t0 + 18 * MS_PER_DAY, SrsMode::Fsrs);
+    assert!(
+        st3.mastered,
+        "FSRS should reach mastered after consistent reviews"
+    );
+    assert!(st3.stability_days.unwrap_or(0.0) > 10.0);
+
+    // 3. Lapse drops stability proportionally but recovers cleanly on next successes (no ease hell)
+    let mut e_lapse = e3;
+    e_lapse.push(ev("kanji:学", t0 + 35 * MS_PER_DAY, 0, 1, "s5"));
+    let st_lapse = derive_state_with_mode(&e_lapse, t0 + 35 * MS_PER_DAY, SrsMode::Fsrs);
+    assert!(st_lapse.stability_days.unwrap_or(99.0) < st3.stability_days.unwrap_or(0.0));
+    assert_eq!(st_lapse.total_wrong, 1);
+
+    e_lapse.push(ev("kanji:学", t0 + 37 * MS_PER_DAY, 1, 1, "s6"));
+    e_lapse.push(ev("kanji:学", t0 + 42 * MS_PER_DAY, 1, 1, "s7"));
+    let st_rec = derive_state_with_mode(&e_lapse, t0 + 42 * MS_PER_DAY, SrsMode::Fsrs);
+    assert!(
+        st_rec.stability_days.unwrap_or(0.0) > st_lapse.stability_days.unwrap_or(0.0) * 1.5,
+        "FSRS should recover stability smoothly after lapse"
+    );
+}
+
+#[test]
+fn golden_v060_romaji_ime_and_answer_check() {
+    use kotodama_core::romaji_ime::{
+        check_reading_answer, romaji_to_hiragana_final, romaji_to_hiragana_live,
+    };
+
+    assert_eq!(romaji_to_hiragana_live("gakusei"), "がくせい");
+    assert_eq!(romaji_to_hiragana_live("gakkou"), "がっこう");
+    assert_eq!(romaji_to_hiragana_live("konnichiwa"), "こんいちわ");
+    assert_eq!(romaji_to_hiragana_live("konnnichiwa"), "こんにちわ");
+    assert_eq!(romaji_to_hiragana_live("shashin"), "しゃしn");
+    assert_eq!(romaji_to_hiragana_final("shashin"), "しゃしん");
+    assert_eq!(romaji_to_hiragana_live("kitte"), "きって");
+    assert_eq!(romaji_to_hiragana_live("tsukue"), "つくえ");
+    assert_eq!(romaji_to_hiragana_live("n'"), "ん");
+
+    assert!(check_reading_answer("gakusei", "がくせい"));
+    assert!(check_reading_answer("ガクセイ", "がくせい"));
+    assert!(check_reading_answer("shashin", "しゃしん"));
+    assert!(check_reading_answer("sensei", "せんせい"));
+    assert!(!check_reading_answer("gakko", "がっこう"));
+}
+
+#[test]
+fn golden_v060_cloze_sentence_stage2_and_kanji_components() {
+    use kotodama_core::card::{Kind, QType};
+    use kotodama_core::parse_content_json;
+
+    let raw = include_str!("../../app/assets/content.json");
+    let cards = parse_content_json(raw).expect("parse content.json");
+
+    // 1. All 307 Kanji cards must have curated Indonesian components
+    let kanji_cards: Vec<_> = cards.iter().filter(|c| c.kind == Kind::Kanji).collect();
+    assert_eq!(kanji_cards.len(), 307);
+    let with_comp = kanji_cards
+        .iter()
+        .filter(|c| !c.components.is_empty())
+        .count();
+    assert_eq!(with_comp, 307, "All 307 Kanji N5-N4 must have components");
+
+    // 2. Stage 2+ Kotoba with example_jp containing term produces QType::ClozeSentence
+    let now = 1_795_700_000_000_i64;
+    let kotoba_with_ex: Vec<_> = cards
+        .iter()
+        .filter(|c| {
+            c.kind == Kind::Kotoba
+                && c.example_jp
+                    .as_deref()
+                    .is_some_and(|ex| kotodama_core::furigana::strip_furigana(ex).contains(&c.term))
+        })
+        .take(20)
+        .collect();
+    assert!(kotoba_with_ex.len() >= 10);
+
+    let mut stage2_reviews = Vec::new();
+    for c in &kotoba_with_ex {
+        // Two correct reviews spaced so card is stage 2 and due now
+        stage2_reviews.push(ev(&c.guid, now - 10 * MS_PER_DAY, 1, 1, "s1"));
+        stage2_reviews.push(ev(&c.guid, now - 5 * MS_PER_DAY, 1, 1, "s2"));
+    }
+
+    let cfg = DrillConfig {
+        session_size: 20,
+        new_per_day: 0,
+        tz_offset_minutes: 420,
+        typing_mode: true,
+        ..DrillConfig::default()
+    };
+    let sess = build_session(
+        &cards,
+        &stage2_reviews,
+        SessionKind::Kotoba,
+        now,
+        &cfg,
+        77,
+        "v060_cloze".into(),
+    )
+    .expect("stage 2 kotoba session");
+
+    let cloze_qs: Vec<_> = sess
+        .questions
+        .iter()
+        .filter(|q| q.qtype == QType::ClozeSentence)
+        .collect();
+    assert!(
+        !cloze_qs.is_empty(),
+        "Stage 2+ Kotoba with example_jp should generate ClozeSentence questions"
+    );
+    for cq in cloze_qs {
+        assert!(cq.prompt.contains("【 ＿＿ 】"));
+        assert_eq!(cq.options.len(), 4);
+    }
+
+    // Verify Cloze preserves furigana on non-target words
+    let blanked = kotodama_core::furigana::blank_term_preserving_furigana(
+        "{私|わたし}は{学生|がくせい}です。",
+        "学生",
+    );
+    assert_eq!(blanked, "{私|わたし}は【 ＿＿ 】です。");
+
+    let typing_qs: Vec<_> = sess.questions.iter().filter(|q| q.allow_typing).collect();
+    assert!(
+        !typing_qs.is_empty(),
+        "Stage 2+ session with typing_mode=true should enable allow_typing on reading questions"
+    );
 }

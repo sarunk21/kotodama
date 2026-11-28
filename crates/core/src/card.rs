@@ -71,6 +71,7 @@ pub enum QType {
     TermToMeaning,
     MeaningToTerm,
     TermToReading,
+    ClozeSentence,
     Listening,
     MarkKnown,
 }
@@ -87,10 +88,17 @@ impl QType {
             QType::TermToMeaning => "term_to_meaning",
             QType::MeaningToTerm => "meaning_to_term",
             QType::TermToReading => "term_to_reading",
+            QType::ClozeSentence => "cloze_sentence",
             QType::Listening => "listening",
             QType::MarkKnown => "mark_known",
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KanjiComponent {
+    pub glyph: String,
+    pub name_id: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -111,6 +119,8 @@ pub struct Card {
     pub tags: Vec<String>,
     #[serde(default)]
     pub related_kotoba: Vec<String>,
+    #[serde(default)]
+    pub components: Vec<KanjiComponent>,
     #[serde(default)]
     pub source_name: Option<String>,
     #[serde(default)]
@@ -169,7 +179,7 @@ fn default_one() -> u8 {
     1
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CardState {
     pub stage: u8,
     pub last_ts: Option<i64>,
@@ -180,4 +190,10 @@ pub struct CardState {
     pub is_leech: bool,
     pub total_reviews: u32,
     pub total_wrong: u32,
+    #[serde(default)]
+    pub stability_days: Option<f32>,
+    #[serde(default)]
+    pub difficulty: Option<f32>,
+    #[serde(default)]
+    pub retrievability_pct: Option<u8>,
 }

@@ -4,6 +4,7 @@ pub mod card;
 pub mod drill;
 pub mod furigana;
 pub mod prng;
+pub mod romaji_ime;
 pub mod srs;
 pub mod streak;
 

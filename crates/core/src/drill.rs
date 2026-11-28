@@ -1,6 +1,8 @@
 use crate::card::{Card, CardState, Kind, QType, ReviewEvent, SessionKind};
+use crate::furigana::{blank_term_preserving_furigana, strip_furigana};
 use crate::prng::Prng;
-use crate::srs::{derive_state, local_day_index};
+use crate::romaji_ime::check_reading_answer;
+use crate::srs::{SrsMode, derive_state_with_mode, local_day_index};
 use crate::streak::compute_streak;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -12,6 +14,10 @@ pub struct DrillConfig {
     pub tz_offset_minutes: i32,
     #[serde(default)]
     pub extra_new_today: usize,
+    #[serde(default)]
+    pub srs_mode: SrsMode,
+    #[serde(default)]
+    pub typing_mode: bool,
 }
 
 impl Default for DrillConfig {
@@ -21,6 +27,8 @@ impl Default for DrillConfig {
             new_per_day: 10,
             tz_offset_minutes: 420, // WIB UTC+7 default; overridden by caller
             extra_new_today: 0,
+            srs_mode: SrsMode::Classic,
+            typing_mode: false,
         }
     }
 }
@@ -40,6 +48,10 @@ pub struct DrillQuestion {
     pub answer: String,
     pub options: Vec<DrillOption>,
     pub is_retry: bool,
+    #[serde(default)]
+    pub cloze_translation: Option<String>,
+    #[serde(default)]
+    pub allow_typing: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -124,7 +136,7 @@ pub fn compute_home_summary(
             .get(card.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let st = derive_state(evs, now_ms);
+        let st = derive_state_with_mode(evs, now_ms, config.srs_mode);
         if st.is_due {
             due_count += 1;
         }
@@ -180,7 +192,7 @@ pub fn build_session(
             .get(card.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let st = derive_state(evs, now_ms);
+        let st = derive_state_with_mode(evs, now_ms, config.srs_mode);
         if st.is_due {
             due_cards.push((card, st));
         } else if st.is_new {
@@ -260,7 +272,13 @@ pub fn build_session(
     let mut prng = Prng::new(seed);
     let mut questions = Vec::with_capacity(selected.len());
     for card in selected {
-        if let Some(q) = build_question(card, cards, &mut prng) {
+        let evs = by_card
+            .get(card.guid.as_str())
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        let stage = derive_state_with_mode(evs, now_ms, config.srs_mode).stage;
+        if let Some(q) = build_question_for_stage(card, cards, stage, config.typing_mode, &mut prng)
+        {
             questions.push(q);
         }
     }
@@ -314,7 +332,10 @@ fn pick_qtype(card: &Card, prng: &mut Prng) -> QType {
 fn option_label(card: &Card, qtype: QType) -> String {
     match qtype {
         QType::KanaToRomaji => card.reading_romaji.clone(),
-        QType::RomajiToKana | QType::MeaningToKanji | QType::MeaningToTerm => card.term.clone(),
+        QType::RomajiToKana
+        | QType::MeaningToKanji
+        | QType::MeaningToTerm
+        | QType::ClozeSentence => card.term.clone(),
         QType::KanjiToMeaning | QType::TermToMeaning | QType::Listening => {
             card.display_meaning().to_string()
         }
@@ -325,9 +346,52 @@ fn option_label(card: &Card, qtype: QType) -> String {
     }
 }
 
+fn can_build_cloze(card: &Card) -> bool {
+    if card.kind != Kind::Kotoba || card.term.trim().is_empty() {
+        return false;
+    }
+    let Some(ref ex) = card.example_jp else {
+        return false;
+    };
+    let plain = strip_furigana(ex);
+    plain.contains(card.term.as_str())
+}
+
+fn supports_typing(qtype: QType) -> bool {
+    matches!(
+        qtype,
+        QType::KanjiToReading | QType::KanjiInWordReading | QType::TermToReading
+    )
+}
+
 fn build_question(target: &Card, all_cards: &[Card], prng: &mut Prng) -> Option<DrillQuestion> {
-    let qtype = pick_qtype(target, prng);
-    build_question_with_qtype(target, all_cards, qtype, prng, None)
+    build_question_for_stage(target, all_cards, 0, false, prng)
+}
+
+fn build_question_for_stage(
+    target: &Card,
+    all_cards: &[Card],
+    stage: u8,
+    typing_mode: bool,
+    prng: &mut Prng,
+) -> Option<DrillQuestion> {
+    let qtype = if stage >= 2 && can_build_cloze(target) && prng.gen_range(2) == 0 {
+        QType::ClozeSentence
+    } else if stage >= 2
+        && typing_mode
+        && target.kind == Kind::Kotoba
+        && !target.reading_kana.is_empty()
+        && prng.gen_range(2) == 0
+    {
+        QType::TermToReading
+    } else {
+        pick_qtype(target, prng)
+    };
+    let mut q = build_question_with_qtype(target, all_cards, qtype, prng, None)?;
+    if stage >= 2 && typing_mode && supports_typing(q.qtype) {
+        q.allow_typing = true;
+    }
+    Some(q)
 }
 
 fn flipped_qtype(card: &Card, prev: QType) -> QType {
@@ -425,6 +489,8 @@ fn build_question_with_qtype(
                     answer,
                     options,
                     is_retry: false,
+                    cloze_translation: None,
+                    allow_typing: false,
                 });
             }
         }
@@ -466,6 +532,11 @@ fn build_question_with_qtype(
         ),
         QType::KanjiToReading | QType::KanjiInWordReading | QType::TermToReading => {
             (target.term.clone(), "Pilih bacaan yang tepat".to_string())
+        }
+        QType::ClozeSentence => {
+            let ex = target.example_jp.as_deref().unwrap_or_default();
+            let blanked = blank_term_preserving_furigana(ex, target.term.as_str());
+            (blanked, "Lengkapi kalimat berikut".to_string())
         }
         QType::Listening => (
             if !target.reading_kana.is_empty() {
@@ -565,6 +636,12 @@ fn build_question_with_qtype(
         options.swap(cur_idx, swap_idx);
     }
 
+    let cloze_translation = if qtype == QType::ClozeSentence {
+        target.example_id.clone()
+    } else {
+        None
+    };
+
     Some(DrillQuestion {
         card_guid: target.guid.clone(),
         qtype,
@@ -573,7 +650,64 @@ fn build_question_with_qtype(
         answer,
         options,
         is_retry: false,
+        cloze_translation,
+        allow_typing: false,
     })
+}
+
+/// Evaluates a typed Romaji/Hiragana answer for a `DrillQuestion` with `allow_typing == true`.
+/// Uses the same SRS event & single-retry rules as `submit_answer`.
+pub fn submit_typed_answer(
+    session: &mut SessionState,
+    user_input: &str,
+    now_ms: i64,
+    all_cards: &[Card],
+    retry_seed: u64,
+) -> Option<(bool, ReviewEvent)> {
+    let q = session.questions.get(session.current_index)?.clone();
+    let is_correct = check_reading_answer(user_input, &q.answer);
+    let prev_correct_idx = q.options.iter().position(|o| o.is_correct);
+    let srs_counted = if q.is_retry { 0 } else { 1 };
+    let event = ReviewEvent {
+        card_guid: q.card_guid.clone(),
+        ts: now_ms,
+        correct: u8::from(is_correct),
+        qtype: q.qtype.as_str().to_string(),
+        hinted: 0,
+        srs_counted,
+        session_id: session.session_id.clone(),
+    };
+
+    if is_correct {
+        if !q.is_retry {
+            session.correct_count += 1;
+        }
+    } else if !q.is_retry {
+        if !session.wrong_guids.contains(&q.card_guid) {
+            session.wrong_guids.push(q.card_guid.clone());
+        }
+        let mut prng =
+            Prng::new(retry_seed ^ (session.questions.len() as u64).wrapping_mul(0x9E37));
+        let mut retry_q = all_cards
+            .iter()
+            .find(|c| c.guid == q.card_guid)
+            .and_then(|target| {
+                let next_qtype = flipped_qtype(target, q.qtype);
+                build_question_with_qtype(
+                    target,
+                    all_cards,
+                    next_qtype,
+                    &mut prng,
+                    prev_correct_idx,
+                )
+            })
+            .unwrap_or_else(|| q.clone());
+        retry_q.is_retry = true;
+        retry_q.allow_typing = false; // Retry drops to MCQ for quick reinforcement
+        session.questions.push(retry_q);
+    }
+
+    Some((is_correct, event))
 }
 
 /// Applies the user's answer to the current question, returns `(is_correct, ReviewEvent)`.
@@ -765,6 +899,27 @@ pub fn build_leech_session(
     seed: u64,
     session_id: String,
 ) -> Option<SessionState> {
+    build_leech_session_with_mode(
+        cards,
+        reviews,
+        now_ms,
+        session_size,
+        seed,
+        session_id,
+        SrsMode::Classic,
+    )
+}
+
+/// Builds a focused drill session for all leech cards using the selected `SrsMode`.
+pub fn build_leech_session_with_mode(
+    cards: &[Card],
+    reviews: &[ReviewEvent],
+    now_ms: i64,
+    session_size: usize,
+    seed: u64,
+    session_id: String,
+    srs_mode: SrsMode,
+) -> Option<SessionState> {
     let by_card = group_reviews_by_card(reviews);
     let mut leeches: Vec<&Card> = cards
         .iter()
@@ -773,7 +928,7 @@ pub fn build_leech_session(
                 .get(c.guid.as_str())
                 .map(Vec::as_slice)
                 .unwrap_or(&[]);
-            derive_state(evs, now_ms).is_leech
+            derive_state_with_mode(evs, now_ms, srs_mode).is_leech
         })
         .collect();
 
@@ -871,6 +1026,32 @@ pub fn build_lesson_srs_session(
     seed: u64,
     session_id: String,
 ) -> Option<SessionState> {
+    build_lesson_srs_session_with_mode(
+        lesson_cards,
+        all_cards,
+        reviews,
+        now_ms,
+        session_size,
+        seed,
+        session_id,
+        SrsMode::Classic,
+        false,
+    )
+}
+
+/// Builds a lesson-scoped SRS drill session honoring `srs_mode` and `typing_mode` (v0.6.0).
+#[allow(clippy::too_many_arguments)]
+pub fn build_lesson_srs_session_with_mode(
+    lesson_cards: &[Card],
+    all_cards: &[Card],
+    reviews: &[ReviewEvent],
+    now_ms: i64,
+    session_size: usize,
+    seed: u64,
+    session_id: String,
+    srs_mode: SrsMode,
+    typing_mode: bool,
+) -> Option<SessionState> {
     let by_card = group_reviews_by_card(reviews);
     let mut due_cards: Vec<(&Card, CardState)> = Vec::new();
     let mut new_cards: Vec<&Card> = Vec::new();
@@ -880,7 +1061,7 @@ pub fn build_lesson_srs_session(
             .get(card.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let st = derive_state(evs, now_ms);
+        let st = derive_state_with_mode(evs, now_ms, srs_mode);
         if st.is_due {
             due_cards.push((card, st));
         } else if st.is_new {
@@ -912,7 +1093,14 @@ pub fn build_lesson_srs_session(
 
     let mut questions = Vec::with_capacity(selected.len());
     for card in selected {
-        if let Some(q) = build_question(card, distractor_pool, &mut prng) {
+        let evs = by_card
+            .get(card.guid.as_str())
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        let stage = derive_state_with_mode(evs, now_ms, srs_mode).stage;
+        if let Some(q) =
+            build_question_for_stage(card, distractor_pool, stage, typing_mode, &mut prng)
+        {
             questions.push(q);
         }
     }

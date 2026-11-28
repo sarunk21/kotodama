@@ -26,18 +26,19 @@ Desain **Indigo Ink (`Indigo Terang` & `Indigo Gelap`)** — kontras tinggi (WCA
 
 ## Apa yang Bisa Dilakukan Kotodama?
 
-### 1. Latihan Harian Terarah (SRS + Recall First)
+### 1. Latihan Harian Terarah (SRS Klasik & FSRS Adaptif + Active Recall)
 - **4 Mode Latihan:** `Campur`, `Kana`, `Kanji`, dan `Kotoba` — lengkap dengan filter level **JLPT N5 / N4** serta sub-filter **Hiragana / Katakana**.
-- **Jadwal Pengulangan Cerdas (SRS):** interval `1 · 3 · 7 · 14 · 30` hari. Jawaban salah otomatis diulang 1× di akhir sesi dengan posisi opsi & arah soal yang diacak ulang.
+- **2 Pilihan Algoritma SRS:** **Klasik (`1 · 3 · 7 · 14 · 30` hari)** atau **FSRS Adaptif (DSR Model, target retensi 90%)** yang bisa diganti kapan saja di Pengaturan tanpa kehilangan riwayat belajar.
+- **Active Recall Progresif (Stage 2+):** kartu Kotoba yang mulai dihafal naik level ke **Cloze Kalimat (`【 ＿＿ 】`)** dengan furigana kata lain tetap terjaga, plus opsi **Mode Ketik Bacaan (Romaji → Hiragana live)** gaya WaniKani lengkap dengan tombol fallback **Tampilkan 4 Opsi**.
 - **Mode *Ingat Dulu* (Recall First):** sembunyikan 4 opsi jawaban terlebih dahulu (`Mati · Ketuk · 2 dtk · 3 dtk`) supaya otak benar-benar mengingat sebelum menebak.
-- **Latihan Bebas & Kartu Lemah:** tetap bisa berlatih kapan saja meski kuota harian sudah selesai, atau fokus mengulang kartu yang sering salah.
+- **Navigasi Aman & Kontekstual:** sheet konfirmasi keluar drill agar tidak salah *swipe back*, serta ringkasan sesi yang otomatis mengembalikanmu ke bab pelajaran asal.
 
 ### 2. Tabel Gojūon Kana Autentik (208 Kartu)
 - Dikelompokkan rapi menjadi **`Dasar 46`**, **`Dakuten 25`**, dan **`Yōon 33`** untuk Hiragana & Katakana, lengkap dengan header kolom vokal (`A·I·U·E·O` / `YA·YU·YO`) dan celah kosong autentik pada baris `Y/W/N`.
 - Langsung tekan **`Latih Grup Ini`** untuk melatih satu grup spesifik.
 
-### 3. 307 Kanji N5–N4 + *Kanji dalam Kata*
-- Diurutkan sesuai progres belajar alami (`#1 一` hingga `#307 公`), lengkap dengan info Onyomi, Kunyomi, Radikal, jumlah goresan, serta tautan **Kata Terkait**.
+### 3. 307 Kanji N5–N4 + Komponen Kanji + *Kanji dalam Kata*
+- Diurutkan sesuai progres belajar alami (`#1 一` hingga `#307 公`), lengkap dengan **Komponen/Radikal Kanji Bahasa Indonesia** (berbasis EDRDG KRADFILE), info Onyomi, Kunyomi, jumlah goresan, serta tautan **Kata Terkait**.
 - **Soal *Kanji dalam Kata*:** melatih cara baca Kanji langsung di dalam kosakata nyata dengan pengecoh cerdas (radikal & jumlah goresan serupa).
 
 ### 4. 1.304 Kotoba Bahasa Indonesia + Furigana `<ruby>` + Impor CSV Anki

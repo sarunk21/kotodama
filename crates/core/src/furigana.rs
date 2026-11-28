@@ -66,3 +66,54 @@ pub fn strip_furigana(input: &str) -> String {
         .map(|s| s.base)
         .collect::<String>()
 }
+
+/// Blanks the first occurrence of `term` with `【 ＿＿ 】` while preserving `{base|reading}`
+/// furigana markup on all other words in the sentence (v0.6.0 Cloze).
+pub fn blank_term_preserving_furigana(input: &str, term: &str) -> String {
+    if term.is_empty() {
+        return input.to_string();
+    }
+    let segs = parse_furigana(input);
+    let plain: String = segs.iter().map(|s| s.base.as_str()).collect();
+    let Some(match_start) = plain.find(term) else {
+        return input.to_string();
+    };
+    let match_end = match_start + term.len();
+
+    let mut out = String::with_capacity(input.len() + 16);
+    let mut cursor = 0_usize;
+    let mut blank_inserted = false;
+
+    for seg in segs {
+        let seg_start = cursor;
+        let seg_end = cursor + seg.base.len();
+        cursor = seg_end;
+
+        if seg_end <= match_start || seg_start >= match_end {
+            // Completely outside the blanked term: preserve furigana markup
+            if let Some(rt) = seg.reading {
+                out.push('{');
+                out.push_str(&seg.base);
+                out.push('|');
+                out.push_str(&rt);
+                out.push('}');
+            } else {
+                out.push_str(&seg.base);
+            }
+        } else {
+            // Partially or fully overlaps the target term
+            if seg_start < match_start {
+                out.push_str(&seg.base[..match_start - seg_start]);
+            }
+            if !blank_inserted {
+                out.push_str("【 ＿＿ 】");
+                blank_inserted = true;
+            }
+            if seg_end > match_end {
+                out.push_str(&seg.base[match_end - seg_start..]);
+            }
+        }
+    }
+
+    out
+}

@@ -1,0 +1,3740 @@
+{
+  "一": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    }
+  ],
+  "二": [
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    }
+  ],
+  "三": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    }
+  ],
+  "四": [
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    },
+    {
+      "glyph": "囗",
+      "name_id": "kotak / batas"
+    }
+  ],
+  "五": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    }
+  ],
+  "六": [
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    },
+    {
+      "glyph": "亠",
+      "name_id": "tutup / topi"
+    }
+  ],
+  "七": [
+    {
+      "glyph": "乙",
+      "name_id": "kail / lengkung"
+    },
+    {
+      "glyph": "匕",
+      "name_id": "sendok"
+    },
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    }
+  ],
+  "八": [
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    }
+  ],
+  "九": [
+    {
+      "glyph": "九",
+      "name_id": "sembilan"
+    }
+  ],
+  "十": [
+    {
+      "glyph": "十",
+      "name_id": "sepuluh / salib"
+    }
+  ],
+  "百": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "白",
+      "name_id": "putih"
+    }
+  ],
+  "千": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "十",
+      "name_id": "sepuluh / salib"
+    }
+  ],
+  "万": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    }
+  ],
+  "私": [
+    {
+      "glyph": "禾",
+      "name_id": "padi / gandum"
+    },
+    {
+      "glyph": "厶",
+      "name_id": "pribadi / siku"
+    }
+  ],
+  "母": [
+    {
+      "glyph": "毋",
+      "name_id": "jangan / ibu"
+    }
+  ],
+  "父": [
+    {
+      "glyph": "父",
+      "name_id": "ayah"
+    }
+  ],
+  "兄": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    }
+  ],
+  "弟": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "弓",
+      "name_id": "busur"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    }
+  ],
+  "姉": [
+    {
+      "glyph": "巾",
+      "name_id": "kain / handuk"
+    },
+    {
+      "glyph": "女",
+      "name_id": "perempuan"
+    },
+    {
+      "glyph": "亠",
+      "name_id": "tutup / topi"
+    }
+  ],
+  "妹": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "女",
+      "name_id": "perempuan"
+    },
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    },
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    }
+  ],
+  "女": [
+    {
+      "glyph": "女",
+      "name_id": "perempuan"
+    }
+  ],
+  "男": [
+    {
+      "glyph": "田",
+      "name_id": "sawah"
+    },
+    {
+      "glyph": "力",
+      "name_id": "tenaga / otot"
+    }
+  ],
+  "子": [
+    {
+      "glyph": "子",
+      "name_id": "anak"
+    }
+  ],
+  "人": [
+    {
+      "glyph": "人",
+      "name_id": "orang"
+    }
+  ],
+  "家": [
+    {
+      "glyph": "宀",
+      "name_id": "atap rumah"
+    },
+    {
+      "glyph": "豕",
+      "name_id": "babi"
+    }
+  ],
+  "名": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "夕",
+      "name_id": "senja / petang"
+    }
+  ],
+  "日": [
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    }
+  ],
+  "月": [
+    {
+      "glyph": "月",
+      "name_id": "bulan / daging"
+    }
+  ],
+  "火": [
+    {
+      "glyph": "火",
+      "name_id": "api"
+    }
+  ],
+  "水": [
+    {
+      "glyph": "水",
+      "name_id": "air"
+    }
+  ],
+  "木": [
+    {
+      "glyph": "木",
+      "name_id": "pohon / kayu"
+    }
+  ],
+  "金": [
+    {
+      "glyph": "金",
+      "name_id": "emas / logam"
+    }
+  ],
+  "土": [
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    }
+  ],
+  "分": [
+    {
+      "glyph": "刀",
+      "name_id": "pedang / pisau"
+    },
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    }
+  ],
+  "時": [
+    {
+      "glyph": "寸",
+      "name_id": "ukuran / inci"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    }
+  ],
+  "曜": [
+    {
+      "glyph": "ヨ",
+      "name_id": "moncong / sisir"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "隹",
+      "name_id": "burung kecil"
+    }
+  ],
+  "今": [
+    {
+      "glyph": "𠆢",
+      "name_id": "payung / atap orang"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    }
+  ],
+  "週": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "辶",
+      "name_id": "jalan / melangkah"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "冂",
+      "name_id": "gerbang / bingkai"
+    }
+  ],
+  "年": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "干",
+      "name_id": "perisai / kering"
+    }
+  ],
+  "体": [
+    {
+      "glyph": "木",
+      "name_id": "pohon / kayu"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "⺅",
+      "name_id": "orang (sisi kiri)"
+    }
+  ],
+  "目": [
+    {
+      "glyph": "目",
+      "name_id": "mata"
+    }
+  ],
+  "口": [
+    {
+      "glyph": "囗",
+      "name_id": "kotak / batas"
+    }
+  ],
+  "耳": [
+    {
+      "glyph": "耳",
+      "name_id": "telinga"
+    }
+  ],
+  "首": [
+    {
+      "glyph": "自",
+      "name_id": "diri sendiri / hidung"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    },
+    {
+      "glyph": "目",
+      "name_id": "mata"
+    }
+  ],
+  "手": [
+    {
+      "glyph": "手",
+      "name_id": "tangan"
+    }
+  ],
+  "足": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    }
+  ],
+  "心": [
+    {
+      "glyph": "心",
+      "name_id": "hati / perasaan"
+    }
+  ],
+  "肉": [
+    {
+      "glyph": "冂",
+      "name_id": "gerbang / bingkai"
+    },
+    {
+      "glyph": "人",
+      "name_id": "orang"
+    }
+  ],
+  "力": [
+    {
+      "glyph": "力",
+      "name_id": "tenaga / otot"
+    }
+  ],
+  "頭": [
+    {
+      "glyph": "貝",
+      "name_id": "kerang / uang"
+    },
+    {
+      "glyph": "目",
+      "name_id": "mata"
+    },
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    }
+  ],
+  "歯": [
+    {
+      "glyph": "止",
+      "name_id": "berhenti"
+    },
+    {
+      "glyph": "米",
+      "name_id": "beras"
+    },
+    {
+      "glyph": "凵",
+      "name_id": "wadah terbuka"
+    }
+  ],
+  "顔": [
+    {
+      "glyph": "貝",
+      "name_id": "kerang / uang"
+    },
+    {
+      "glyph": "目",
+      "name_id": "mata"
+    },
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    },
+    {
+      "glyph": "頁",
+      "name_id": "kepala / halaman"
+    }
+  ],
+  "雨": [
+    {
+      "glyph": "雨",
+      "name_id": "hujan"
+    }
+  ],
+  "花": [
+    {
+      "glyph": "⺅",
+      "name_id": "orang (sisi kiri)"
+    },
+    {
+      "glyph": "匕",
+      "name_id": "sendok"
+    },
+    {
+      "glyph": "⺾",
+      "name_id": "rumput / tanaman"
+    }
+  ],
+  "山": [
+    {
+      "glyph": "山",
+      "name_id": "gunung"
+    }
+  ],
+  "電": [
+    {
+      "glyph": "雨",
+      "name_id": "hujan"
+    },
+    {
+      "glyph": "田",
+      "name_id": "sawah"
+    },
+    {
+      "glyph": "乙",
+      "name_id": "kail / lengkung"
+    }
+  ],
+  "川": [
+    {
+      "glyph": "川",
+      "name_id": "sungai"
+    }
+  ],
+  "田": [
+    {
+      "glyph": "田",
+      "name_id": "sawah"
+    }
+  ],
+  "門": [
+    {
+      "glyph": "門",
+      "name_id": "gerbang"
+    }
+  ],
+  "車": [
+    {
+      "glyph": "車",
+      "name_id": "kereta / kendaraan"
+    }
+  ],
+  "森": [
+    {
+      "glyph": "木",
+      "name_id": "pohon / kayu"
+    }
+  ],
+  "気": [
+    {
+      "glyph": "气",
+      "name_id": "uap / energi"
+    },
+    {
+      "glyph": "丶",
+      "name_id": "titik / tetes"
+    },
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    }
+  ],
+  "生": [
+    {
+      "glyph": "生",
+      "name_id": "hidup / tumbuh"
+    }
+  ],
+  "林": [
+    {
+      "glyph": "木",
+      "name_id": "pohon / kayu"
+    }
+  ],
+  "石": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    }
+  ],
+  "上": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "卜",
+      "name_id": "ramalan / tongkat"
+    }
+  ],
+  "下": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "卜",
+      "name_id": "ramalan / tongkat"
+    }
+  ],
+  "間": [
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "門",
+      "name_id": "gerbang"
+    }
+  ],
+  "中": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    }
+  ],
+  "右": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    }
+  ],
+  "左": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "工",
+      "name_id": "kerajinan / kerja"
+    }
+  ],
+  "東": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "木",
+      "name_id": "pohon / kayu"
+    }
+  ],
+  "西": [
+    {
+      "glyph": "西",
+      "name_id": "barat / penutup"
+    }
+  ],
+  "南": [
+    {
+      "glyph": "干",
+      "name_id": "perisai / kering"
+    },
+    {
+      "glyph": "十",
+      "name_id": "sepuluh / salib"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    },
+    {
+      "glyph": "冂",
+      "name_id": "gerbang / bingkai"
+    }
+  ],
+  "北": [
+    {
+      "glyph": "匕",
+      "name_id": "sendok"
+    },
+    {
+      "glyph": "爿",
+      "name_id": "papan / ranjang"
+    }
+  ],
+  "前": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "刂",
+      "name_id": "pisau (sisi kanan)"
+    },
+    {
+      "glyph": "月",
+      "name_id": "bulan / daging"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    }
+  ],
+  "後": [
+    {
+      "glyph": "夂",
+      "name_id": "melangkah lambat"
+    },
+    {
+      "glyph": "幺",
+      "name_id": "benang kecil"
+    },
+    {
+      "glyph": "彳",
+      "name_id": "langkah / lorong"
+    }
+  ],
+  "外": [
+    {
+      "glyph": "卜",
+      "name_id": "ramalan / tongkat"
+    },
+    {
+      "glyph": "夕",
+      "name_id": "senja / petang"
+    }
+  ],
+  "見": [
+    {
+      "glyph": "目",
+      "name_id": "mata"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    }
+  ],
+  "行": [
+    {
+      "glyph": "彳",
+      "name_id": "langkah / lorong"
+    }
+  ],
+  "言": [
+    {
+      "glyph": "言",
+      "name_id": "kata / ucapan"
+    }
+  ],
+  "話": [
+    {
+      "glyph": "言",
+      "name_id": "kata / ucapan"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "舌",
+      "name_id": "lidah"
+    }
+  ],
+  "立": [
+    {
+      "glyph": "立",
+      "name_id": "berdiri"
+    }
+  ],
+  "入": [
+    {
+      "glyph": "入",
+      "name_id": "masuk"
+    }
+  ],
+  "出": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "山",
+      "name_id": "gunung"
+    }
+  ],
+  "売": [
+    {
+      "glyph": "士",
+      "name_id": "samurai / sarjana"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    },
+    {
+      "glyph": "冖",
+      "name_id": "mahkota / penutup"
+    }
+  ],
+  "買": [
+    {
+      "glyph": "貝",
+      "name_id": "kerang / uang"
+    },
+    {
+      "glyph": "目",
+      "name_id": "mata"
+    },
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    },
+    {
+      "glyph": "罒",
+      "name_id": "jaring / mata mendatar"
+    }
+  ],
+  "帰": [
+    {
+      "glyph": "ヨ",
+      "name_id": "moncong / sisir"
+    },
+    {
+      "glyph": "刂",
+      "name_id": "pisau (sisi kanan)"
+    },
+    {
+      "glyph": "巾",
+      "name_id": "kain / handuk"
+    },
+    {
+      "glyph": "冖",
+      "name_id": "mahkota / penutup"
+    }
+  ],
+  "書": [
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "聿",
+      "name_id": "kuas tulis"
+    }
+  ],
+  "走": [
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    }
+  ],
+  "休": [
+    {
+      "glyph": "⺅",
+      "name_id": "orang (sisi kiri)"
+    },
+    {
+      "glyph": "木",
+      "name_id": "pohon / kayu"
+    }
+  ],
+  "春": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "人",
+      "name_id": "orang"
+    }
+  ],
+  "夏": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "自",
+      "name_id": "diri sendiri / hidung"
+    },
+    {
+      "glyph": "夂",
+      "name_id": "melangkah lambat"
+    }
+  ],
+  "秋": [
+    {
+      "glyph": "火",
+      "name_id": "api"
+    },
+    {
+      "glyph": "禾",
+      "name_id": "padi / gandum"
+    }
+  ],
+  "冬": [
+    {
+      "glyph": "夂",
+      "name_id": "melangkah lambat"
+    },
+    {
+      "glyph": "丶",
+      "name_id": "titik / tetes"
+    },
+    {
+      "glyph": "攵",
+      "name_id": "memukul / aksi"
+    }
+  ],
+  "昼": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "尸",
+      "name_id": "tubuh / bendera"
+    },
+    {
+      "glyph": "丶",
+      "name_id": "titik / tetes"
+    }
+  ],
+  "夕": [
+    {
+      "glyph": "夕",
+      "name_id": "senja / petang"
+    }
+  ],
+  "晩": [
+    {
+      "glyph": "免",
+      "name_id": "lepas / bebas"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    }
+  ],
+  "夜": [
+    {
+      "glyph": "⺅",
+      "name_id": "orang (sisi kiri)"
+    },
+    {
+      "glyph": "夕",
+      "name_id": "senja / petang"
+    },
+    {
+      "glyph": "亠",
+      "name_id": "tutup / topi"
+    }
+  ],
+  "早": [
+    {
+      "glyph": "十",
+      "name_id": "sepuluh / salib"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    }
+  ],
+  "毎": [
+    {
+      "glyph": "母",
+      "name_id": "ibu"
+    },
+    {
+      "glyph": "毋",
+      "name_id": "jangan / ibu"
+    }
+  ],
+  "古": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "十",
+      "name_id": "sepuluh / salib"
+    }
+  ],
+  "新": [
+    {
+      "glyph": "斤",
+      "name_id": "kapak"
+    },
+    {
+      "glyph": "十",
+      "name_id": "sepuluh / salib"
+    },
+    {
+      "glyph": "辛",
+      "name_id": "pedas / pahit"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    }
+  ],
+  "朝": [
+    {
+      "glyph": "月",
+      "name_id": "bulan / daging"
+    },
+    {
+      "glyph": "十",
+      "name_id": "sepuluh / salib"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    }
+  ],
+  "貝": [
+    {
+      "glyph": "目",
+      "name_id": "mata"
+    },
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    }
+  ],
+  "魚": [
+    {
+      "glyph": "田",
+      "name_id": "sawah"
+    },
+    {
+      "glyph": "灬",
+      "name_id": "api kecil (bawah)"
+    }
+  ],
+  "馬": [
+    {
+      "glyph": "馬",
+      "name_id": "kuda"
+    }
+  ],
+  "牛": [
+    {
+      "glyph": "牛",
+      "name_id": "sapi"
+    }
+  ],
+  "安": [
+    {
+      "glyph": "女",
+      "name_id": "perempuan"
+    },
+    {
+      "glyph": "宀",
+      "name_id": "atap rumah"
+    }
+  ],
+  "大": [
+    {
+      "glyph": "大",
+      "name_id": "besar"
+    }
+  ],
+  "太": [
+    {
+      "glyph": "大",
+      "name_id": "besar"
+    },
+    {
+      "glyph": "丶",
+      "name_id": "titik / tetes"
+    }
+  ],
+  "小": [
+    {
+      "glyph": "小",
+      "name_id": "kecil"
+    }
+  ],
+  "少": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "小",
+      "name_id": "kecil"
+    }
+  ],
+  "学": [
+    {
+      "glyph": "子",
+      "name_id": "anak"
+    },
+    {
+      "glyph": "⺌",
+      "name_id": "atap kecil / tiga titik"
+    },
+    {
+      "glyph": "冖",
+      "name_id": "mahkota / penutup"
+    }
+  ],
+  "円": [
+    {
+      "glyph": "冂",
+      "name_id": "gerbang / bingkai"
+    },
+    {
+      "glyph": "亠",
+      "name_id": "tutup / topi"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    }
+  ],
+  "明": [
+    {
+      "glyph": "月",
+      "name_id": "bulan / daging"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    }
+  ],
+  "音": [
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "立",
+      "name_id": "berdiri"
+    }
+  ],
+  "暗": [
+    {
+      "glyph": "音",
+      "name_id": "suara / bunyi"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "立",
+      "name_id": "berdiri"
+    }
+  ],
+  "国": [
+    {
+      "glyph": "王",
+      "name_id": "raja / permata"
+    },
+    {
+      "glyph": "囗",
+      "name_id": "kotak / batas"
+    },
+    {
+      "glyph": "丶",
+      "name_id": "titik / tetes"
+    }
+  ],
+  "全": [
+    {
+      "glyph": "王",
+      "name_id": "raja / permata"
+    },
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    },
+    {
+      "glyph": "𠆢",
+      "name_id": "payung / atap orang"
+    }
+  ],
+  "工": [
+    {
+      "glyph": "工",
+      "name_id": "kerajinan / kerja"
+    }
+  ],
+  "友": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "又",
+      "name_id": "tangan kanan / lagi"
+    }
+  ],
+  "何": [
+    {
+      "glyph": "⺅",
+      "name_id": "orang (sisi kiri)"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "亅",
+      "name_id": "kait"
+    }
+  ],
+  "切": [
+    {
+      "glyph": "刀",
+      "name_id": "pedang / pisau"
+    },
+    {
+      "glyph": "匕",
+      "name_id": "sendok"
+    }
+  ],
+  "半": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    },
+    {
+      "glyph": "十",
+      "name_id": "sepuluh / salib"
+    }
+  ],
+  "止": [
+    {
+      "glyph": "止",
+      "name_id": "berhenti"
+    }
+  ],
+  "正": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "止",
+      "name_id": "berhenti"
+    }
+  ],
+  "歩": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "止",
+      "name_id": "berhenti"
+    },
+    {
+      "glyph": "小",
+      "name_id": "kecil"
+    }
+  ],
+  "起": [
+    {
+      "glyph": "走",
+      "name_id": "berlari"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "已",
+      "name_id": "diri / ular"
+    }
+  ],
+  "多": [
+    {
+      "glyph": "夕",
+      "name_id": "senja / petang"
+    }
+  ],
+  "元": [
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    }
+  ],
+  "先": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    }
+  ],
+  "天": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "大",
+      "name_id": "besar"
+    }
+  ],
+  "文": [
+    {
+      "glyph": "文",
+      "name_id": "tulisan / pola"
+    }
+  ],
+  "海": [
+    {
+      "glyph": "氵",
+      "name_id": "air (3 tetes)"
+    },
+    {
+      "glyph": "母",
+      "name_id": "ibu"
+    },
+    {
+      "glyph": "毋",
+      "name_id": "jangan / ibu"
+    }
+  ],
+  "聞": [
+    {
+      "glyph": "耳",
+      "name_id": "telinga"
+    },
+    {
+      "glyph": "門",
+      "name_id": "gerbang"
+    }
+  ],
+  "午": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "干",
+      "name_id": "perisai / kering"
+    },
+    {
+      "glyph": "十",
+      "name_id": "sepuluh / salib"
+    }
+  ],
+  "高": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "亠",
+      "name_id": "tutup / topi"
+    },
+    {
+      "glyph": "冂",
+      "name_id": "gerbang / bingkai"
+    }
+  ],
+  "銀": [
+    {
+      "glyph": "金",
+      "name_id": "emas / logam"
+    },
+    {
+      "glyph": "艮",
+      "name_id": "akar / keras"
+    }
+  ],
+  "食": [
+    {
+      "glyph": "食",
+      "name_id": "makan / makanan"
+    }
+  ],
+  "飯": [
+    {
+      "glyph": "食",
+      "name_id": "makan / makanan"
+    },
+    {
+      "glyph": "又",
+      "name_id": "tangan kanan / lagi"
+    },
+    {
+      "glyph": "厂",
+      "name_id": "tebing"
+    }
+  ],
+  "飲": [
+    {
+      "glyph": "欠",
+      "name_id": "menguap / kurang"
+    },
+    {
+      "glyph": "食",
+      "name_id": "makan / makanan"
+    }
+  ],
+  "白": [
+    {
+      "glyph": "白",
+      "name_id": "putih"
+    }
+  ],
+  "赤": [
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    }
+  ],
+  "青": [
+    {
+      "glyph": "月",
+      "name_id": "bulan / daging"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    },
+    {
+      "glyph": "亠",
+      "name_id": "tutup / topi"
+    }
+  ],
+  "語": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "言",
+      "name_id": "kata / ucapan"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "五",
+      "name_id": "lima"
+    }
+  ],
+  "読": [
+    {
+      "glyph": "言",
+      "name_id": "kata / ucapan"
+    },
+    {
+      "glyph": "士",
+      "name_id": "samurai / sarjana"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    },
+    {
+      "glyph": "冖",
+      "name_id": "mahkota / penutup"
+    }
+  ],
+  "駅": [
+    {
+      "glyph": "馬",
+      "name_id": "kuda"
+    },
+    {
+      "glyph": "尸",
+      "name_id": "tubuh / bendera"
+    }
+  ],
+  "米": [
+    {
+      "glyph": "米",
+      "name_id": "beras"
+    }
+  ],
+  "来": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    },
+    {
+      "glyph": "米",
+      "name_id": "beras"
+    },
+    {
+      "glyph": "亠",
+      "name_id": "tutup / topi"
+    }
+  ],
+  "空": [
+    {
+      "glyph": "穴",
+      "name_id": "lubang / gua"
+    },
+    {
+      "glyph": "工",
+      "name_id": "kerajinan / kerja"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    },
+    {
+      "glyph": "宀",
+      "name_id": "atap rumah"
+    }
+  ],
+  "社": [
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "礻",
+      "name_id": "altar / doa"
+    }
+  ],
+  "内": [
+    {
+      "glyph": "人",
+      "name_id": "orang"
+    },
+    {
+      "glyph": "冂",
+      "name_id": "gerbang / bingkai"
+    }
+  ],
+  "長": [
+    {
+      "glyph": "長",
+      "name_id": "panjang"
+    }
+  ],
+  "校": [
+    {
+      "glyph": "父",
+      "name_id": "ayah"
+    },
+    {
+      "glyph": "木",
+      "name_id": "pohon / kayu"
+    },
+    {
+      "glyph": "亠",
+      "name_id": "tutup / topi"
+    }
+  ],
+  "会": [
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    },
+    {
+      "glyph": "𠆢",
+      "name_id": "payung / atap orang"
+    },
+    {
+      "glyph": "厶",
+      "name_id": "pribadi / siku"
+    }
+  ],
+  "寺": [
+    {
+      "glyph": "寸",
+      "name_id": "ukuran / inci"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    }
+  ],
+  "待": [
+    {
+      "glyph": "寸",
+      "name_id": "ukuran / inci"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "彳",
+      "name_id": "langkah / lorong"
+    }
+  ],
+  "持": [
+    {
+      "glyph": "寸",
+      "name_id": "ukuran / inci"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "扌",
+      "name_id": "tangan (sisi kiri)"
+    }
+  ],
+  "特": [
+    {
+      "glyph": "牛",
+      "name_id": "sapi"
+    },
+    {
+      "glyph": "寸",
+      "name_id": "ukuran / inci"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    }
+  ],
+  "員": [
+    {
+      "glyph": "貝",
+      "name_id": "kerang / uang"
+    },
+    {
+      "glyph": "目",
+      "name_id": "mata"
+    },
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    }
+  ],
+  "質": [
+    {
+      "glyph": "貝",
+      "name_id": "kerang / uang"
+    },
+    {
+      "glyph": "目",
+      "name_id": "mata"
+    },
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    },
+    {
+      "glyph": "斤",
+      "name_id": "kapak"
+    }
+  ],
+  "店": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "卜",
+      "name_id": "ramalan / tongkat"
+    },
+    {
+      "glyph": "广",
+      "name_id": "atap miring / gedung"
+    }
+  ],
+  "開": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "門",
+      "name_id": "gerbang"
+    },
+    {
+      "glyph": "廾",
+      "name_id": "dua tangan"
+    }
+  ],
+  "閉": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "門",
+      "name_id": "gerbang"
+    },
+    {
+      "glyph": "亅",
+      "name_id": "kait"
+    }
+  ],
+  "問": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "門",
+      "name_id": "gerbang"
+    }
+  ],
+  "自": [
+    {
+      "glyph": "自",
+      "name_id": "diri sendiri / hidung"
+    }
+  ],
+  "道": [
+    {
+      "glyph": "辶",
+      "name_id": "jalan / melangkah"
+    },
+    {
+      "glyph": "自",
+      "name_id": "diri sendiri / hidung"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    },
+    {
+      "glyph": "首",
+      "name_id": "leher / kepala"
+    }
+  ],
+  "重": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    }
+  ],
+  "動": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "力",
+      "name_id": "tenaga / otot"
+    }
+  ],
+  "働": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "⺅",
+      "name_id": "orang (sisi kiri)"
+    },
+    {
+      "glyph": "力",
+      "name_id": "tenaga / otot"
+    }
+  ],
+  "草": [
+    {
+      "glyph": "十",
+      "name_id": "sepuluh / salib"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "⺾",
+      "name_id": "rumput / tanaman"
+    }
+  ],
+  "茶": [
+    {
+      "glyph": "𠆢",
+      "name_id": "payung / atap orang"
+    },
+    {
+      "glyph": "⺾",
+      "name_id": "rumput / tanaman"
+    },
+    {
+      "glyph": "木",
+      "name_id": "pohon / kayu"
+    }
+  ],
+  "転": [
+    {
+      "glyph": "車",
+      "name_id": "kereta / kendaraan"
+    },
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    },
+    {
+      "glyph": "厶",
+      "name_id": "pribadi / siku"
+    }
+  ],
+  "運": [
+    {
+      "glyph": "辶",
+      "name_id": "jalan / melangkah"
+    },
+    {
+      "glyph": "車",
+      "name_id": "kereta / kendaraan"
+    },
+    {
+      "glyph": "冖",
+      "name_id": "mahkota / penutup"
+    }
+  ],
+  "軽": [
+    {
+      "glyph": "車",
+      "name_id": "kereta / kendaraan"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "又",
+      "name_id": "tangan kanan / lagi"
+    }
+  ],
+  "風": [
+    {
+      "glyph": "冂",
+      "name_id": "gerbang / bingkai"
+    },
+    {
+      "glyph": "虫",
+      "name_id": "serangga"
+    },
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    }
+  ],
+  "押": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "扌",
+      "name_id": "tangan (sisi kiri)"
+    },
+    {
+      "glyph": "田",
+      "name_id": "sawah"
+    }
+  ],
+  "引": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "弓",
+      "name_id": "busur"
+    }
+  ],
+  "強": [
+    {
+      "glyph": "弓",
+      "name_id": "busur"
+    },
+    {
+      "glyph": "虫",
+      "name_id": "serangga"
+    },
+    {
+      "glyph": "厶",
+      "name_id": "pribadi / siku"
+    }
+  ],
+  "弱": [
+    {
+      "glyph": "弓",
+      "name_id": "busur"
+    },
+    {
+      "glyph": "冫",
+      "name_id": "es (2 tetes)"
+    }
+  ],
+  "習": [
+    {
+      "glyph": "羽",
+      "name_id": "bulu / sayap"
+    },
+    {
+      "glyph": "白",
+      "name_id": "putih"
+    },
+    {
+      "glyph": "冫",
+      "name_id": "es (2 tetes)"
+    }
+  ],
+  "勉": [
+    {
+      "glyph": "力",
+      "name_id": "tenaga / otot"
+    },
+    {
+      "glyph": "免",
+      "name_id": "lepas / bebas"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    }
+  ],
+  "台": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "厶",
+      "name_id": "pribadi / siku"
+    }
+  ],
+  "始": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "女",
+      "name_id": "perempuan"
+    },
+    {
+      "glyph": "厶",
+      "name_id": "pribadi / siku"
+    }
+  ],
+  "市": [
+    {
+      "glyph": "巾",
+      "name_id": "kain / handuk"
+    },
+    {
+      "glyph": "亠",
+      "name_id": "tutup / topi"
+    }
+  ],
+  "味": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    },
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    }
+  ],
+  "好": [
+    {
+      "glyph": "子",
+      "name_id": "anak"
+    },
+    {
+      "glyph": "女",
+      "name_id": "perempuan"
+    }
+  ],
+  "思": [
+    {
+      "glyph": "心",
+      "name_id": "hati / perasaan"
+    },
+    {
+      "glyph": "田",
+      "name_id": "sawah"
+    }
+  ],
+  "意": [
+    {
+      "glyph": "音",
+      "name_id": "suara / bunyi"
+    },
+    {
+      "glyph": "心",
+      "name_id": "hati / perasaan"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "立",
+      "name_id": "berdiri"
+    }
+  ],
+  "急": [
+    {
+      "glyph": "ヨ",
+      "name_id": "moncong / sisir"
+    },
+    {
+      "glyph": "心",
+      "name_id": "hati / perasaan"
+    },
+    {
+      "glyph": "勹",
+      "name_id": "membungkus"
+    }
+  ],
+  "悪": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "心",
+      "name_id": "hati / perasaan"
+    }
+  ],
+  "親": [
+    {
+      "glyph": "見",
+      "name_id": "melihat"
+    },
+    {
+      "glyph": "十",
+      "name_id": "sepuluh / salib"
+    },
+    {
+      "glyph": "辛",
+      "name_id": "pedas / pahit"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    }
+  ],
+  "主": [
+    {
+      "glyph": "王",
+      "name_id": "raja / permata"
+    },
+    {
+      "glyph": "丶",
+      "name_id": "titik / tetes"
+    }
+  ],
+  "注": [
+    {
+      "glyph": "王",
+      "name_id": "raja / permata"
+    },
+    {
+      "glyph": "氵",
+      "name_id": "air (3 tetes)"
+    },
+    {
+      "glyph": "丶",
+      "name_id": "titik / tetes"
+    }
+  ],
+  "住": [
+    {
+      "glyph": "王",
+      "name_id": "raja / permata"
+    },
+    {
+      "glyph": "⺅",
+      "name_id": "orang (sisi kiri)"
+    },
+    {
+      "glyph": "丶",
+      "name_id": "titik / tetes"
+    }
+  ],
+  "寒": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    },
+    {
+      "glyph": "宀",
+      "name_id": "atap rumah"
+    },
+    {
+      "glyph": "丶",
+      "name_id": "titik / tetes"
+    }
+  ],
+  "暑": [
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "⺹",
+      "name_id": "orang tua"
+    }
+  ],
+  "晴": [
+    {
+      "glyph": "月",
+      "name_id": "bulan / daging"
+    },
+    {
+      "glyph": "青",
+      "name_id": "biru / hijau"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    }
+  ],
+  "終": [
+    {
+      "glyph": "糸",
+      "name_id": "benang / sutra"
+    },
+    {
+      "glyph": "幺",
+      "name_id": "benang kecil"
+    },
+    {
+      "glyph": "小",
+      "name_id": "kecil"
+    },
+    {
+      "glyph": "夂",
+      "name_id": "melangkah lambat"
+    }
+  ],
+  "紙": [
+    {
+      "glyph": "氏",
+      "name_id": "klan / marga"
+    },
+    {
+      "glyph": "糸",
+      "name_id": "benang / sutra"
+    },
+    {
+      "glyph": "幺",
+      "name_id": "benang kecil"
+    },
+    {
+      "glyph": "小",
+      "name_id": "kecil"
+    }
+  ],
+  "低": [
+    {
+      "glyph": "⺅",
+      "name_id": "orang (sisi kiri)"
+    },
+    {
+      "glyph": "氏",
+      "name_id": "klan / marga"
+    }
+  ],
+  "鳥": [
+    {
+      "glyph": "灬",
+      "name_id": "api kecil (bawah)"
+    }
+  ],
+  "犬": [
+    {
+      "glyph": "大",
+      "name_id": "besar"
+    },
+    {
+      "glyph": "丶",
+      "name_id": "titik / tetes"
+    }
+  ],
+  "洋": [
+    {
+      "glyph": "王",
+      "name_id": "raja / permata"
+    },
+    {
+      "glyph": "氵",
+      "name_id": "air (3 tetes)"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    },
+    {
+      "glyph": "羊",
+      "name_id": "domba"
+    }
+  ],
+  "和": [
+    {
+      "glyph": "禾",
+      "name_id": "padi / gandum"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    }
+  ],
+  "服": [
+    {
+      "glyph": "月",
+      "name_id": "bulan / daging"
+    },
+    {
+      "glyph": "又",
+      "name_id": "tangan kanan / lagi"
+    },
+    {
+      "glyph": "卩",
+      "name_id": "stempel / berlutut"
+    }
+  ],
+  "式": [
+    {
+      "glyph": "工",
+      "name_id": "kerajinan / kerja"
+    },
+    {
+      "glyph": "弋",
+      "name_id": "tombak / upacara"
+    }
+  ],
+  "試": [
+    {
+      "glyph": "言",
+      "name_id": "kata / ucapan"
+    },
+    {
+      "glyph": "工",
+      "name_id": "kerajinan / kerja"
+    },
+    {
+      "glyph": "弋",
+      "name_id": "tombak / upacara"
+    }
+  ],
+  "験": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "人",
+      "name_id": "orang"
+    },
+    {
+      "glyph": "馬",
+      "name_id": "kuda"
+    },
+    {
+      "glyph": "𠆢",
+      "name_id": "payung / atap orang"
+    }
+  ],
+  "近": [
+    {
+      "glyph": "斤",
+      "name_id": "kapak"
+    },
+    {
+      "glyph": "辶",
+      "name_id": "jalan / melangkah"
+    }
+  ],
+  "遠": [
+    {
+      "glyph": "衣",
+      "name_id": "pakaian"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "辶",
+      "name_id": "jalan / melangkah"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    }
+  ],
+  "送": [
+    {
+      "glyph": "辶",
+      "name_id": "jalan / melangkah"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    },
+    {
+      "glyph": "大",
+      "name_id": "besar"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    }
+  ],
+  "回": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "囗",
+      "name_id": "kotak / batas"
+    }
+  ],
+  "用": [
+    {
+      "glyph": "用",
+      "name_id": "pakai / guna"
+    }
+  ],
+  "通": [
+    {
+      "glyph": "辶",
+      "name_id": "jalan / melangkah"
+    },
+    {
+      "glyph": "用",
+      "name_id": "pakai / guna"
+    },
+    {
+      "glyph": "マ",
+      "name_id": "katakana ma / atap"
+    }
+  ],
+  "不": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "丶",
+      "name_id": "titik / tetes"
+    }
+  ],
+  "事": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "亅",
+      "name_id": "kait"
+    },
+    {
+      "glyph": "ヨ",
+      "name_id": "moncong / sisir"
+    }
+  ],
+  "仕": [
+    {
+      "glyph": "⺅",
+      "name_id": "orang (sisi kiri)"
+    },
+    {
+      "glyph": "士",
+      "name_id": "samurai / sarjana"
+    }
+  ],
+  "料": [
+    {
+      "glyph": "斗",
+      "name_id": "gayung / takaran"
+    },
+    {
+      "glyph": "米",
+      "name_id": "beras"
+    }
+  ],
+  "理": [
+    {
+      "glyph": "王",
+      "name_id": "raja / permata"
+    },
+    {
+      "glyph": "里",
+      "name_id": "desa / jarak"
+    }
+  ],
+  "有": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "月",
+      "name_id": "bulan / daging"
+    }
+  ],
+  "無": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "灬",
+      "name_id": "api kecil (bawah)"
+    }
+  ],
+  "野": [
+    {
+      "glyph": "矛",
+      "name_id": "tombak"
+    },
+    {
+      "glyph": "里",
+      "name_id": "desa / jarak"
+    },
+    {
+      "glyph": "亅",
+      "name_id": "kait"
+    }
+  ],
+  "黒": [
+    {
+      "glyph": "里",
+      "name_id": "desa / jarak"
+    },
+    {
+      "glyph": "灬",
+      "name_id": "api kecil (bawah)"
+    }
+  ],
+  "町": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "田",
+      "name_id": "sawah"
+    },
+    {
+      "glyph": "亅",
+      "name_id": "kait"
+    }
+  ],
+  "村": [
+    {
+      "glyph": "寸",
+      "name_id": "ukuran / inci"
+    },
+    {
+      "glyph": "木",
+      "name_id": "pohon / kayu"
+    }
+  ],
+  "菜": [
+    {
+      "glyph": "爪",
+      "name_id": "cakar / kuku"
+    },
+    {
+      "glyph": "木",
+      "name_id": "pohon / kayu"
+    },
+    {
+      "glyph": "⺾",
+      "name_id": "rumput / tanaman"
+    }
+  ],
+  "区": [
+    {
+      "glyph": "匚",
+      "name_id": "kotak samping"
+    },
+    {
+      "glyph": "丶",
+      "name_id": "titik / tetes"
+    },
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    }
+  ],
+  "方": [
+    {
+      "glyph": "方",
+      "name_id": "arah / kompas"
+    }
+  ],
+  "旅": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "方",
+      "name_id": "arah / kompas"
+    }
+  ],
+  "族": [
+    {
+      "glyph": "方",
+      "name_id": "arah / kompas"
+    },
+    {
+      "glyph": "矢",
+      "name_id": "panah"
+    }
+  ],
+  "短": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "豆",
+      "name_id": "kacang / bejana"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    },
+    {
+      "glyph": "矢",
+      "name_id": "panah"
+    }
+  ],
+  "知": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "矢",
+      "name_id": "panah"
+    }
+  ],
+  "死": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "夕",
+      "name_id": "senja / petang"
+    },
+    {
+      "glyph": "匕",
+      "name_id": "sendok"
+    },
+    {
+      "glyph": "歹",
+      "name_id": "tulang / kematian"
+    }
+  ],
+  "医": [
+    {
+      "glyph": "矢",
+      "name_id": "panah"
+    },
+    {
+      "glyph": "匚",
+      "name_id": "kotak samping"
+    }
+  ],
+  "者": [
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "⺹",
+      "name_id": "orang tua"
+    }
+  ],
+  "都": [
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "⻏",
+      "name_id": "kota / desa (kanan)"
+    },
+    {
+      "glyph": "⺹",
+      "name_id": "orang tua"
+    }
+  ],
+  "京": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "小",
+      "name_id": "kecil"
+    },
+    {
+      "glyph": "亠",
+      "name_id": "tutup / topi"
+    }
+  ],
+  "県": [
+    {
+      "glyph": "小",
+      "name_id": "kecil"
+    },
+    {
+      "glyph": "目",
+      "name_id": "mata"
+    }
+  ],
+  "民": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "氏",
+      "name_id": "klan / marga"
+    }
+  ],
+  "同": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "冂",
+      "name_id": "gerbang / bingkai"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    }
+  ],
+  "合": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "𠆢",
+      "name_id": "payung / atap orang"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    }
+  ],
+  "答": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "竹",
+      "name_id": "bambu"
+    },
+    {
+      "glyph": "𠆢",
+      "name_id": "payung / atap orang"
+    }
+  ],
+  "場": [
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "勿",
+      "name_id": "jangan / bendera"
+    }
+  ],
+  "所": [
+    {
+      "glyph": "斤",
+      "name_id": "kapak"
+    },
+    {
+      "glyph": "戸",
+      "name_id": "pintu"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "尸",
+      "name_id": "tubuh / bendera"
+    }
+  ],
+  "世": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    }
+  ],
+  "代": [
+    {
+      "glyph": "⺅",
+      "name_id": "orang (sisi kiri)"
+    },
+    {
+      "glyph": "弋",
+      "name_id": "tombak / upacara"
+    }
+  ],
+  "貸": [
+    {
+      "glyph": "⺅",
+      "name_id": "orang (sisi kiri)"
+    },
+    {
+      "glyph": "貝",
+      "name_id": "kerang / uang"
+    },
+    {
+      "glyph": "目",
+      "name_id": "mata"
+    },
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    }
+  ],
+  "地": [
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "也",
+      "name_id": "kalajengking / juga"
+    }
+  ],
+  "池": [
+    {
+      "glyph": "氵",
+      "name_id": "air (3 tetes)"
+    },
+    {
+      "glyph": "也",
+      "name_id": "kalajengking / juga"
+    }
+  ],
+  "洗": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "氵",
+      "name_id": "air (3 tetes)"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    }
+  ],
+  "光": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "⺌",
+      "name_id": "atap kecil / tiga titik"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    }
+  ],
+  "英": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "⺾",
+      "name_id": "rumput / tanaman"
+    },
+    {
+      "glyph": "大",
+      "name_id": "besar"
+    }
+  ],
+  "映": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "大",
+      "name_id": "besar"
+    }
+  ],
+  "歌": [
+    {
+      "glyph": "欠",
+      "name_id": "menguap / kurang"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "亅",
+      "name_id": "kait"
+    }
+  ],
+  "楽": [
+    {
+      "glyph": "白",
+      "name_id": "putih"
+    },
+    {
+      "glyph": "木",
+      "name_id": "pohon / kayu"
+    },
+    {
+      "glyph": "冫",
+      "name_id": "es (2 tetes)"
+    }
+  ],
+  "薬": [
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "木",
+      "name_id": "pohon / kayu"
+    },
+    {
+      "glyph": "冫",
+      "name_id": "es (2 tetes)"
+    },
+    {
+      "glyph": "⺾",
+      "name_id": "rumput / tanaman"
+    }
+  ],
+  "界": [
+    {
+      "glyph": "田",
+      "name_id": "sawah"
+    },
+    {
+      "glyph": "𠆢",
+      "name_id": "payung / atap orang"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    }
+  ],
+  "産": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "生",
+      "name_id": "hidup / tumbuh"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    },
+    {
+      "glyph": "立",
+      "name_id": "berdiri"
+    }
+  ],
+  "業": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "王",
+      "name_id": "raja / permata"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    }
+  ],
+  "物": [
+    {
+      "glyph": "勿",
+      "name_id": "jangan / bendera"
+    },
+    {
+      "glyph": "牛",
+      "name_id": "sapi"
+    },
+    {
+      "glyph": "勹",
+      "name_id": "membungkus"
+    }
+  ],
+  "品": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    }
+  ],
+  "建": [
+    {
+      "glyph": "廴",
+      "name_id": "langkah panjang"
+    },
+    {
+      "glyph": "聿",
+      "name_id": "kuas tulis"
+    }
+  ],
+  "館": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "食",
+      "name_id": "makan / makanan"
+    },
+    {
+      "glyph": "宀",
+      "name_id": "atap rumah"
+    }
+  ],
+  "図": [
+    {
+      "glyph": "斗",
+      "name_id": "gayung / takaran"
+    },
+    {
+      "glyph": "囗",
+      "name_id": "kotak / batas"
+    }
+  ],
+  "使": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "⺅",
+      "name_id": "orang (sisi kiri)"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    }
+  ],
+  "便": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "⺅",
+      "name_id": "orang (sisi kiri)"
+    }
+  ],
+  "借": [
+    {
+      "glyph": "⺅",
+      "name_id": "orang (sisi kiri)"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    }
+  ],
+  "作": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "⺅",
+      "name_id": "orang (sisi kiri)"
+    }
+  ],
+  "広": [
+    {
+      "glyph": "厶",
+      "name_id": "pribadi / siku"
+    },
+    {
+      "glyph": "广",
+      "name_id": "atap miring / gedung"
+    }
+  ],
+  "去": [
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "厶",
+      "name_id": "pribadi / siku"
+    }
+  ],
+  "室": [
+    {
+      "glyph": "至",
+      "name_id": "tiba / sampai"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "厶",
+      "name_id": "pribadi / siku"
+    },
+    {
+      "glyph": "宀",
+      "name_id": "atap rumah"
+    }
+  ],
+  "屋": [
+    {
+      "glyph": "至",
+      "name_id": "tiba / sampai"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "厶",
+      "name_id": "pribadi / siku"
+    },
+    {
+      "glyph": "尸",
+      "name_id": "tubuh / bendera"
+    }
+  ],
+  "教": [
+    {
+      "glyph": "子",
+      "name_id": "anak"
+    },
+    {
+      "glyph": "⺹",
+      "name_id": "orang tua"
+    },
+    {
+      "glyph": "攵",
+      "name_id": "memukul / aksi"
+    }
+  ],
+  "研": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "石",
+      "name_id": "batu"
+    },
+    {
+      "glyph": "亅",
+      "name_id": "kait"
+    }
+  ],
+  "発": [
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    },
+    {
+      "glyph": "癶",
+      "name_id": "tenda / kaki terbuka"
+    }
+  ],
+  "究": [
+    {
+      "glyph": "穴",
+      "name_id": "lubang / gua"
+    },
+    {
+      "glyph": "九",
+      "name_id": "sembilan"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    },
+    {
+      "glyph": "宀",
+      "name_id": "atap rumah"
+    }
+  ],
+  "着": [
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "王",
+      "name_id": "raja / permata"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    },
+    {
+      "glyph": "目",
+      "name_id": "mata"
+    }
+  ],
+  "乗": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "禾",
+      "name_id": "padi / gandum"
+    }
+  ],
+  "計": [
+    {
+      "glyph": "言",
+      "name_id": "kata / ucapan"
+    },
+    {
+      "glyph": "十",
+      "name_id": "sepuluh / salib"
+    }
+  ],
+  "画": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "田",
+      "name_id": "sawah"
+    },
+    {
+      "glyph": "凵",
+      "name_id": "wadah terbuka"
+    }
+  ],
+  "説": [
+    {
+      "glyph": "言",
+      "name_id": "kata / ucapan"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    }
+  ],
+  "院": [
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    },
+    {
+      "glyph": "宀",
+      "name_id": "atap rumah"
+    },
+    {
+      "glyph": "⻖",
+      "name_id": "bukit / gundukan (kiri)"
+    }
+  ],
+  "病": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "人",
+      "name_id": "orang"
+    },
+    {
+      "glyph": "冂",
+      "name_id": "gerbang / bingkai"
+    },
+    {
+      "glyph": "疒",
+      "name_id": "sakit / ranjang sakit"
+    }
+  ],
+  "科": [
+    {
+      "glyph": "禾",
+      "name_id": "padi / gandum"
+    },
+    {
+      "glyph": "斗",
+      "name_id": "gayung / takaran"
+    }
+  ],
+  "度": [
+    {
+      "glyph": "又",
+      "name_id": "tangan kanan / lagi"
+    },
+    {
+      "glyph": "广",
+      "name_id": "atap miring / gedung"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "凵",
+      "name_id": "wadah terbuka"
+    }
+  ],
+  "声": [
+    {
+      "glyph": "士",
+      "name_id": "samurai / sarjana"
+    },
+    {
+      "glyph": "尸",
+      "name_id": "tubuh / bendera"
+    }
+  ],
+  "題": [
+    {
+      "glyph": "貝",
+      "name_id": "kerang / uang"
+    },
+    {
+      "glyph": "目",
+      "name_id": "mata"
+    },
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    }
+  ],
+  "色": [
+    {
+      "glyph": "巴",
+      "name_id": "lingkar / ekor"
+    },
+    {
+      "glyph": "勹",
+      "name_id": "membungkus"
+    }
+  ],
+  "漢": [
+    {
+      "glyph": "氵",
+      "name_id": "air (3 tetes)"
+    },
+    {
+      "glyph": "⺾",
+      "name_id": "rumput / tanaman"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    }
+  ],
+  "字": [
+    {
+      "glyph": "子",
+      "name_id": "anak"
+    },
+    {
+      "glyph": "宀",
+      "name_id": "atap rumah"
+    }
+  ],
+  "写": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "冖",
+      "name_id": "mahkota / penutup"
+    },
+    {
+      "glyph": "勹",
+      "name_id": "membungkus"
+    }
+  ],
+  "考": [
+    {
+      "glyph": "⺹",
+      "name_id": "orang tua"
+    },
+    {
+      "glyph": "勹",
+      "name_id": "membungkus"
+    }
+  ],
+  "真": [
+    {
+      "glyph": "一",
+      "name_id": "satu / garis"
+    },
+    {
+      "glyph": "十",
+      "name_id": "sepuluh / salib"
+    },
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    },
+    {
+      "glyph": "目",
+      "name_id": "mata"
+    }
+  ],
+  "集": [
+    {
+      "glyph": "木",
+      "name_id": "pohon / kayu"
+    },
+    {
+      "glyph": "隹",
+      "name_id": "burung kecil"
+    }
+  ],
+  "進": [
+    {
+      "glyph": "辶",
+      "name_id": "jalan / melangkah"
+    },
+    {
+      "glyph": "隹",
+      "name_id": "burung kecil"
+    }
+  ],
+  "別": [
+    {
+      "glyph": "刂",
+      "name_id": "pisau (sisi kanan)"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "力",
+      "name_id": "tenaga / otot"
+    }
+  ],
+  "以": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "人",
+      "name_id": "orang"
+    },
+    {
+      "glyph": "丶",
+      "name_id": "titik / tetes"
+    }
+  ],
+  "堂": [
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "⺌",
+      "name_id": "atap kecil / tiga titik"
+    },
+    {
+      "glyph": "土",
+      "name_id": "tanah"
+    },
+    {
+      "glyph": "冖",
+      "name_id": "mahkota / penutup"
+    }
+  ],
+  "税": [
+    {
+      "glyph": "禾",
+      "name_id": "padi / gandum"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    },
+    {
+      "glyph": "并",
+      "name_id": "tanduk / sejajar"
+    },
+    {
+      "glyph": "儿",
+      "name_id": "kaki"
+    }
+  ],
+  "込": [
+    {
+      "glyph": "辶",
+      "name_id": "jalan / melangkah"
+    },
+    {
+      "glyph": "入",
+      "name_id": "masuk"
+    }
+  ],
+  "申": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "田",
+      "name_id": "sawah"
+    }
+  ],
+  "反": [
+    {
+      "glyph": "又",
+      "name_id": "tangan kanan / lagi"
+    },
+    {
+      "glyph": "厂",
+      "name_id": "tebing"
+    }
+  ],
+  "丼": [
+    {
+      "glyph": "｜",
+      "name_id": "tiang / garis tegak"
+    },
+    {
+      "glyph": "ノ",
+      "name_id": "goresan miring"
+    },
+    {
+      "glyph": "二",
+      "name_id": "dua"
+    },
+    {
+      "glyph": "丶",
+      "name_id": "titik / tetes"
+    }
+  ],
+  "韓": [
+    {
+      "glyph": "十",
+      "name_id": "sepuluh / salib"
+    },
+    {
+      "glyph": "日",
+      "name_id": "matahari / hari"
+    },
+    {
+      "glyph": "韋",
+      "name_id": "kulit / keliling"
+    },
+    {
+      "glyph": "口",
+      "name_id": "mulut"
+    }
+  ],
+  "公": [
+    {
+      "glyph": "ハ",
+      "name_id": "delapan / sirip"
+    },
+    {
+      "glyph": "厶",
+      "name_id": "pribadi / siku"
+    }
+  ]
+}

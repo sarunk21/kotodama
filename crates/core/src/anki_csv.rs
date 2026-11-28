@@ -212,6 +212,7 @@ pub fn parse_anki_csv(input: &str, source_name: &str) -> Result<CsvImportPreview
             deck_order: None,
             tags,
             related_kotoba: Vec::new(),
+            components: Vec::new(),
             source_name: Some(source_name.to_string()),
             source_ref: Some(guid_raw.to_string()),
             example_jp,

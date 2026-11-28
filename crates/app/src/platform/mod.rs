@@ -214,6 +214,7 @@ pub async fn db_load_custom_cards() -> Result<Vec<Card>, String> {
                 deck_order: None,
                 tags,
                 related_kotoba: Vec::new(),
+                components: Vec::new(),
                 source_name: r.source_name,
                 source_ref: r.source_ref,
                 example_jp: r.example_jp,

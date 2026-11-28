@@ -1,7 +1,7 @@
 //! Centralized Indonesian UI strings (AGENTS.md §4b & §8).
 
 pub const APP_NAME: &str = "Kotodama";
-pub const APP_VERSION: &str = "0.5.0";
+pub const APP_VERSION: &str = "0.6.0";
 pub const HOME_KICKER: &str = "ことだま · LATIHAN HARIAN";
 pub const BROWSE_KICKER: &str = "探索 · KOLEKSI KARTU";
 pub const SETTINGS_KICKER: &str = "設定 · PREFERENSI";
@@ -46,6 +46,16 @@ pub const SETTINGS_FURIGANA: &str = "Furigana kalimat contoh";
 pub const SETTINGS_FURI_ALWAYS: &str = "Selalu";
 pub const SETTINGS_FURI_TAP: &str = "Ketuk";
 pub const SETTINGS_FURI_OFF: &str = "Mati";
+pub const SETTINGS_SRS_MODE: &str = "Algoritma SRS";
+pub const SETTINGS_SRS_CLASSIC: &str = "Klasik 0–5";
+pub const SETTINGS_SRS_FSRS: &str = "FSRS Adaptif";
+pub const SETTINGS_TYPING_MODE: &str = "Mode ketik bacaan (Stage 2+)";
+pub const DRILL_CLOZE_BADGE: &str = "Cloze";
+pub const DRILL_TYPING_PLACEHOLDER: &str = "Ketik romaji (mis. gakusei)…";
+pub const DRILL_TYPING_HINT: &str = "Tip: ketik nn untuk ん · huruf ganda untuk っ";
+pub const DRILL_TYPING_SUBMIT: &str = "Periksa Jawaban";
+pub const DRILL_SHOW_MCQ: &str = "Tampilkan 4 Opsi";
+pub const DETAIL_COMPONENTS_EYEBROW: &str = "KOMPONEN KANJI";
 pub const LESSON_AI_BTN: &str = "✨ Tambah Kartu AI (DeepSeek)";
 pub const LESSON_AI_SAVE: &str = "Simpan ke Bab";
 pub const LESSON_AI_SAVED_OK: &str = "Kartu AI tersimpan lokal di bab ini (siap drill offline).";
