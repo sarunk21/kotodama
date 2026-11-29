@@ -94,6 +94,7 @@ pub mod raw_notif {
             minute: u32,
             days_csv: &str,
             body_text: &str,
+            skip_today: bool,
         ) -> Result<JsValue, JsValue>;
 
         #[wasm_bindgen(catch, js_name = sendTest)]
@@ -541,15 +542,17 @@ pub async fn db_insert_reviews_batch(events: &[ReviewEvent]) -> Result<(), Strin
         .map_err(js_err_string)
 }
 
-/// Syncs offline recurring Android local notifications via `@capacitor/local-notifications`.
+/// Syncs offline Android local notifications (next 14 days) via `@capacitor/local-notifications`,
+/// automatically skipping today's slot when `skip_today` is true (v0.8.0).
 pub async fn notif_sync_schedule(
     enabled: bool,
     hour: u32,
     minute: u32,
     days_csv: &str,
     body_text: &str,
+    skip_today: bool,
 ) -> Result<String, String> {
-    let val = raw_notif::sync_schedule(enabled, hour, minute, days_csv, body_text)
+    let val = raw_notif::sync_schedule(enabled, hour, minute, days_csv, body_text, skip_today)
         .await
         .map_err(|e| {
             if let Ok(msg) = js_sys::Reflect::get(&e, &JsValue::from_str("message"))

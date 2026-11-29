@@ -56,9 +56,11 @@ Desain **Indigo Ink (`Indigo Terang` & `Indigo Gelap`)** — kontras tinggi (WCA
   - **Buat Cerita Mnemonik AI:** bantu menyusun draf 1 kalimat cerita pengingat di Detail Kartu.
   - **Buat Kalimat Contoh + Furigana AI:** buat kalimat contoh natural N5–N4 lengkap dengan furigana `{kanji|kana}` dan terjemahan Indonesia.
 
-### 7. Pengingat Harian Offline, Pilih Banyak, & Privasi Penuh
-- **Notifikasi Pengingat Custom (Offline):** atur jam pengingat (`HH:MM`), hari aktif (`Sen–Min`), pesan pengingat sendiri, dan tombol **`Tes Notifikasi`** langsung dari Pengaturan tanpa server.
-- **Mode Pilih Banyak (Material 3) & Undo Hafal:** tandai atau batalkan status hafal banyak kartu sekaligus di Grid Kana, Grid Kanji, maupun Bab Kotoba (dengan shortcut **`Belum Hafal`** & sheet konfirmasi anti kepencet).
+### 7. Pengingat Harian Pintar (Offline), Latihan Terpadu, & Privasi Penuh
+- **Notifikasi Pengingat Pintar (Offline Auto-Skip):** atur jam pengingat (`HH:MM`), hari aktif (`Sen–Min`), pesan pengingat sendiri, dan tombol **`Tes Notifikasi`** langsung dari Pengaturan tanpa server. Otomatis melewati jadwal hari ini bila kamu sudah mengerjakan minimal 1 soal latihan.
+- **Latihan SRS Terpadu & Progres 2-Lapis:** 1 tombol **`Latih`** di **Kotoba (per Bab)**, **Kana (per Grup)**, dan **Kanji (N5/N4/Semua)** yang selalu menambah progress SRS + bar progres 2-lapis (*Hafal* + *Sedang Dipelajari*).
+- **Mode Pilih Banyak (Material 3) & Skip Permanen Hafal:** tandai atau batalkan status hafal banyak kartu sekaligus di Grid Kana, Grid Kanji, maupun Bab Kotoba (dengan shortcut **`Belum Hafal`** & sheet konfirmasi anti kepencet). Kartu yang ditandai hafal otomatis dilewati permanen dari drill hingga dibatalkan.
+- **UI Ringkas (Progressive Disclosure) & Kunci Portrait:** Beranda lebih ringkas dengan quick-tile 2-kolom, catatan & AI di Detail Kartu serta Preferensi Lanjutan di Pengaturan terlipat rapi hingga dibutuhkan, dan orientasi layar Android terkunci di Portrait.
 - **Tanpa akun & tanpa server:** seluruh progres belajar, catatan pribadi, dan kartu kustom tersimpan lokal di perangkat.
 - **Ekspor & Impor Backup JSON:** pindahkan atau gabungkan progres belajarmu kapan saja antar perangkat tanpa kehilangan riwayat.
 

@@ -71,6 +71,7 @@ pub struct HomeSummary {
     pub due_count: usize,
     pub new_remaining: usize,
     pub mastered_count: usize,
+    pub learning_count: usize,
     pub total_cards: usize,
     pub streak: u32,
     pub leech_count: usize,
@@ -113,6 +114,18 @@ pub fn new_cards_learned_today(
         .count()
 }
 
+/// Returns true if the user completed at least 1 real drill question today
+/// (SRS or Free Practice), excluding manual `mark_known` / `unmark_known` / `reset_due` actions (v0.8.0).
+pub fn has_studied_today(reviews: &[ReviewEvent], now_ms: i64, tz_offset_minutes: i32) -> bool {
+    let today = local_day_index(now_ms, tz_offset_minutes);
+    reviews.iter().any(|ev| {
+        !matches!(
+            ev.qtype.as_str(),
+            "mark_known" | "unmark_known" | "reset_due"
+        ) && local_day_index(ev.ts, tz_offset_minutes) == today
+    })
+}
+
 pub fn compute_home_summary(
     cards: &[Card],
     reviews: &[ReviewEvent],
@@ -124,6 +137,7 @@ pub fn compute_home_summary(
     let mut due_count = 0_usize;
     let mut total_new_available = 0_usize;
     let mut mastered_count = 0_usize;
+    let mut learning_count = 0_usize;
     let mut leech_count = 0_usize;
     let mut total_cards = 0_usize;
 
@@ -145,6 +159,8 @@ pub fn compute_home_summary(
         }
         if st.mastered {
             mastered_count += 1;
+        } else if st.stage > 0 {
+            learning_count += 1;
         }
         if st.is_leech {
             leech_count += 1;
@@ -163,6 +179,7 @@ pub fn compute_home_summary(
         due_count,
         new_remaining,
         mastered_count,
+        learning_count,
         total_cards,
         streak,
         leech_count,
@@ -1126,6 +1143,136 @@ pub fn build_lesson_srs_session_with_mode(
     Some(SessionState {
         session_id,
         kind: SessionKind::Kotoba,
+        started_at: now_ms,
+        questions,
+        current_index: 0,
+        correct_count: 0,
+        wrong_guids: Vec::new(),
+        finished: false,
+    })
+}
+
+/// Builds a unified SRS drill session scoped to `subset_cards` (Kotoba lesson, Kana group,
+/// or Kanji N5/N4/All filter) that ALWAYS counts toward SRS progress (`srs_counted = 1`, v0.8.0).
+///
+/// Cards permanently marked known (`mastered && due_at.is_none()`) are ALWAYS excluded.
+/// Priority order up to `session_size`:
+/// 1. Due cards (oldest due first)
+/// 2. New cards (respecting `deck_order` for Kanji)
+/// 3. Learning cards (`!mastered && stage > 0`, lowest stage first)
+/// 4. Drill-mastered cards (`mastered && due_at.is_some()`, only if 1–3 don't fill the session)
+#[allow(clippy::too_many_arguments)]
+pub fn build_subset_srs_session(
+    subset_cards: &[Card],
+    all_cards: &[Card],
+    reviews: &[ReviewEvent],
+    session_kind: SessionKind,
+    now_ms: i64,
+    session_size: usize,
+    seed: u64,
+    session_id: String,
+    srs_mode: SrsMode,
+    typing_mode: bool,
+) -> Option<SessionState> {
+    if subset_cards.is_empty() {
+        return None;
+    }
+    let by_card = group_reviews_by_card(reviews);
+    let mut due_cards: Vec<(&Card, u8, i64)> = Vec::new();
+    let mut new_cards: Vec<&Card> = Vec::new();
+    let mut learning_cards: Vec<(&Card, u8)> = Vec::new();
+    let mut drill_mastered_cards: Vec<(&Card, u8)> = Vec::new();
+
+    for card in subset_cards {
+        let evs = by_card
+            .get(card.guid.as_str())
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        let st = derive_state_with_mode(evs, now_ms, srs_mode);
+        // Permanently skip cards explicitly marked known (`mark_known` -> mastered && due_at == None)
+        if st.mastered && st.due_at.is_none() {
+            continue;
+        }
+        if st.is_due {
+            due_cards.push((card, st.stage, st.due_at.unwrap_or(0)));
+        } else if st.is_new {
+            new_cards.push(card);
+        } else if !st.mastered {
+            learning_cards.push((card, st.stage));
+        } else {
+            drill_mastered_cards.push((card, st.stage));
+        }
+    }
+
+    due_cards.sort_by_key(|(c, _, due_at)| (*due_at, c.guid.as_str()));
+    if session_kind == SessionKind::Kanji {
+        new_cards.sort_by(|a, b| {
+            a.deck_order
+                .unwrap_or(u32::MAX)
+                .cmp(&b.deck_order.unwrap_or(u32::MAX))
+                .then_with(|| a.guid.cmp(&b.guid))
+        });
+    }
+    learning_cards.sort_by_key(|(c, stage)| (*stage, c.guid.as_str()));
+
+    let limit = session_size.max(1);
+    let mut selected: Vec<(&Card, u8)> = Vec::with_capacity(limit);
+    for (c, stage, _) in due_cards {
+        if selected.len() >= limit {
+            break;
+        }
+        selected.push((c, stage));
+    }
+    for c in new_cards {
+        if selected.len() >= limit {
+            break;
+        }
+        selected.push((c, 0));
+    }
+    for (c, stage) in learning_cards {
+        if selected.len() >= limit {
+            break;
+        }
+        selected.push((c, stage));
+    }
+    if selected.is_empty() {
+        for (c, stage) in drill_mastered_cards {
+            if selected.len() >= limit {
+                break;
+            }
+            selected.push((c, stage));
+        }
+    }
+
+    if selected.is_empty() {
+        return None;
+    }
+
+    let mut prng = Prng::new(seed);
+    prng.shuffle(&mut selected);
+
+    let distractor_pool = if all_cards.len() >= 4 {
+        all_cards
+    } else {
+        subset_cards
+    };
+
+    let mut questions = Vec::with_capacity(selected.len());
+    for (card, stage) in selected {
+        if let Some(q) =
+            build_question_for_stage(card, distractor_pool, stage, typing_mode, &mut prng)
+        {
+            questions.push(q);
+        }
+    }
+
+    if questions.is_empty() {
+        return None;
+    }
+
+    Some(SessionState {
+        session_id,
+        kind: session_kind,
         started_at: now_ms,
         questions,
         current_index: 0,

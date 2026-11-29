@@ -54,31 +54,39 @@ fn derive_classic(events: &[ReviewEvent], now_ms: i64) -> CardState {
     let mut last_ts: Option<i64> = None;
     let mut total_wrong: u32 = 0;
     let mut manual_due = false;
+    let mut known_suspended = false;
 
     for ev in &counted {
         if ev.qtype == "unmark_known" {
             stage = 0;
             last_ts = None;
             manual_due = false;
+            known_suspended = false;
             continue;
         } else if ev.qtype == "mark_known" && ev.correct == 1 {
             stage = stage.max(MASTERED_STAGE);
             manual_due = false;
+            known_suspended = true;
         } else if ev.qtype == "reset_due" {
             stage = 1;
             manual_due = true;
+            known_suspended = false;
         } else if ev.correct == 1 {
             stage = (stage + 1).min(MAX_STAGE);
             manual_due = false;
+            known_suspended = false;
         } else {
             stage = 1;
             total_wrong += 1;
             manual_due = false;
+            known_suspended = false;
         }
         last_ts = Some(ev.ts);
     }
 
-    let due_at = if manual_due {
+    let due_at = if known_suspended {
+        None
+    } else if manual_due {
         last_ts
     } else if stage >= 1 {
         let idx = (stage as usize)
@@ -145,6 +153,7 @@ fn derive_fsrs(events: &[ReviewEvent], now_ms: i64) -> CardState {
     let mut last_ts: Option<i64> = None;
     let mut total_wrong: u32 = 0;
     let mut manual_due = false;
+    let mut known_suspended = false;
 
     for ev in &counted {
         if ev.qtype == "unmark_known" {
@@ -152,22 +161,26 @@ fn derive_fsrs(events: &[ReviewEvent], now_ms: i64) -> CardState {
             difficulty = 5.0;
             last_ts = None;
             manual_due = false;
+            known_suspended = false;
             continue;
         }
         if ev.qtype == "mark_known" && ev.correct == 1 {
             stability = stability.max(10.0);
             difficulty = difficulty.min(4.0);
             manual_due = false;
+            known_suspended = true;
             last_ts = Some(ev.ts);
             continue;
         }
         if ev.qtype == "reset_due" {
             stability = stability.clamp(0.5, 1.0);
             manual_due = true;
+            known_suspended = false;
             last_ts = Some(ev.ts);
             continue;
         }
 
+        known_suspended = false;
         if let Some(prev_ts) = last_ts {
             let elapsed_days = ((ev.ts - prev_ts).max(0) as f64) / (MS_PER_DAY as f64);
             let retrievability = fsrs_retrievability(elapsed_days, stability);
@@ -224,7 +237,9 @@ fn derive_fsrs(events: &[ReviewEvent], now_ms: i64) -> CardState {
 
     // For desired retention R = 0.90, FSRS interval I = round(S * 9 * (1/0.9 - 1)) = round(S)
     let interval_days = (stability.round() as i64).clamp(1, 365);
-    let due_at = if manual_due {
+    let due_at = if known_suspended {
+        None
+    } else if manual_due {
         last_ts
     } else {
         last_ts.map(|ts| ts.saturating_add(interval_days * MS_PER_DAY))

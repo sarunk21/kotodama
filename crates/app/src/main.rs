@@ -6,9 +6,9 @@ use kotodama_core::backup::{UserNote, export_backup, merge_reviews, parse_backup
 use kotodama_core::card::{Card, KanjiComponent, Kind, QType, ReviewEvent, SessionKind};
 use kotodama_core::drill::{
     DrillConfig, SessionState, advance_session, build_free_practice_session,
-    build_leech_session_with_mode, build_lesson_free_session, build_lesson_srs_session_with_mode,
-    build_listening_session, build_missed_review_session, build_session, compute_home_summary,
-    group_reviews_by_card, make_mark_known_event, make_reset_due_event, make_unmark_known_event,
+    build_leech_session_with_mode, build_listening_session, build_missed_review_session,
+    build_session, build_subset_srs_session, compute_home_summary, group_reviews_by_card,
+    has_studied_today, make_mark_known_event, make_reset_due_event, make_unmark_known_event,
     submit_answer, submit_typed_answer,
 };
 use kotodama_core::furigana::{parse_furigana, strip_furigana};
@@ -236,6 +236,10 @@ fn App() -> impl IntoView {
     let (drill_return, set_drill_return) = signal(Screen::Home);
     let (confirm_exit_drill, set_confirm_exit_drill) = signal(false);
     let (last_drill_cards, set_last_drill_cards) = signal(Vec::<Card>::new());
+    let (last_drill_kind, set_last_drill_kind) = signal(SessionKind::Kotoba);
+    let (detail_note_open, set_detail_note_open) = signal(false);
+    let (settings_adv_open, set_settings_adv_open) = signal(false);
+    let (settings_ai_open, set_settings_ai_open) = signal(false);
     let (confirm_del_csv, set_confirm_del_csv) = signal(false);
     let (active_session, set_active_session) = signal(Option::<SessionState>::None);
     let (summary_session, set_summary_session) = signal(Option::<SessionState>::None);
@@ -425,6 +429,7 @@ fn App() -> impl IntoView {
             .map(|n| n.note.clone())
             .unwrap_or_default();
         set_note_draft.set(existing_note);
+        set_detail_note_open.set(false);
         set_furi_revealed.set(false);
         set_detail_stack.set(vec![guid]);
         set_screen.set(Screen::Detail);
@@ -438,6 +443,7 @@ fn App() -> impl IntoView {
             .map(|n| n.note.clone())
             .unwrap_or_default();
         set_note_draft.set(existing_note);
+        set_detail_note_open.set(false);
         set_furi_revealed.set(false);
         set_detail_stack.update(|st| {
             if st.last().map(String::as_str) != Some(guid.as_str()) {
@@ -583,15 +589,52 @@ fn App() -> impl IntoView {
                     }
                     if let Ok(sets) = platform::db_load_settings().await {
                         // Restore today's bonus quota if it matches today's local day
-                        let today_key =
-                            local_day_index(platform::now_ms(), platform::tz_offset_minutes())
-                                .to_string();
+                        let now_boot = platform::now_ms();
+                        let tz_boot = platform::tz_offset_minutes();
+                        let today_key = local_day_index(now_boot, tz_boot).to_string();
                         if sets.get("extra_new_day").map(String::as_str) == Some(today_key.as_str())
                             && let Some(n) = sets
                                 .get("extra_new_count")
                                 .and_then(|v| v.parse::<usize>().ok())
                         {
                             set_extra_new_today.set(n);
+                        }
+                        // Refresh 14-day smart reminder horizon silently on app launch (v0.8.0)
+                        if sets
+                            .get("notif_enabled")
+                            .is_some_and(|v| v == "1" || v == "true")
+                        {
+                            let t_str = sets
+                                .get("notif_time")
+                                .cloned()
+                                .filter(|s| s.len() == 5 && s.contains(':'))
+                                .unwrap_or_else(|| "20:00".to_string());
+                            let mut parts = t_str.split(':');
+                            let h = parts
+                                .next()
+                                .and_then(|s| s.parse::<u32>().ok())
+                                .unwrap_or(20)
+                                .min(23);
+                            let m = parts
+                                .next()
+                                .and_then(|s| s.parse::<u32>().ok())
+                                .unwrap_or(0)
+                                .min(59);
+                            let days_csv = sets
+                                .get("notif_days")
+                                .cloned()
+                                .unwrap_or_else(|| "1,2,3,4,5,6,7".to_string());
+                            let body = sets
+                                .get("notif_body")
+                                .cloned()
+                                .filter(|s| !s.trim().is_empty())
+                                .unwrap_or_else(|| i18n::SETTINGS_NOTIF_DEFAULT_MSG.to_string());
+                            let skip_today =
+                                has_studied_today(&reviews.get_untracked(), now_boot, tz_boot);
+                            let _ = platform::notif_sync_schedule(
+                                true, h, m, &days_csv, &body, skip_today,
+                            )
+                            .await;
                         }
                         set_settings.set(sets);
                     }
@@ -766,27 +809,31 @@ fn App() -> impl IntoView {
         }
     };
 
-    let start_group_practice = move |cards_subset: Vec<Card>| {
-        if cards_subset.len() < 4 {
+    let start_subset_srs = move |subset_cards: Vec<Card>, kind: SessionKind| {
+        if subset_cards.is_empty() {
             return;
         }
         let now = platform::now_ms();
-        let sid = format!("fp_grp_{now}");
-        let seed = (now as u64) ^ 0x60A0_CAFE;
+        let sid = format!("sub_{now}");
+        let seed = (now as u64) ^ 0x1E55_5A50;
+        let all_vec = all_cards_untracked();
         let revs_vec = reviews.get_untracked();
-        let count = session_size().min(cards_subset.len());
-        if let Some(sess) = build_free_practice_session(
-            &cards_subset,
+        if let Some(sess) = build_subset_srs_session(
+            &subset_cards,
+            &all_vec,
             &revs_vec,
-            SessionKind::Kana,
+            kind,
             now,
-            count,
+            session_size(),
             seed,
             sid,
+            srs_mode_untracked(),
+            typing_mode_untracked(),
         ) {
             platform::haptic_tap();
             set_drill_return.set(Screen::Browse);
-            set_last_drill_cards.set(cards_subset);
+            set_last_drill_cards.set(subset_cards);
+            set_last_drill_kind.set(kind);
             set_confirm_exit_drill.set(false);
             set_feedback.set(None);
             set_last_spoken_key.set(String::new());
@@ -796,6 +843,8 @@ fn App() -> impl IntoView {
             spawn_local(async move {
                 let _ = platform::db_save_session(&sess).await;
             });
+        } else {
+            set_banner_msg.set(Some(i18n::BROWSE_ALL_KNOWN_MSG.to_string()));
         }
     };
 
@@ -839,61 +888,6 @@ fn App() -> impl IntoView {
             set_active_session.set(Some(sess));
             schedule_recall_reveal();
             set_screen.set(Screen::Drill);
-        }
-    };
-
-    let start_lesson_srs = move |lesson_cards: Vec<Card>| {
-        let now = platform::now_ms();
-        let sid = format!("les_{now}");
-        let seed = (now as u64) ^ 0x1E55_0100;
-        let all_vec = all_cards_untracked();
-        let revs_vec = reviews.get_untracked();
-        if let Some(sess) = build_lesson_srs_session_with_mode(
-            &lesson_cards,
-            &all_vec,
-            &revs_vec,
-            now,
-            session_size(),
-            seed,
-            sid,
-            srs_mode_untracked(),
-            typing_mode_untracked(),
-        ) {
-            platform::haptic_tap();
-            set_drill_return.set(Screen::Browse);
-            set_last_drill_cards.set(lesson_cards);
-            set_confirm_exit_drill.set(false);
-            set_feedback.set(None);
-            set_last_spoken_key.set(String::new());
-            set_active_session.set(Some(sess.clone()));
-            schedule_recall_reveal();
-            set_screen.set(Screen::Drill);
-            spawn_local(async move {
-                let _ = platform::db_save_session(&sess).await;
-            });
-        }
-    };
-
-    let start_lesson_free = move |lesson_cards: Vec<Card>| {
-        let now = platform::now_ms();
-        let sid = format!("fp_les_{now}");
-        let seed = (now as u64) ^ 0x1E55_F00D;
-        let all_vec = all_cards_untracked();
-        if let Some(sess) =
-            build_lesson_free_session(&lesson_cards, &all_vec, now, session_size(), seed, sid)
-        {
-            platform::haptic_tap();
-            set_drill_return.set(Screen::Browse);
-            set_last_drill_cards.set(lesson_cards);
-            set_confirm_exit_drill.set(false);
-            set_feedback.set(None);
-            set_last_spoken_key.set(String::new());
-            set_active_session.set(Some(sess.clone()));
-            schedule_recall_reveal();
-            set_screen.set(Screen::Drill);
-            spawn_local(async move {
-                let _ = platform::db_save_session(&sess).await;
-            });
         }
     };
 
@@ -1317,8 +1311,15 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
         update_setting("notif_time", format!("{hour:02}:{minute:02}"));
         update_setting("notif_days", days_csv.clone());
         update_setting("notif_body", body.clone());
+        let skip_today = has_studied_today(
+            &reviews.get_untracked(),
+            platform::now_ms(),
+            platform::tz_offset_minutes(),
+        );
         spawn_local(async move {
-            match platform::notif_sync_schedule(enabled, hour, minute, &days_csv, &body).await {
+            match platform::notif_sync_schedule(enabled, hour, minute, &days_csv, &body, skip_today)
+                .await
+            {
                 Ok(msg) if !msg.is_empty() => set_banner_msg.set(Some(msg)),
                 Ok(_) => {}
                 Err(e) => {
@@ -1396,7 +1397,50 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
             )
         };
 
+        let tz_now = platform::tz_offset_minutes();
+        let was_studied_today = has_studied_today(&reviews.get_untracked(), now, tz_now);
         set_reviews.update(|r| r.push(ev.clone()));
+        let now_studied_today = has_studied_today(&reviews.get_untracked(), now, tz_now);
+        // Smart reminder auto-skip: once the first drill question of today is answered,
+        // silently cancel today's pending notification while keeping future days scheduled.
+        let notif_skip_cfg = if !was_studied_today && now_studied_today {
+            let s_map = settings.get_untracked();
+            if s_map
+                .get("notif_enabled")
+                .is_some_and(|v| v == "1" || v == "true")
+            {
+                let t_str = s_map
+                    .get("notif_time")
+                    .cloned()
+                    .filter(|s| s.len() == 5 && s.contains(':'))
+                    .unwrap_or_else(|| "20:00".to_string());
+                let mut parts = t_str.split(':');
+                let h = parts
+                    .next()
+                    .and_then(|s| s.parse::<u32>().ok())
+                    .unwrap_or(20)
+                    .min(23);
+                let m = parts
+                    .next()
+                    .and_then(|s| s.parse::<u32>().ok())
+                    .unwrap_or(0)
+                    .min(59);
+                let days_csv = s_map
+                    .get("notif_days")
+                    .cloned()
+                    .unwrap_or_else(|| "1,2,3,4,5,6,7".to_string());
+                let body = s_map
+                    .get("notif_body")
+                    .cloned()
+                    .filter(|s| !s.trim().is_empty())
+                    .unwrap_or_else(|| i18n::SETTINGS_NOTIF_DEFAULT_MSG.to_string());
+                Some((h, m, days_csv, body))
+            } else {
+                None
+            }
+        } else {
+            None
+        };
         let card_events: Vec<ReviewEvent> = reviews
             .get_untracked()
             .into_iter()
@@ -1432,6 +1476,9 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
         spawn_local(async move {
             let _ = platform::db_insert_review(&ev).await;
             let _ = platform::db_save_session(&sess).await;
+            if let Some((h, m, days_csv, body)) = notif_skip_cfg {
+                let _ = platform::notif_sync_schedule(true, h, m, &days_csv, &body, true).await;
+            }
             if should_speak {
                 platform::tts_speak(&speak_text).await;
             }
@@ -1693,6 +1740,9 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                     let pct = (summary.mastered_count * 100)
                         .checked_div(summary.total_cards)
                         .unwrap_or(0);
+                    let touched_pct = ((summary.mastered_count + summary.learning_count) * 100)
+                        .checked_div(summary.total_cards)
+                        .unwrap_or(0);
                     let has_work = summary.due_count > 0 || summary.new_remaining > 0;
                     let leech_cnt = summary.leech_count;
                     let resume_info = active_session
@@ -1837,48 +1887,57 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 } else {
                                     view! { <span></span> }.into_any()
                                 }}
+
+                                <div class="home-progress-foot">
+                                    <div class="row-between">
+                                        <span class="muted-sm">{i18n::HOME_PROGRESS_TITLE}</span>
+                                        <span class="muted-sm">
+                                            {if summary.learning_count > 0 {
+                                                format!("{} hafal · +{} belajar / {}", summary.mastered_count, summary.learning_count, summary.total_cards)
+                                            } else {
+                                                format!("{} / {} hafal", summary.mastered_count, summary.total_cards)
+                                            }}
+                                        </span>
+                                    </div>
+                                    <div class="progress-track mt-6">
+                                        <div class="progress-fill-learning" style=format!("width:{touched_pct}%;")></div>
+                                        <div class="progress-fill" style=format!("width:{pct}%;")></div>
+                                    </div>
+                                </div>
                             </div>
 
-                            {if leech_cnt > 0 {
-                                view! {
-                                    <button class="card card-resume" on:click=move |_| start_leech_drill()>
-                                        <div>
-                                            <div class="eyebrow accent-text">{i18n::HOME_LEECH_EYEBROW}</div>
-                                            <div class="card-title">{format!("Latih Kartu Lemah ({leech_cnt})")}</div>
+                            <div class={if leech_cnt > 0 { "quick-grid" } else { "quick-grid single" }}>
+                                {if tts_jp_ok.get() {
+                                    view! {
+                                        <button class="card quick-tile" on:click=move |_| start_listening_drill()>
+                                            <div class="row-between">
+                                                <span class="eyebrow accent-text">"DENGAR"</span>
+                                                <span class="accent-text" inner_html=ICON_VOLUME></span>
+                                            </div>
+                                            <div class="quick-title">{i18n::HOME_LISTENING_TITLE}</div>
+                                        </button>
+                                    }.into_any()
+                                } else {
+                                    view! {
+                                        <div class="card quick-tile">
+                                            <div class="eyebrow">"DENGAR"</div>
+                                            <div class="muted-sm">{i18n::HOME_LISTENING_UNAVAILABLE}</div>
                                         </div>
-                                        <span class="accent-text" inner_html=ICON_CHEVRON></span>
-                                    </button>
-                                }.into_any()
-                            } else {
-                                view! { <span></span> }.into_any()
-                            }}
-
-                            {if tts_jp_ok.get() {
-                                view! {
-                                    <button class="card card-resume" on:click=move |_| start_listening_drill()>
-                                        <div>
-                                            <div class="eyebrow accent-text">{i18n::HOME_LISTENING_EYEBROW}</div>
-                                            <div class="card-title-sm">{i18n::HOME_LISTENING_TITLE}</div>
-                                            <div class="muted-sm">{i18n::HOME_LISTENING_SUB}</div>
-                                        </div>
-                                        <span class="accent-text" inner_html=ICON_VOLUME></span>
-                                    </button>
-                                }.into_any()
-                            } else {
-                                view! {
-                                    <div class="card">
-                                        <div class="eyebrow">{i18n::HOME_LISTENING_EYEBROW}</div>
-                                        <div class="muted-sm mt-10">{i18n::HOME_LISTENING_UNAVAILABLE}</div>
-                                    </div>
-                                }.into_any()
-                            }}
-
-                            <div class="card">
-                                <div class="card-title-sm">{i18n::HOME_PROGRESS_TITLE}</div>
-                                <div class="muted-sm">{format!("{} dikuasai · {} kartu aktif", summary.mastered_count, summary.total_cards)}</div>
-                                <div class="progress-track mt-10">
-                                    <div class="progress-fill" style=format!("width:{pct}%;")></div>
-                                </div>
+                                    }.into_any()
+                                }}
+                                {if leech_cnt > 0 {
+                                    view! {
+                                        <button class="card quick-tile" on:click=move |_| start_leech_drill()>
+                                            <div class="row-between">
+                                                <span class="eyebrow accent-text">"LEMAH"</span>
+                                                <span class="badge">{leech_cnt}</span>
+                                            </div>
+                                            <div class="quick-title">"Latih Kartu Lemah"</div>
+                                        </button>
+                                    }.into_any()
+                                } else {
+                                    view! { <span></span> }.into_any()
+                                }}
                             </div>
                         </main>
                         <nav class="bottom-nav">
@@ -1982,12 +2041,23 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                         .collect();
 
                     let total_matched = matched.len();
+                    let matched_mast = matched.iter().filter(|(_, _, m, _)| *m).count();
+                    let matched_learn = matched
+                        .iter()
+                        .filter(|(_, stg, m, _)| !*m && *stg > 0)
+                        .count();
+                    let all_matched_cards: Vec<Card> = if is_kanji_grid {
+                        matched.iter().map(|(c, _, _, _)| c.clone()).collect()
+                    } else {
+                        Vec::new()
+                    };
                     let has_more = !is_kana_grid && !is_kotoba_lessons && total_matched > limit;
 
                     // Group Kotoba by lesson tag (NTJ Pelajaran + OpenJLPT N5/N4)
-                    let lesson_groups: Vec<(String, usize, usize)> = if is_kotoba_lessons {
-                        let mut map: BTreeMap<String, (usize, usize)> = BTreeMap::new();
-                        for (c, _, mastered, _) in &matched {
+                    // Tuple: (lesson_title, total, mastered, learning_stage_1_or_2)
+                    let lesson_groups: Vec<(String, usize, usize, usize)> = if is_kotoba_lessons {
+                        let mut map: BTreeMap<String, (usize, usize, usize)> = BTreeMap::new();
+                        for (c, stage, mastered, _) in &matched {
                             let lesson = c
                                 .tags
                                 .iter()
@@ -2000,13 +2070,17 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         "Koleksi Kotoba".to_string()
                                     }
                                 });
-                            let entry = map.entry(lesson).or_insert((0, 0));
+                            let entry = map.entry(lesson).or_insert((0, 0, 0));
                             entry.0 += 1;
                             if *mastered {
                                 entry.1 += 1;
+                            } else if *stage > 0 {
+                                entry.2 += 1;
                             }
                         }
-                        map.into_iter().map(|(k, (tot, mast))| (k, tot, mast)).collect()
+                        map.into_iter()
+                            .map(|(k, (tot, mast, learn))| (k, tot, mast, learn))
+                            .collect()
                     } else {
                         Vec::new()
                     };
@@ -2122,13 +2196,22 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 let group_cards: Vec<Card> =
                                     page_items.iter().map(|(c, _, _, _)| c.clone()).collect();
                                 let group_cnt = group_cards.len();
+                                let group_active = group_cards.iter().any(|c| {
+                                    let evs = by_card.get(c.guid.as_str()).map(Vec::as_slice).unwrap_or(&[]);
+                                    let st = derive_state_with_mode(evs, now, srs_mode());
+                                    !(st.mastered && st.due_at.is_none())
+                                });
+                                let g_pct = (matched_mast * 100).checked_div(group_cnt).unwrap_or(0);
+                                let g_touched_pct = ((matched_mast + matched_learn) * 100)
+                                    .checked_div(group_cnt)
+                                    .unwrap_or(0);
                                 let script_lbl = if b_script == KanaFilter::Katakana {
                                     i18n::KANA_KATA
                                 } else {
                                     i18n::KANA_HIRA
                                 };
                                 let cta_lbl = format!(
-                                    "Latih {script_lbl} · {} ({group_cnt})",
+                                    "Latih {script_lbl} · {}",
                                     b_group.short_label()
                                 );
                                 let is_yoon = b_group == KanaGroup::Yoon;
@@ -2149,11 +2232,37 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         <button class=if b_group == KanaGroup::Dakuten { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_group.set(KanaGroup::Dakuten)>{i18n::KANA_GROUP_DAKUTEN}</button>
                                         <button class=if b_group == KanaGroup::Yoon { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_group.set(KanaGroup::Yoon)>{i18n::KANA_GROUP_YOON}</button>
                                     </div>
-                                    <div class="legend-row">
-                                        <span class="legend-item"><span class="legend-dot cell-new"></span>{i18n::BROWSE_LEGEND_NEW}</span>
-                                        <span class="legend-item"><span class="legend-dot cell-learning"></span>{i18n::BROWSE_LEGEND_LEARN}</span>
-                                        <span class="legend-item"><span class="legend-dot cell-mastered"></span>{i18n::BROWSE_LEGEND_MASTER}</span>
-                                    </div>
+                                    {(!in_select).then(|| view! {
+                                        <div class="card compact-drill-card">
+                                            <div class="row-between">
+                                                <div class="legend-inline">
+                                                    <span class="legend-dot cell-new"></span>
+                                                    <span class="legend-dot cell-learning"></span>
+                                                    <span class="legend-dot cell-mastered"></span>
+                                                    <span class="muted-sm">{format!("{matched_mast}/{group_cnt} hafal")}</span>
+                                                    {(matched_learn > 0).then(|| view! {
+                                                        <span class="lesson-sub-stat">{format!("· +{matched_learn} belajar")}</span>
+                                                    })}
+                                                </div>
+                                            </div>
+                                            <div class="progress-track mt-6">
+                                                <div class="progress-fill-learning" style=format!("width:{g_touched_pct}%;")></div>
+                                                <div class="progress-fill" style=format!("width:{g_pct}%;")></div>
+                                            </div>
+                                            {if group_active {
+                                                view! {
+                                                    <button
+                                                        class="btn btn-primary btn-sm mt-10"
+                                                        on:click=move |_| start_subset_srs(group_cards.clone(), SessionKind::Kana)
+                                                    >
+                                                        {cta_lbl}
+                                                    </button>
+                                                }.into_any()
+                                            } else {
+                                                view! { <div class="notif-status-pill skipped mt-10">{i18n::BROWSE_ALL_KNOWN_MSG}</div> }.into_any()
+                                            }}
+                                        </div>
+                                    })}
                                     <div class="gojuon-table">
                                         <div class=format!("gojuon-head {row_cls}")>
                                             <span></span>
@@ -2206,25 +2315,61 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                             }
                                         }).collect_view()}
                                     </div>
-                                    <button
-                                        class="btn btn-primary mt-10"
-                                        on:click=move |_| start_group_practice(group_cards.clone())
-                                    >
-                                        {cta_lbl}
-                                    </button>
                                 }.into_any()
                             } else if is_kanji_grid {
+                                let kanji_cnt = all_matched_cards.len();
+                                let kanji_active = all_matched_cards.iter().any(|c| {
+                                    let evs = by_card.get(c.guid.as_str()).map(Vec::as_slice).unwrap_or(&[]);
+                                    let st = derive_state_with_mode(evs, now, srs_mode());
+                                    !(st.mastered && st.due_at.is_none())
+                                });
+                                let k_pct = (matched_mast * 100).checked_div(kanji_cnt).unwrap_or(0);
+                                let k_touched_pct = ((matched_mast + matched_learn) * 100)
+                                    .checked_div(kanji_cnt)
+                                    .unwrap_or(0);
+                                let kanji_cta = match b_kanji_lv {
+                                    JlptFilter::N5 => "Latih Kanji N5",
+                                    JlptFilter::N4 => "Latih Kanji N4",
+                                    JlptFilter::All => "Latih Semua Kanji",
+                                };
+                                let kanji_pool = all_matched_cards;
                                 view! {
                                     <div class="seg-group">
                                         <button class=if b_kanji_lv == JlptFilter::All { "seg-btn active" } else { "seg-btn" } on:click=move |_| { set_browse_kanji_level.set(JlptFilter::All); set_browse_limit.set(50); }>"Semua 307"</button>
                                         <button class=if b_kanji_lv == JlptFilter::N5 { "seg-btn active" } else { "seg-btn" } on:click=move |_| { set_browse_kanji_level.set(JlptFilter::N5); set_browse_limit.set(50); }>"N5 · 108"</button>
                                         <button class=if b_kanji_lv == JlptFilter::N4 { "seg-btn active" } else { "seg-btn" } on:click=move |_| { set_browse_kanji_level.set(JlptFilter::N4); set_browse_limit.set(50); }>"N4 · 199"</button>
                                     </div>
-                                    <div class="legend-row">
-                                        <span class="legend-item"><span class="legend-dot cell-new"></span>{i18n::BROWSE_LEGEND_NEW}</span>
-                                        <span class="legend-item"><span class="legend-dot cell-learning"></span>{i18n::BROWSE_LEGEND_LEARN}</span>
-                                        <span class="legend-item"><span class="legend-dot cell-mastered"></span>{i18n::BROWSE_LEGEND_MASTER}</span>
-                                    </div>
+                                    {(!in_select).then(|| view! {
+                                        <div class="card compact-drill-card">
+                                            <div class="row-between">
+                                                <div class="legend-inline">
+                                                    <span class="legend-dot cell-new"></span>
+                                                    <span class="legend-dot cell-learning"></span>
+                                                    <span class="legend-dot cell-mastered"></span>
+                                                    <span class="muted-sm">{format!("{matched_mast}/{kanji_cnt} hafal")}</span>
+                                                    {(matched_learn > 0).then(|| view! {
+                                                        <span class="lesson-sub-stat">{format!("· +{matched_learn} belajar")}</span>
+                                                    })}
+                                                </div>
+                                            </div>
+                                            <div class="progress-track mt-6">
+                                                <div class="progress-fill-learning" style=format!("width:{k_touched_pct}%;")></div>
+                                                <div class="progress-fill" style=format!("width:{k_pct}%;")></div>
+                                            </div>
+                                            {if kanji_active {
+                                                view! {
+                                                    <button
+                                                        class="btn btn-primary btn-sm mt-10"
+                                                        on:click=move |_| start_subset_srs(kanji_pool.clone(), SessionKind::Kanji)
+                                                    >
+                                                        {kanji_cta}
+                                                    </button>
+                                                }.into_any()
+                                            } else {
+                                                view! { <div class="notif-status-pill skipped mt-10">{i18n::BROWSE_ALL_KNOWN_MSG}</div> }.into_any()
+                                            }}
+                                        </div>
+                                    })}
                                     <div class="kana-grid">
                                         {page_items.into_iter().map(|(c, stage, mastered, _)| {
                                             let guid = c.guid.clone();
@@ -2270,11 +2415,12 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 } else {
                                     view! {
                                         <div class="opt-stack">
-                                            {lesson_groups.into_iter().map(|(lesson, tot, mast)| {
+                                            {lesson_groups.into_iter().map(|(lesson, tot, mast, learn)| {
                                                 let les_click = lesson.clone();
                                                 let (num_badge, eyebrow_lbl, topic_title) =
                                                     split_lesson_title(&lesson);
                                                 let pct = (mast * 100).checked_div(tot).unwrap_or(0);
+                                                let touched_pct = ((mast + learn) * 100).checked_div(tot).unwrap_or(0);
                                                 view! {
                                                     <button class="lesson-card" on:click=move |_| {
                                                         platform::haptic_tap();
@@ -2287,9 +2433,15 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                                 <div class="lesson-eyebrow">{eyebrow_lbl}</div>
                                                                 <div class="lesson-topic">{topic_title}</div>
                                                             </div>
-                                                            <span class="badge">{format!("{mast}/{tot}")}</span>
+                                                            <div class="lesson-stat-col">
+                                                                <span class="badge">{format!("{mast}/{tot}")}</span>
+                                                                {(learn > 0).then(|| view! {
+                                                                    <span class="lesson-sub-stat">{format!("+{learn} belajar")}</span>
+                                                                })}
+                                                            </div>
                                                         </div>
                                                         <div class="progress-track mt-10">
+                                                            <div class="progress-fill-learning" style=format!("width:{touched_pct}%;")></div>
                                                             <div class="progress-fill" style=format!("width:{pct}%;")></div>
                                                         </div>
                                                     </button>
@@ -2307,25 +2459,28 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         .iter()
                                         .filter(|(_, _, mastered, _)| *mastered)
                                         .count();
-                                    let les_srs_ready = les_cards
+                                    let les_learn = page_items
                                         .iter()
-                                        .filter(|c| {
-                                            let evs = by_card
-                                                .get(c.guid.as_str())
-                                                .map(Vec::as_slice)
-                                                .unwrap_or(&[]);
-                                            let st = derive_state_with_mode(evs, now, srs_mode());
-                                            st.is_due || st.is_new
-                                        })
+                                        .filter(|(_, stage, mastered, _)| !*mastered && *stage > 0)
                                         .count();
+                                    let les_active = les_cards.iter().any(|c| {
+                                        let evs = by_card
+                                            .get(c.guid.as_str())
+                                            .map(Vec::as_slice)
+                                            .unwrap_or(&[]);
+                                        let st = derive_state_with_mode(evs, now, srs_mode());
+                                        !(st.mastered && st.due_at.is_none())
+                                    });
                                     let les_pct = (les_mast * 100).checked_div(les_tot).unwrap_or(0);
+                                    let les_touched_pct = ((les_mast + les_learn) * 100)
+                                        .checked_div(les_tot)
+                                        .unwrap_or(0);
                                     let (num_badge, eyebrow_lbl, topic_title) =
                                         split_lesson_title(&les);
                                     let les_for_ai = les.clone();
                                     let existing_terms: Vec<String> =
                                         les_cards.iter().map(|c| c.term.clone()).collect();
-                                    let cards_for_srs = les_cards.clone();
-                                    let cards_for_free = les_cards;
+                                    let cards_for_srs = les_cards;
                                     let adding = show_add_card.get();
                                     let busy = ai_busy_lesson.get();
                                     let cur_cnt = ai_lesson_count.get();
@@ -2346,29 +2501,35 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                     <div class="lesson-eyebrow">{eyebrow_lbl}</div>
                                                     <div class="lesson-topic">{topic_title}</div>
                                                 </div>
-                                                <span class="badge">{format!("{les_mast}/{les_tot}")}</span>
+                                                <div class="lesson-stat-col">
+                                                    <span class="badge">{format!("{les_mast}/{les_tot} hafal")}</span>
+                                                    {(les_learn > 0).then(|| view! {
+                                                        <span class="lesson-sub-stat">{format!("{les_learn} sedang dipelajari")}</span>
+                                                    })}
+                                                </div>
                                             </div>
                                             <div class="progress-track mt-10">
+                                                <div class="progress-fill-learning" style=format!("width:{les_touched_pct}%;")></div>
                                                 <div class="progress-fill" style=format!("width:{les_pct}%;")></div>
                                             </div>
-                                            <div class="lesson-actions mt-14">
-                                                {if les_srs_ready > 0 {
-                                                    view! {
-                                                        <button class="btn btn-primary" on:click=move |_| start_lesson_srs(cards_for_srs.clone())>
-                                                            {format!("Latih Bab Ini ({les_srs_ready} kartu)")}
-                                                        </button>
-                                                    }.into_any()
-                                                } else {
-                                                    view! {
-                                                        <button class="btn btn-primary" on:click=move |_| start_lesson_free(cards_for_free.clone())>
-                                                            "Latihan Bebas Bab Ini (Tanpa SRS)"
-                                                        </button>
-                                                    }.into_any()
-                                                }}
-                                                <button class="btn btn-secondary" on:click=move |_| set_show_add_card.update(|v| *v = !*v)>
-                                                    {if adding { "Tutup Panel AI" } else { i18n::LESSON_AI_BTN }}
-                                                </button>
-                                            </div>
+                                            {(!in_select).then(|| view! {
+                                                <div class="lesson-actions mt-14">
+                                                    {if les_active {
+                                                        view! {
+                                                            <button class="btn btn-primary" on:click=move |_| start_subset_srs(cards_for_srs.clone(), SessionKind::Kotoba)>
+                                                                "Latih Bab Ini"
+                                                            </button>
+                                                        }.into_any()
+                                                    } else {
+                                                        view! {
+                                                            <div class="notif-status-pill skipped">{i18n::BROWSE_ALL_KNOWN_MSG}</div>
+                                                        }.into_any()
+                                                    }}
+                                                    <button class="btn btn-secondary" on:click=move |_| set_show_add_card.update(|v| *v = !*v)>
+                                                        {if adding { "Tutup Panel AI" } else { i18n::LESSON_AI_BTN }}
+                                                    </button>
+                                                </div>
+                                            })}
                                         </div>
                                         {if adding {
                                             view! {
@@ -2621,10 +2782,13 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 </button>
                             </div>
 
-                            {if !card.components.is_empty() {
-                                let comps = card.components.clone();
-                                view! {
-                                    <div class="card">
+                            <div class="card">
+                                <div class="eyebrow">{i18n::DETAIL_MEANING}</div>
+                                <div class="card-title mt-10">{meaning}</div>
+                                {if !card.components.is_empty() {
+                                    let comps = card.components.clone();
+                                    view! {
+                                        <div class="divider"></div>
                                         <div class="eyebrow accent-text">{i18n::DETAIL_COMPONENTS_EYEBROW}</div>
                                         <div class="comp-row mt-10">
                                             {comps.into_iter().map(|comp| view! {
@@ -2634,15 +2798,10 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 </span>
                                             }).collect_view()}
                                         </div>
-                                    </div>
-                                }.into_any()
-                            } else {
-                                view! { <span></span> }.into_any()
-                            }}
-
-                            <div class="card">
-                                <div class="eyebrow">{i18n::DETAIL_MEANING}</div>
-                                <div class="card-title mt-10">{meaning}</div>
+                                    }.into_any()
+                                } else {
+                                    view! { <span></span> }.into_any()
+                                }}
                                 {ex_jp.map(|jp| {
                                     let speak_ex = strip_furigana(&jp);
                                     view! {
@@ -2679,39 +2838,73 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     <div class="eyebrow accent-text">{i18n::DRILL_NOTE_EYEBROW}</div>
                                     <div class="fb-note">{nt}</div>
                                 })}
-                                <div class="divider"></div>
-                                <button
-                                    class="btn btn-secondary"
-                                    disabled=busy_ex
-                                    on:click=move |_| on_ai_generate_example(card_for_example.clone())
-                                >
-                                    {if busy_ex { "Menghubungi DeepSeek…" } else { i18n::DETAIL_AI_EXAMPLE_BTN }}
-                                </button>
                             </div>
 
-                            <div class="card add-form">
-                                <div class="eyebrow accent-text">{i18n::DETAIL_USER_NOTE_EYEBROW}</div>
-                                <textarea
-                                    class="note-area"
-                                    maxlength="280"
-                                    rows="3"
-                                    placeholder=i18n::DETAIL_USER_NOTE_PLACEHOLDER
-                                    prop:value=move || note_draft.get()
-                                    on:input=move |ev| set_note_draft.set(event_target_value(&ev))
-                                ></textarea>
-                                <div class="lesson-actions">
-                                    <button
-                                        class="btn btn-secondary"
-                                        disabled=busy_mn
-                                        on:click=move |_| on_ai_generate_mnemonic(card_for_mnemonic.clone())
-                                    >
-                                        {if busy_mn { "Membuat cerita AI…" } else { i18n::DETAIL_AI_MNEMONIC_BTN }}
-                                    </button>
-                                    <button class="btn btn-primary" on:click=move |_| save_user_note(guid_for_note.clone())>
-                                        {i18n::DETAIL_USER_NOTE_SAVE}
-                                    </button>
-                                </div>
-                            </div>
+                            {
+                                let note_open = detail_note_open.get();
+                                let cur_note = note_draft.get();
+                                let has_saved_note = !cur_note.trim().is_empty();
+                                view! {
+                                    <div class="card add-form">
+                                        {if note_open {
+                                            view! {
+                                                <div class="row-between">
+                                                    <div class="eyebrow accent-text">{i18n::DETAIL_USER_NOTE_EYEBROW}</div>
+                                                    <button class="btn-ghost-sm" on:click=move |_| set_detail_note_open.set(false)>"Tutup"</button>
+                                                </div>
+                                                <textarea
+                                                    class="note-area"
+                                                    maxlength="280"
+                                                    rows="3"
+                                                    placeholder=i18n::DETAIL_USER_NOTE_PLACEHOLDER
+                                                    prop:value=move || note_draft.get()
+                                                    on:input=move |ev| set_note_draft.set(event_target_value(&ev))
+                                                ></textarea>
+                                                <div class="lesson-actions">
+                                                    <button class="btn btn-primary btn-sm" on:click=move |_| {
+                                                        save_user_note(guid_for_note.clone());
+                                                        set_detail_note_open.set(false);
+                                                    }>
+                                                        {i18n::DETAIL_USER_NOTE_SAVE}
+                                                    </button>
+                                                    <button
+                                                        class="btn btn-secondary btn-sm"
+                                                        disabled=busy_mn
+                                                        on:click=move |_| on_ai_generate_mnemonic(card_for_mnemonic.clone())
+                                                    >
+                                                        {if busy_mn { "Membuat cerita AI…" } else { i18n::DETAIL_AI_MNEMONIC_BTN }}
+                                                    </button>
+                                                    <button
+                                                        class="btn btn-secondary btn-sm"
+                                                        disabled=busy_ex
+                                                        on:click=move |_| on_ai_generate_example(card_for_example.clone())
+                                                    >
+                                                        {if busy_ex { "Menghubungi DeepSeek…" } else { i18n::DETAIL_AI_EXAMPLE_BTN }}
+                                                    </button>
+                                                </div>
+                                            }.into_any()
+                                        } else if has_saved_note {
+                                            view! {
+                                                <div class="row-between">
+                                                    <div class="eyebrow accent-text">{i18n::DETAIL_USER_NOTE_EYEBROW}</div>
+                                                    <button class="btn-ghost-sm" on:click=move |_| set_detail_note_open.set(true)>"Edit / AI"</button>
+                                                </div>
+                                                <div class="fb-note selectable">{cur_note}</div>
+                                            }.into_any()
+                                        } else {
+                                            view! {
+                                                <button class="accordion-row" on:click=move |_| {
+                                                    platform::haptic_tap();
+                                                    set_detail_note_open.set(true);
+                                                }>
+                                                    <span class="accent-text" style="font-weight:600;">{i18n::DETAIL_OPEN_NOTE_AI}</span>
+                                                    <span class="muted" inner_html=ICON_CHEVRON></span>
+                                                </button>
+                                            }.into_any()
+                                        }}
+                                    </div>
+                                }
+                            }
 
                             {if !related_cards.is_empty() {
                                 view! {
@@ -3294,24 +3487,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         view! {
                                             <button class="btn btn-secondary" on:click=move |_| {
                                                 let cards_again = subset_for_again.clone();
-                                                if in_lesson {
-                                                    let revs = reviews.get_untracked();
-                                                    let by_c = group_reviews_by_card(&revs);
-                                                    let now_ts = platform::now_ms();
-                                                    let mode = srs_mode_untracked();
-                                                    let has_srs = cards_again.iter().any(|c| {
-                                                        let evs = by_c.get(c.guid.as_str()).map(Vec::as_slice).unwrap_or(&[]);
-                                                        let st = derive_state_with_mode(evs, now_ts, mode);
-                                                        st.is_due || st.is_new
-                                                    });
-                                                    if has_srs {
-                                                        start_lesson_srs(cards_again);
-                                                    } else {
-                                                        start_lesson_free(cards_again);
-                                                    }
-                                                } else {
-                                                    start_group_practice(cards_again);
-                                                }
+                                                start_subset_srs(cards_again, last_drill_kind.get_untracked());
                                             }>
                                                 {again_lbl}
                                             </button>
@@ -3407,47 +3583,10 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     </div>
                                 </div>
 
-                                <div class="setting-block">
-                                    <div class="setting-lbl">{i18n::SETTINGS_RECALL_FIRST}</div>
-                                    <div class="seg-group">
-                                        <button class=if cur_recall == "off" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "off".into())>{i18n::SETTINGS_RECALL_OFF}</button>
-                                        <button class=if cur_recall == "tap" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "tap".into())>{i18n::SETTINGS_RECALL_TAP}</button>
-                                        <button class=if cur_recall == "2s" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "2s".into())>{i18n::SETTINGS_RECALL_2S}</button>
-                                        <button class=if cur_recall == "3s" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "3s".into())>{i18n::SETTINGS_RECALL_3S}</button>
-                                    </div>
-                                </div>
-
                                 <button class="setting-row" on:click=move |_| update_setting("auto_tts", if cur_tts { "0".into() } else { "1".into() })>
                                     <span>{i18n::SETTINGS_AUTO_TTS}</span>
                                     <span class=if cur_tts { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
                                 </button>
-
-                                {
-                                    let cur_furi = furigana_mode();
-                                    let cur_srs = srs_mode();
-                                    let cur_typing = typing_mode();
-                                    view! {
-                                        <div class="setting-block">
-                                            <div class="setting-lbl">{i18n::SETTINGS_FURIGANA}</div>
-                                            <div class="seg-group">
-                                                <button class=if cur_furi == "always" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "always".into())>{i18n::SETTINGS_FURI_ALWAYS}</button>
-                                                <button class=if cur_furi == "tap" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "tap".into())>{i18n::SETTINGS_FURI_TAP}</button>
-                                                <button class=if cur_furi == "off" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "off".into())>{i18n::SETTINGS_FURI_OFF}</button>
-                                            </div>
-                                        </div>
-                                        <div class="setting-block">
-                                            <div class="setting-lbl">{i18n::SETTINGS_SRS_MODE}</div>
-                                            <div class="seg-group">
-                                                <button class=if cur_srs == SrsMode::Classic { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("srs_mode", "classic".into())>{i18n::SETTINGS_SRS_CLASSIC}</button>
-                                                <button class=if cur_srs == SrsMode::Fsrs { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("srs_mode", "fsrs".into())>{i18n::SETTINGS_SRS_FSRS}</button>
-                                            </div>
-                                        </div>
-                                        <button class="setting-row" on:click=move |_| update_setting("typing_mode", if cur_typing { "0".into() } else { "1".into() })>
-                                            <span>{i18n::SETTINGS_TYPING_MODE}</span>
-                                            <span class=if cur_typing { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
-                                        </button>
-                                    }
-                                }
                             </div>
 
                             <div class="eyebrow">{i18n::SETTINGS_SECTION_NOTIF}</div>
@@ -3493,119 +3632,194 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                             <span>{i18n::SETTINGS_NOTIF_ENABLE}</span>
                                             <span class=if n_on { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
                                         </button>
-                                        <div class="setting-block">
-                                            <div class="row-between">
-                                                <div class="setting-lbl">{i18n::SETTINGS_NOTIF_TIME}</div>
-                                                <input
-                                                    class="time-input"
-                                                    type="time"
-                                                    prop:value=n_time.clone()
-                                                    on:change=move |ev| {
-                                                        let val = event_target_value(&ev);
-                                                        sync_notif_now(n_on, val, n_days_time.clone(), n_body_time.clone());
-                                                    }
-                                                />
-                                            </div>
-                                            <div class="setting-lbl">{i18n::SETTINGS_NOTIF_DAYS}</div>
-                                            <div class="day-row">
-                                                {day_defs.into_iter().map(|(wd, lbl)| {
-                                                    let active = n_days_set.contains(&wd);
-                                                    let cur_set = n_days_set.clone();
-                                                    let t_cl = n_time.clone();
-                                                    let b_cl = n_body.clone();
-                                                    view! {
-                                                        <button
-                                                            class=if active { "day-chip active" } else { "day-chip" }
-                                                            on:click=move |_| {
-                                                                platform::haptic_tap();
-                                                                let mut next = cur_set.clone();
-                                                                if !next.remove(&wd) {
-                                                                    next.insert(wd);
-                                                                }
-                                                                let mut v: Vec<u8> = next.into_iter().collect();
-                                                                v.sort();
-                                                                let csv = v.into_iter().map(|d| d.to_string()).collect::<Vec<_>>().join(",");
-                                                                sync_notif_now(n_on, t_cl.clone(), csv, b_cl.clone());
+                                        {if n_on {
+                                            let studied = has_studied_today(
+                                                &reviews.get(),
+                                                platform::now_ms(),
+                                                platform::tz_offset_minutes(),
+                                            );
+                                            let pill_cls = if studied {
+                                                "notif-status-pill skipped"
+                                            } else {
+                                                "notif-status-pill active"
+                                            };
+                                            let pill_txt = if studied {
+                                                i18n::SETTINGS_NOTIF_STATUS_SKIPPED
+                                            } else {
+                                                i18n::SETTINGS_NOTIF_STATUS_ACTIVE
+                                            };
+                                            view! {
+                                                <div class="setting-block">
+                                                    <div class="row-between">
+                                                        <div class="setting-lbl">{i18n::SETTINGS_NOTIF_TIME}</div>
+                                                        <input
+                                                            class="time-input"
+                                                            type="time"
+                                                            prop:value=n_time.clone()
+                                                            on:change=move |ev| {
+                                                                let val = event_target_value(&ev);
+                                                                sync_notif_now(true, val, n_days_time.clone(), n_body_time.clone());
                                                             }
-                                                        >{lbl}</button>
-                                                    }
-                                                }).collect_view()}
-                                            </div>
-                                            <div class="setting-lbl">{i18n::SETTINGS_NOTIF_MSG}</div>
-                                            <input
-                                                class="field-input"
-                                                type="text"
-                                                maxlength="120"
-                                                placeholder=i18n::SETTINGS_NOTIF_DEFAULT_MSG
-                                                prop:value=n_body
-                                                on:input=move |ev| set_notif_msg_input.set(event_target_value(&ev))
-                                            />
-                                            <div class="ai-btn-row">
-                                                <button class="btn btn-primary btn-sm" on:click=move |_| {
-                                                    platform::haptic_tap();
-                                                    sync_notif_now(true, n_time_save.clone(), n_days_save.clone(), n_body_save.clone());
-                                                }>{i18n::SETTINGS_NOTIF_SAVE}</button>
-                                                <button class="btn btn-secondary btn-sm" on:click=move |_| {
-                                                    platform::haptic_tap();
-                                                    let msg_txt = n_body_test.clone();
-                                                    spawn_local(async move {
-                                                        match platform::notif_send_test(&msg_txt).await {
-                                                            Ok(m) => set_banner_msg.set(Some(m)),
-                                                            Err(e) => set_banner_msg.set(Some(e)),
-                                                        }
-                                                    });
-                                                }>{i18n::SETTINGS_NOTIF_TEST}</button>
-                                            </div>
-                                        </div>
+                                                        />
+                                                    </div>
+                                                    <div class="setting-lbl">{i18n::SETTINGS_NOTIF_DAYS}</div>
+                                                    <div class="day-row">
+                                                        {day_defs.into_iter().map(|(wd, lbl)| {
+                                                            let active = n_days_set.contains(&wd);
+                                                            let cur_set = n_days_set.clone();
+                                                            let t_cl = n_time.clone();
+                                                            let b_cl = n_body.clone();
+                                                            view! {
+                                                                <button
+                                                                    class=if active { "day-chip active" } else { "day-chip" }
+                                                                    on:click=move |_| {
+                                                                        platform::haptic_tap();
+                                                                        let mut next = cur_set.clone();
+                                                                        if !next.remove(&wd) {
+                                                                            next.insert(wd);
+                                                                        }
+                                                                        let mut v: Vec<u8> = next.into_iter().collect();
+                                                                        v.sort();
+                                                                        let csv = v.into_iter().map(|d| d.to_string()).collect::<Vec<_>>().join(",");
+                                                                        sync_notif_now(true, t_cl.clone(), csv, b_cl.clone());
+                                                                    }
+                                                                >{lbl}</button>
+                                                            }
+                                                        }).collect_view()}
+                                                    </div>
+                                                    <div class="setting-lbl">{i18n::SETTINGS_NOTIF_MSG}</div>
+                                                    <input
+                                                        class="field-input"
+                                                        type="text"
+                                                        maxlength="120"
+                                                        placeholder=i18n::SETTINGS_NOTIF_DEFAULT_MSG
+                                                        prop:value=n_body
+                                                        on:input=move |ev| set_notif_msg_input.set(event_target_value(&ev))
+                                                    />
+                                                    <div class="ai-btn-row">
+                                                        <button class="btn btn-primary btn-sm" on:click=move |_| {
+                                                            platform::haptic_tap();
+                                                            sync_notif_now(true, n_time_save.clone(), n_days_save.clone(), n_body_save.clone());
+                                                        }>{i18n::SETTINGS_NOTIF_SAVE}</button>
+                                                        <button class="btn btn-secondary btn-sm" on:click=move |_| {
+                                                            platform::haptic_tap();
+                                                            let msg_txt = n_body_test.clone();
+                                                            spawn_local(async move {
+                                                                match platform::notif_send_test(&msg_txt).await {
+                                                                    Ok(m) => set_banner_msg.set(Some(m)),
+                                                                    Err(e) => set_banner_msg.set(Some(e)),
+                                                                }
+                                                            });
+                                                        }>{i18n::SETTINGS_NOTIF_TEST}</button>
+                                                    </div>
+                                                    <div class="muted-sm">{i18n::SETTINGS_NOTIF_SMART_HINT}</div>
+                                                    <div class=pill_cls>{pill_txt}</div>
+                                                </div>
+                                            }.into_any()
+                                        } else {
+                                            view! {
+                                                <div class="setting-block" style="padding-top:6px;padding-bottom:10px;">
+                                                    <div class="muted-sm">{i18n::SETTINGS_NOTIF_SMART_HINT}</div>
+                                                </div>
+                                            }.into_any()
+                                        }}
                                     </div>
                                 }
                             }
 
-                            <div class="eyebrow">{i18n::SETTINGS_SECTION_AI}</div>
                             {
+                                let cur_furi = furigana_mode();
+                                let cur_srs = srs_mode();
+                                let cur_typing = typing_mode();
+                                let adv_open = settings_adv_open.get();
+                                let adv_summary = format!(
+                                    "{} · {}",
+                                    if cur_srs == SrsMode::Fsrs { "FSRS" } else { "Klasik" },
+                                    if cur_typing { "Ketik" } else { "Pilihan" }
+                                );
                                 let has_key = !deepseek_key().is_empty();
+                                let ai_open = settings_ai_open.get();
                                 let busy = ai_busy_test.get();
                                 view! {
                                     <div class="setting-group">
-                                        <div class="setting-block">
-                                            <div class="row-between">
+                                        <button class="setting-row" on:click=move |_| {
+                                            platform::haptic_tap();
+                                            set_settings_adv_open.update(|v| *v = !*v);
+                                        }>
+                                            <span>{i18n::SETTINGS_SECTION_ADVANCED}</span>
+                                            <span class="setting-val">{if adv_open { "Tutup ▴".to_string() } else { format!("{adv_summary} ▾") }}</span>
+                                        </button>
+                                        {adv_open.then(|| view! {
+                                            <div class="setting-block">
+                                                <div class="setting-lbl">{i18n::SETTINGS_SRS_MODE}</div>
+                                                <div class="seg-group">
+                                                    <button class=if cur_srs == SrsMode::Classic { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("srs_mode", "classic".into())>{i18n::SETTINGS_SRS_CLASSIC}</button>
+                                                    <button class=if cur_srs == SrsMode::Fsrs { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("srs_mode", "fsrs".into())>{i18n::SETTINGS_SRS_FSRS}</button>
+                                                </div>
+                                            </div>
+                                            <button class="setting-row" on:click=move |_| update_setting("typing_mode", if cur_typing { "0".into() } else { "1".into() })>
+                                                <span>{i18n::SETTINGS_TYPING_MODE}</span>
+                                                <span class=if cur_typing { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
+                                            </button>
+                                            <div class="setting-block">
+                                                <div class="setting-lbl">{i18n::SETTINGS_FURIGANA}</div>
+                                                <div class="seg-group">
+                                                    <button class=if cur_furi == "always" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "always".into())>{i18n::SETTINGS_FURI_ALWAYS}</button>
+                                                    <button class=if cur_furi == "tap" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "tap".into())>{i18n::SETTINGS_FURI_TAP}</button>
+                                                    <button class=if cur_furi == "off" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "off".into())>{i18n::SETTINGS_FURI_OFF}</button>
+                                                </div>
+                                            </div>
+                                            <div class="setting-block">
+                                                <div class="setting-lbl">{i18n::SETTINGS_RECALL_FIRST}</div>
+                                                <div class="seg-group">
+                                                    <button class=if cur_recall == "off" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "off".into())>{i18n::SETTINGS_RECALL_OFF}</button>
+                                                    <button class=if cur_recall == "tap" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "tap".into())>{i18n::SETTINGS_RECALL_TAP}</button>
+                                                    <button class=if cur_recall == "2s" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "2s".into())>{i18n::SETTINGS_RECALL_2S}</button>
+                                                    <button class=if cur_recall == "3s" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "3s".into())>{i18n::SETTINGS_RECALL_3S}</button>
+                                                </div>
+                                            </div>
+                                        })}
+                                        <button class="setting-row" on:click=move |_| {
+                                            platform::haptic_tap();
+                                            set_settings_ai_open.update(|v| *v = !*v);
+                                        }>
+                                            <span>"AI Generator (DeepSeek)"</span>
+                                            <span class="setting-val">{if ai_open { "Tutup ▴" } else if has_key { "Aktif ▾" } else { "Opsional ▾" }}</span>
+                                        </button>
+                                        {ai_open.then(|| view! {
+                                            <div class="setting-block">
                                                 <div class="setting-lbl">{i18n::SETTINGS_AI_KEY_LBL}</div>
-                                                <span class="badge">{if has_key { "Aktif" } else { "Belum diatur" }}</span>
-                                            </div>
-                                            <input
-                                                class="field-input"
-                                                type="password"
-                                                placeholder=if has_key { "•••••••• (tersimpan lokal)" } else { "sk-..." }
-                                                prop:value=move || ai_key_input.get()
-                                                on:input=move |ev| set_ai_key_input.set(event_target_value(&ev))
-                                            />
-                                            <div class="ai-btn-row">
-                                                <button class="btn btn-primary btn-sm" on:click=move |_| {
-                                                    let v = ai_key_input.get_untracked().trim().to_string();
-                                                    if v.is_empty() {
-                                                        set_banner_msg.set(Some("Masukkan API Key DeepSeek dulu.".to_string()));
-                                                    } else {
-                                                        update_setting("deepseek_api_key", v);
-                                                        set_ai_key_input.set(String::new());
-                                                        set_banner_msg.set(Some(i18n::SETTINGS_AI_SAVED_OK.to_string()));
-                                                    }
-                                                }>{i18n::SETTINGS_AI_SAVE}</button>
-                                                <button class="btn btn-secondary btn-sm" disabled=busy on:click=on_ai_test_key>
-                                                    {if busy { "Menguji…" } else { i18n::SETTINGS_AI_TEST }}
-                                                </button>
-                                            </div>
-                                            {if has_key {
-                                                view! {
+                                                <input
+                                                    class="field-input"
+                                                    type="password"
+                                                    placeholder=if has_key { "•••••••• (tersimpan lokal)" } else { "sk-..." }
+                                                    prop:value=move || ai_key_input.get()
+                                                    on:input=move |ev| set_ai_key_input.set(event_target_value(&ev))
+                                                />
+                                                <div class="ai-btn-row">
+                                                    <button class="btn btn-primary btn-sm" on:click=move |_| {
+                                                        let v = ai_key_input.get_untracked().trim().to_string();
+                                                        if v.is_empty() {
+                                                            set_banner_msg.set(Some("Masukkan API Key DeepSeek dulu.".to_string()));
+                                                        } else {
+                                                            update_setting("deepseek_api_key", v);
+                                                            set_ai_key_input.set(String::new());
+                                                            set_banner_msg.set(Some(i18n::SETTINGS_AI_SAVED_OK.to_string()));
+                                                        }
+                                                    }>{i18n::SETTINGS_AI_SAVE}</button>
+                                                    <button class="btn btn-secondary btn-sm" disabled=busy on:click=on_ai_test_key>
+                                                        {if busy { "Menguji…" } else { i18n::SETTINGS_AI_TEST }}
+                                                    </button>
+                                                </div>
+                                                {has_key.then(|| view! {
                                                     <button class="btn btn-secondary btn-sm danger-text" on:click=move |_| {
                                                         update_setting("deepseek_api_key", String::new());
                                                         set_ai_key_input.set(String::new());
                                                         set_banner_msg.set(Some(i18n::SETTINGS_AI_CLEARED_OK.to_string()));
                                                     }>{i18n::SETTINGS_AI_CLEAR}</button>
-                                                }.into_any()
-                                            } else {
-                                                view! { <span></span> }.into_any()
-                                            }}
-                                        </div>
+                                                })}
+                                            </div>
+                                        })}
                                     </div>
                                 }
                             }
@@ -3956,8 +4170,24 @@ input, textarea, .selectable { -webkit-user-select: text; user-select: text; -we
 .icon-btn { width: 44px; height: 44px; margin-left: -10px; border: 0; background: transparent; color: var(--ink); border-radius: 10px; display: grid; place-items: center; cursor: pointer; }
 .speak-btn { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 10px; border: 1px solid currentColor; background: transparent; color: inherit; display: grid; place-items: center; cursor: pointer; }
 .speak-pill { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--accent-text); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.progress-track { height: 7px; border-radius: 999px; background: var(--alt); overflow: hidden; }
-.progress-fill { height: 100%; border-radius: 999px; background: var(--indicator); transition: width 160ms ease; }
+.progress-track { position: relative; height: 7px; border-radius: 999px; background: var(--alt); overflow: hidden; }
+.progress-fill-learning { position: absolute; inset: 0 auto 0 0; height: 100%; border-radius: 999px; background: var(--accent-soft); z-index: 1; transition: width 160ms ease; }
+.progress-fill { position: relative; z-index: 2; height: 100%; border-radius: 999px; background: var(--indicator); transition: width 160ms ease; }
+.lesson-stat-col { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
+.lesson-sub-stat { font-size: 11px; font-weight: 600; color: var(--accent-text); }
+.notif-status-pill { font-size: 12px; font-weight: 600; padding: 7px 11px; border-radius: 10px; line-height: 1.35; }
+.notif-status-pill.skipped { background: var(--ok-bg); color: var(--ok); }
+.notif-status-pill.active { background: var(--accent-soft); color: var(--accent-text); }
+.mt-6 { margin-top: 6px; }
+.home-progress-foot { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.quick-grid.single { grid-template-columns: 1fr; }
+.quick-tile { text-align: left; padding: 13px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.quick-title { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+.compact-drill-card { padding: 12px 14px; }
+.legend-inline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.accordion-row { width: 100%; border: none; background: transparent; padding: 2px 0; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font: inherit; font-size: 14px; text-align: left; }
+.btn-ghost-sm { border: none; background: transparent; color: var(--accent-text); font: inherit; font-size: 12px; font-weight: 700; padding: 4px 6px; cursor: pointer; }
 .hero-card { text-align: center; padding: 22px 16px; }
 .hero-kana { font-size: 64px; font-weight: 700; line-height: 1.25; margin-top: 10px; }
 .hero-kana-sm { font-size: 32px; line-height: 1.4; }

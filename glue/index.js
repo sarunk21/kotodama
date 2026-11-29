@@ -466,7 +466,8 @@ const ai = {
 };
 
 const NOTIF_CHANNEL_ID = 'kotodama_reminder';
-const REMINDER_IDS = [701, 702, 703, 704, 705, 706, 707];
+const REMINDER_HORIZON_DAYS = 14;
+const REMINDER_IDS = Array.from({ length: REMINDER_HORIZON_DAYS }, (_, i) => 701 + i);
 
 async function ensureNotifPermission() {
   if (!isNative) return false;
@@ -493,9 +494,12 @@ async function ensureNotifPermission() {
 }
 
 const notif = {
-  async syncSchedule(enabled, hour, minute, daysCsv, bodyText) {
+  async syncSchedule(enabled, hour, minute, daysCsv, bodyText, skipToday = false) {
     if (!isNative) {
-      return enabled ? 'Jadwal tersimpan (notifikasi lokal aktif di Android).' : 'Pengingat dimatikan.';
+      if (!enabled) return 'Pengingat dimatikan.';
+      return skipToday
+        ? 'Jadwal tersimpan · Hari ini sudah latihan (dilewati).'
+        : 'Jadwal tersimpan (notifikasi lokal aktif di Android).';
     }
     try {
       await LocalNotifications.cancel({
@@ -507,31 +511,56 @@ const notif = {
     if (!enabled) {
       return 'Pengingat harian dimatikan.';
     }
-    const days = String(daysCsv || '')
-      .split(',')
-      .map((s) => parseInt(s.trim(), 10))
-      .filter((n) => n >= 1 && n <= 7);
-    if (days.length === 0) {
+    const daySet = new Set(
+      String(daysCsv || '')
+        .split(',')
+        .map((s) => parseInt(s.trim(), 10))
+        .filter((n) => n >= 1 && n <= 7),
+    );
+    if (daySet.size === 0) {
       return 'Pilih minimal 1 hari untuk mengaktifkan pengingat.';
     }
     await ensureNotifPermission();
     const h = Math.max(0, Math.min(23, Number(hour) || 20));
     const m = Math.max(0, Math.min(59, Number(minute) || 0));
     const body = String(bodyText || '').trim() || 'Waktunya latihan 5 menit di Kotodama!';
-    const notifications = days.map((weekday) => ({
-      id: 700 + weekday,
-      title: 'Kotodama · Latihan Harian',
-      body,
-      channelId: NOTIF_CHANNEL_ID,
-      schedule: {
-        on: { weekday, hour: h, minute: m },
-        allowWhileIdle: true,
-      },
-    }));
-    await LocalNotifications.schedule({ notifications });
+    const now = new Date();
+    const notifications = [];
+    for (let offset = 0; offset < REMINDER_HORIZON_DAYS; offset += 1) {
+      if (offset === 0 && skipToday) continue;
+      const candidate = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + offset,
+        h,
+        m,
+        0,
+        0,
+      );
+      if (candidate.getTime() <= now.getTime()) continue;
+      // JS getDay(): 0=Sun..6=Sat -> Capacitor weekday: 1=Sun..7=Sat
+      const capWeekday = candidate.getDay() + 1;
+      if (!daySet.has(capWeekday)) continue;
+      notifications.push({
+        id: 701 + notifications.length,
+        title: 'Kotodama · Latihan Harian',
+        body,
+        channelId: NOTIF_CHANNEL_ID,
+        schedule: {
+          at: candidate,
+          allowWhileIdle: true,
+        },
+      });
+    }
+    if (notifications.length > 0) {
+      await LocalNotifications.schedule({ notifications });
+    }
     const hh = String(h).padStart(2, '0');
     const mm = String(m).padStart(2, '0');
-    return `Pengingat dijadwalkan pukul ${hh}:${mm} (${days.length} hari/minggu).`;
+    if (skipToday) {
+      return `Jadwal pukul ${hh}:${mm} disimpan · Hari ini dilewati karena kamu sudah latihan.`;
+    }
+    return `Pengingat dijadwalkan pukul ${hh}:${mm} (${daySet.size} hari/minggu).`;
   },
 
   async sendTest(bodyText) {

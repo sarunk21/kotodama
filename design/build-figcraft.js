@@ -760,7 +760,7 @@ const contrastReport = runContrastAudit();
 
 const outFilePath = path.resolve(__dirname, 'kotodama.figcraft');
 
-cmd('file.new', { name: 'Kotodama v0.7.0 — Design System & Prototype' });
+cmd('file.new', { name: 'Kotodama v0.8.0 — Design System & Prototype' });
 cmd('page.rename', { id: 1, name: 'Design System' });
 cmd('page.setBackground', { id: 1, color: '#DCE3EE' });
 
@@ -818,7 +818,7 @@ const ds01 = makeFrame({
 
 makeText({
   parent: ds01,
-  text: 'KOTODAMA v0.7.0 · DESIGN SYSTEM',
+  text: 'KOTODAMA v0.8.0 · DESIGN SYSTEM',
   x: 40,
   y: 36,
   size: 12,
@@ -1165,7 +1165,7 @@ const ds03 = makeFrame({
   fill: C['bg/canvas'],
   radius: 16,
 });
-makeText({ parent: ds03, text: 'KOMPONEN UI v0.7.0', x: 40, y: 36, size: 12, weight: 'SemiBold', color: C['accent/text'] });
+makeText({ parent: ds03, text: 'KOMPONEN UI v0.8.0', x: 40, y: 36, size: 12, weight: 'SemiBold', color: C['accent/text'] });
 makeText({ parent: ds03, text: 'Komponen Utama Kotodama (Identik dengan Leptos CSS)', x: 40, y: 56, size: 24, weight: 'Bold', color: C['text/ink'] });
 
 const btnSpecs = [
@@ -1339,7 +1339,7 @@ const startCard = makeFrame({
   x: 20,
   y: 290,
   w: 350,
-  h: 218,
+  h: 274,
   name: 'Beranda/StartCard',
   fill: C['bg/surface'],
   stroke: C['border/subtle'],
@@ -1357,48 +1357,55 @@ addSegmentedControl(startCard, '01 Beranda', {
   items: ['Campur', 'Kana', 'Kanji', 'Kotoba'],
   activeIndex: 0,
   x: 16,
-  y: 156,
+  y: 152,
   w: 318,
   h: 44,
   absX: 36,
-  absY: 446,
+  absY: 442,
 });
 
-// Listening Drill Card (v0.5.0 feature!)
+// Integrated 2-layer Progres Penguasaan inside StartCard (v0.8.0 declutter)
+makeRect({ parent: startCard, x: 16, y: 208, w: 318, h: 1, fill: C['border/subtle'] });
+makeText({ parent: startCard, text: 'Progres Penguasaan', x: 16, y: 218, w: 140, size: 11, weight: 'SemiBold', color: C['text/muted'] });
+makeText({ parent: startCard, text: '148 hafal · +42 belajar / 1.819', x: 156, y: 218, w: 178, size: 11, color: C['text/muted'], align: 'right' });
+makeRect({ parent: startCard, x: 16, y: 242, w: 318, h: 8, radius: 999, fill: C['bg/surface-alt'], name: 'Progress/Track' });
+makeRect({ parent: startCard, x: 16, y: 242, w: 124, h: 8, radius: 999, fill: C['accent/soft'], name: 'Progress/Learning' });
+makeRect({ parent: startCard, x: 16, y: 242, w: 72, h: 8, radius: 999, fill: C['accent/indicator'], name: 'Progress/Fill' });
+
+// 2-Column Compact Quick Actions (Dengar + Lemah, v0.8.0 declutter)
 const listenCard = makeFrame({
   parent: S.s01,
   x: 20,
-  y: 520,
-  w: 350,
-  h: 92,
-  name: 'Beranda/ListeningCard',
-  fill: C['bg/surface'],
-  stroke: C['accent/indicator'],
-  radius: 12,
-});
-trackTouchTarget('01 Beranda', 'ListeningDrill', 20, 520, 350, 92);
-makeText({ parent: listenCard, text: 'LATIHAN DENGAR (LISTENING)', x: 16, y: 12, size: 10, weight: 'SemiBold', color: C['accent/text'] });
-makeText({ parent: listenCard, text: 'Drill Pendengaran Kotoba', x: 16, y: 29, w: 280, size: 14, weight: 'SemiBold', color: C['text/ink'] });
-makeText({ parent: listenCard, text: 'Dengarkan suara Jepang lalu pilih artinya (tanpa teks soal)', x: 16, y: 49, w: 280, size: 11, lineHeight: 15, color: C['text/muted'] });
-makeIcon({ parent: listenCard, iconName: 'Icon/Volume', x: 312, y: 36, size: 20, color: C['accent/text'] });
-links.push({ from: listenCard, to: S.s02 });
-
-// Mastery Progress Card
-const progressCard = makeFrame({
-  parent: S.s01,
-  x: 20,
-  y: 624,
-  w: 350,
-  h: 88,
-  name: 'Beranda/ProgressSummary',
+  y: 576,
+  w: 170,
+  h: 82,
+  name: 'Beranda/QuickListen',
   fill: C['bg/surface'],
   stroke: C['border/subtle'],
   radius: 12,
 });
-makeText({ parent: progressCard, text: 'Progres Penguasaan', x: 16, y: 14, size: 13, weight: 'SemiBold', color: C['text/ink'] });
-makeText({ parent: progressCard, text: '148 dikuasai · 1.819 kartu aktif', x: 16, y: 35, size: 12, color: C['text/muted'] });
-makeRect({ parent: progressCard, x: 16, y: 62, w: 318, h: 8, radius: 999, fill: C['bg/surface-alt'], name: 'Progress/Track' });
-makeRect({ parent: progressCard, x: 16, y: 62, w: 72, h: 8, radius: 999, fill: C['accent/indicator'], name: 'Progress/Fill' });
+trackTouchTarget('01 Beranda', 'ListeningDrill', 20, 576, 170, 82);
+makeText({ parent: listenCard, text: 'DENGAR', x: 14, y: 12, size: 10, weight: 'SemiBold', color: C['accent/text'] });
+makeIcon({ parent: listenCard, iconName: 'Icon/Volume', x: 138, y: 10, size: 16, color: C['accent/text'] });
+makeText({ parent: listenCard, text: 'Drill Pendengaran Kotoba', x: 14, y: 34, w: 142, size: 13, weight: 'Bold', lineHeight: 17, color: C['text/ink'] });
+links.push({ from: listenCard, to: S.s02 });
+
+const leechCard = makeFrame({
+  parent: S.s01,
+  x: 200,
+  y: 576,
+  w: 170,
+  h: 82,
+  name: 'Beranda/QuickLeech',
+  fill: C['bg/surface'],
+  stroke: C['border/subtle'],
+  radius: 12,
+});
+trackTouchTarget('01 Beranda', 'LeechDrill', 200, 576, 170, 82);
+makeText({ parent: leechCard, text: 'LEMAH', x: 14, y: 12, size: 10, weight: 'SemiBold', color: C['accent/text'] });
+makeText({ parent: leechCard, text: '4', x: 134, y: 11, w: 22, size: 11, weight: 'Bold', color: C['accent/text'], align: 'right' });
+makeText({ parent: leechCard, text: 'Latih Kartu Lemah', x: 14, y: 34, w: 142, size: 13, weight: 'Bold', lineHeight: 17, color: C['text/ink'] });
+links.push({ from: leechCard, to: S.s02 });
 
 const s01Nav = addBottomNav(S.s01, '01 Beranda', 'home');
 links.push({ from: s01Nav.browse, to: S.s05 }, { from: s01Nav.settings, to: S.s07 });
@@ -1706,13 +1713,13 @@ makeText({ parent: detHero, text: '先生', x: 0, y: 32, w: 350, size: 48, weigh
 makeText({ parent: detHero, text: 'sensei', x: 0, y: 92, w: 350, size: 13, weight: 'Medium', color: C['text/muted'], align: 'center' });
 addSpeakPill(detHero, null, { x: 123, y: 116, w: 104, h: 36, label: 'Dengar' });
 
-// Meaning + Example (Furigana) + ✨ Buat Kalimat + Furigana AI
+// Meaning + Example (Furigana)
 const detInfo = makeFrame({
   parent: S.s06,
   x: 20,
   y: 282,
   w: 350,
-  h: 238,
+  h: 176,
   name: 'Detail/InfoCard',
   fill: C['bg/surface'],
   stroke: C['border/subtle'],
@@ -1729,56 +1736,30 @@ makeText({ parent: detInfo, text: '田中 先生 は やさしいです。', x: 
 makeText({ parent: detInfo, text: 'Ketuk kalimat untuk tampilkan/sembunyikan furigana', x: 16, y: 124, w: 318, size: 10, color: C['text/muted'] });
 makeText({ parent: detInfo, text: 'Pak Guru Tanaka orangnya baik hati.', x: 16, y: 140, w: 318, size: 12, color: C['text/muted'] });
 
-makeRect({ parent: detInfo, x: 16, y: 166, w: 318, h: 1, fill: C['border/subtle'] });
-const aiExBtn = addButton(detInfo, null, {
-  label: '✨ Buat Kalimat + Furigana AI',
-  x: 16,
-  y: 178,
-  w: 318,
-  h: 44,
-  variant: 'secondary',
-  fontSize: 13,
-});
-trackTouchTarget('06 Detail Kartu', 'AIExampleBtn', 36, 460, 318, 44);
-
-// Cerita Saya (Mnemonic) + ✨ Buat Cerita AI + Simpan Cerita
+// Progressive Disclosure Note & AI Card (v0.8.0 declutter)
 const detNote = makeFrame({
   parent: S.s06,
   x: 20,
-  y: 530,
+  y: 472,
   w: 350,
-  h: 152,
+  h: 96,
   name: 'Detail/UserNoteCard',
   fill: C['bg/surface'],
   stroke: C['border/subtle'],
   radius: 14,
 });
 makeText({ parent: detNote, text: 'CERITA SAYA (MNEMONIK PRIBADI)', x: 16, y: 12, size: 10, weight: 'SemiBold', color: C['accent/text'] });
-const noteBox = makeFrame({
-  parent: detNote,
-  x: 16,
-  y: 32,
-  w: 318,
-  h: 54,
-  fill: C['bg/canvas'],
-  stroke: C['border/subtle'],
-  radius: 10,
-  name: 'Detail/NoteTextarea',
-});
+makeText({ parent: detNote, text: 'Edit / AI', x: 274, y: 11, w: 60, size: 11, weight: 'Bold', color: C['accent/text'], align: 'right' });
 makeText({
-  parent: noteBox,
+  parent: detNote,
   text: 'Orang yang lahir (生) lebih dulu (先) membimbing kita sebagai guru (sensei).',
-  x: 10,
-  y: 9,
-  w: 298,
+  x: 16,
+  y: 34,
+  w: 318,
   size: 12,
-  lineHeight: 17,
+  lineHeight: 18,
   color: C['text/ink'],
 });
-addButton(detNote, null, { label: '✨ Buat Cerita AI', x: 16, y: 96, w: 154, h: 44, variant: 'secondary', fontSize: 12 });
-trackTouchTarget('06 Detail Kartu', 'AIMnemonicBtn', 36, 626, 154, 44);
-addButton(detNote, null, { label: 'Simpan Cerita', x: 180, y: 96, w: 154, h: 44, variant: 'primary', fontSize: 12 });
-trackTouchTarget('06 Detail Kartu', 'SaveNoteBtn', 200, 626, 154, 44);
 
 // Footer CTA (matches Screen::Detail footer)
 const s06Reset = addButton(S.s06, '06 Detail Kartu', {
@@ -1792,22 +1773,22 @@ const s06Reset = addButton(S.s06, '06 Detail Kartu', {
 links.push({ from: s06Reset, to: S.s02 });
 
 // ---------------------------------------------------------------------------
-// SCREEN 07: PENGATURAN (matches Screen::Settings v0.7.0 1:1!)
+// SCREEN 07: PENGATURAN (matches Screen::Settings v0.8.0 1:1 — Progressive Disclosure!)
 // ---------------------------------------------------------------------------
 addAppBar(S.s07, '07 Pengaturan', {
   kicker: '設定 · PREFERENSI',
   title: 'Pengaturan',
-  rightBadge: 'v0.7.0',
+  rightBadge: 'v0.8.0',
 });
 
-makeText({ parent: S.s07, text: 'SESI HARIAN', x: 20, y: 112, size: 11, weight: 'SemiBold', color: C['text/muted'] });
+makeText({ parent: S.s07, text: 'SESI HARIAN', x: 20, y: 110, size: 11, weight: 'SemiBold', color: C['text/muted'] });
 
 const setDaily = makeFrame({
   parent: S.s07,
   x: 20,
-  y: 130,
+  y: 128,
   w: 350,
-  h: 288,
+  h: 136,
   name: 'Settings/DailyGroup',
   fill: C['bg/surface'],
   stroke: C['border/subtle'],
@@ -1824,41 +1805,23 @@ addSegmentedControl(setDaily, '07 Pengaturan', {
   w: 318,
   h: 44,
   absX: 36,
-  absY: 164,
+  absY: 162,
 });
 
-// Algoritma SRS
+// TTS otomatis
 makeRect({ parent: setDaily, x: 16, y: 88, w: 318, h: 1, fill: C['border/subtle'] });
-makeText({ parent: setDaily, text: 'Algoritma SRS', x: 16, y: 98, size: 13, weight: 'Medium', color: C['text/ink'] });
-addSegmentedControl(setDaily, '07 Pengaturan', {
-  items: ['Klasik 0–5', 'FSRS Adaptif'],
-  activeIndex: 1,
-  x: 16,
-  y: 120,
-  w: 318,
-  h: 44,
-  absX: 36,
-  absY: 250,
-});
+makeText({ parent: setDaily, text: 'TTS otomatis (soal & umpan balik)', x: 16, y: 102, w: 256, size: 13, weight: 'Medium', color: C['text/ink'] });
+addToggleSwitch(setDaily, 290, 98, true);
 
-// Mode ketik bacaan (Stage 2+)
-makeRect({ parent: setDaily, x: 16, y: 174, w: 318, h: 1, fill: C['border/subtle'] });
-makeText({ parent: setDaily, text: 'Mode ketik bacaan (Stage 2+)', x: 16, y: 188, w: 250, size: 13, weight: 'Medium', color: C['text/ink'] });
-addToggleSwitch(setDaily, 290, 183, true);
-
-// Furigana kalimat contoh
-makeRect({ parent: setDaily, x: 16, y: 220, w: 318, h: 1, fill: C['border/subtle'] });
-makeText({ parent: setDaily, text: 'Furigana · TTS otomatis · Ingat dulu', x: 16, y: 236, w: 318, size: 12, color: C['text/muted'] });
-
-// PENGINGAT HARIAN (OFFLINE) — v0.7.0!
-makeText({ parent: S.s07, text: 'PENGINGAT HARIAN (OFFLINE)', x: 20, y: 430, size: 11, weight: 'SemiBold', color: C['text/muted'] });
+// PENGINGAT HARIAN (OFFLINE) — v0.8.0 Smart Auto-Skip!
+makeText({ parent: S.s07, text: 'PENGINGAT HARIAN (OFFLINE)', x: 20, y: 276, size: 11, weight: 'SemiBold', color: C['text/muted'] });
 
 const setNotif = makeFrame({
   parent: S.s07,
   x: 20,
-  y: 448,
+  y: 294,
   w: 350,
-  h: 222,
+  h: 244,
   name: 'Settings/DailyReminder',
   fill: C['bg/surface'],
   stroke: C['border/subtle'],
@@ -1879,7 +1842,7 @@ dayLabels.forEach((dl, idx) => {
   const chip = makeFrame({
     parent: setNotif,
     x: dx,
-    y: 100,
+    y: 98,
     w: 42,
     h: 34,
     fill: isAct ? C['accent/primary'] : C['bg/canvas'],
@@ -1889,18 +1852,48 @@ dayLabels.forEach((dl, idx) => {
   makeText({ parent: chip, text: dl, x: 0, y: 9, w: 42, size: 11, weight: 'SemiBold', color: isAct ? C['accent/on-primary'] : C['text/muted'], align: 'center' });
 });
 
-// Custom message + Save / Test buttons
-makeText({ parent: setNotif, text: 'Waktunya latihan 5 menit di Kotodama!', x: 16, y: 144, w: 318, size: 12, color: C['text/muted'] });
-addButton(setNotif, null, { label: 'Simpan Jadwal', x: 16, y: 166, w: 154, h: 44, variant: 'primary', fontSize: 13 });
-trackTouchTarget('07 Pengaturan', 'SaveNotif', 36, 614, 154, 44);
-addButton(setNotif, null, { label: 'Tes Notifikasi', x: 180, y: 166, w: 154, h: 44, variant: 'secondary', fontSize: 13 });
-trackTouchTarget('07 Pengaturan', 'TestNotif', 200, 614, 154, 44);
+// Save / Test buttons + Smart Auto-Skip live status pill
+addButton(setNotif, null, { label: 'Simpan Jadwal', x: 16, y: 144, w: 154, h: 44, variant: 'primary', fontSize: 13 });
+trackTouchTarget('07 Pengaturan', 'SaveNotif', 36, 438, 154, 44);
+addButton(setNotif, null, { label: 'Tes Notifikasi', x: 180, y: 144, w: 154, h: 44, variant: 'secondary', fontSize: 13 });
+trackTouchTarget('07 Pengaturan', 'TestNotif', 200, 438, 154, 44);
+const notifStatusPill = makeFrame({
+  parent: setNotif,
+  x: 16,
+  y: 198,
+  w: 318,
+  h: 32,
+  fill: C['status/ok-bg'],
+  radius: 10,
+  name: 'Settings/NotifAutoSkipPill',
+});
+makeText({ parent: notifStatusPill, text: 'Hari ini sudah latihan ✓ · Pengingat hari ini dilewati', x: 10, y: 8, w: 298, size: 11, weight: 'SemiBold', color: C['status/ok'] });
+
+// Accordion: Preferensi Lanjutan & AI Generator (v0.8.0 Progressive Disclosure)
+const setAcc = makeFrame({
+  parent: S.s07,
+  x: 20,
+  y: 550,
+  w: 350,
+  h: 102,
+  name: 'Settings/Accordions',
+  fill: C['bg/surface'],
+  stroke: C['border/subtle'],
+  radius: 14,
+});
+trackTouchTarget('07 Pengaturan', 'AdvancedAcc', 20, 550, 350, 50);
+makeText({ parent: setAcc, text: 'Preferensi Lanjutan', x: 16, y: 16, w: 190, size: 14, weight: 'Medium', color: C['text/ink'] });
+makeText({ parent: setAcc, text: 'FSRS · Ketik ▾', x: 206, y: 16, w: 128, size: 12, weight: 'SemiBold', color: C['accent/text'], align: 'right' });
+makeRect({ parent: setAcc, x: 16, y: 50, w: 318, h: 1, fill: C['border/subtle'] });
+trackTouchTarget('07 Pengaturan', 'AIAcc', 20, 601, 350, 50);
+makeText({ parent: setAcc, text: 'AI Generator (DeepSeek)', x: 16, y: 66, w: 210, size: 14, weight: 'Medium', color: C['text/ink'] });
+makeText({ parent: setAcc, text: 'Aktif ▾', x: 230, y: 66, w: 104, size: 12, weight: 'SemiBold', color: C['accent/text'], align: 'right' });
 
 // KOLEKSI KARTU (CSV)
 const csvRow = makeFrame({
   parent: S.s07,
   x: 20,
-  y: 682,
+  y: 664,
   w: 350,
   h: 50,
   name: 'Settings/ImportCsvRow',
@@ -1908,7 +1901,7 @@ const csvRow = makeFrame({
   stroke: C['border/subtle'],
   radius: 12,
 });
-trackTouchTarget('07 Pengaturan', 'ImportCsvRow', 20, 682, 350, 50);
+trackTouchTarget('07 Pengaturan', 'ImportCsvRow', 20, 664, 350, 50);
 makeText({ parent: csvRow, text: 'Impor CSV Anki (.csv)', x: 16, y: 16, w: 210, size: 14, weight: 'Medium', color: C['text/ink'] });
 makeText({ parent: csvRow, text: '623 kartu', x: 230, y: 16, w: 104, size: 13, weight: 'SemiBold', color: C['accent/text'], align: 'right' });
 links.push({ from: csvRow, to: S.s08 });

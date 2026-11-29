@@ -1,7 +1,7 @@
 //! Centralized Indonesian UI strings (AGENTS.md §4b & §8).
 
 pub const APP_NAME: &str = "Kotodama";
-pub const APP_VERSION: &str = "0.7.0";
+pub const APP_VERSION: &str = "0.8.0";
 pub const HOME_KICKER: &str = "ことだま · LATIHAN HARIAN";
 pub const BROWSE_KICKER: &str = "探索 · KOLEKSI KARTU";
 pub const SETTINGS_KICKER: &str = "設定 · PREFERENSI";
@@ -40,14 +40,19 @@ pub const SETTINGS_NOTIF_MSG: &str = "Pesan pengingat";
 pub const SETTINGS_NOTIF_DEFAULT_MSG: &str = "Waktunya latihan 5 menit di Kotodama!";
 pub const SETTINGS_NOTIF_SAVE: &str = "Simpan Jadwal";
 pub const SETTINGS_NOTIF_TEST: &str = "Tes Notifikasi";
+pub const SETTINGS_NOTIF_SMART_HINT: &str = "Otomatis dilewati jika kamu sudah latihan hari ini.";
+pub const SETTINGS_NOTIF_STATUS_SKIPPED: &str =
+    "Hari ini sudah latihan ✓ · Pengingat hari ini dilewati";
+pub const SETTINGS_NOTIF_STATUS_ACTIVE: &str = "Belum latihan hari ini · Pengingat aktif";
+pub const SETTINGS_SECTION_ADVANCED: &str = "Preferensi Lanjutan";
+pub const DETAIL_OPEN_NOTE_AI: &str = "+ Catatan Pribadi & ✨ AI";
+pub const BROWSE_ALL_KNOWN_MSG: &str = "Semua kartu di sini sudah ditandai hafal ✓";
 pub const DETAIL_USER_NOTE_EYEBROW: &str = "CERITA SAYA (MNEMONIK PRIBADI)";
 pub const DETAIL_USER_NOTE_PLACEHOLDER: &str =
     "Tulis 1 kalimat cerita untuk mengingat kartu ini (maks. 280 karakter)…";
 pub const DETAIL_USER_NOTE_SAVE: &str = "Simpan Cerita";
 pub const DETAIL_USER_NOTE_SAVED: &str = "Cerita pribadi tersimpan di perangkat.";
-pub const HOME_LISTENING_EYEBROW: &str = "LATIHAN DENGAR (LISTENING)";
 pub const HOME_LISTENING_TITLE: &str = "Drill Pendengaran Kotoba";
-pub const HOME_LISTENING_SUB: &str = "Dengarkan suara Jepang lalu pilih artinya (tanpa teks soal)";
 pub const HOME_LISTENING_UNAVAILABLE: &str =
     "Suara Jepang (TTS ja-JP) tidak tersedia di perangkat ini.";
 pub const DRILL_LISTENING_BADGE: &str = "Dengar";
@@ -71,7 +76,6 @@ pub const LESSON_AI_SAVE: &str = "Simpan ke Bab";
 pub const LESSON_AI_SAVED_OK: &str = "Kartu AI tersimpan lokal di bab ini (siap drill offline).";
 pub const DETAIL_AI_MNEMONIC_BTN: &str = "✨ Buat Cerita AI";
 pub const DETAIL_AI_EXAMPLE_BTN: &str = "✨ Buat Kalimat + Furigana AI";
-pub const SETTINGS_SECTION_AI: &str = "AI GENERATOR (DEEPSEEK)";
 pub const SETTINGS_AI_KEY_LBL: &str = "DeepSeek API Key (disimpan lokal saja)";
 pub const SETTINGS_AI_SAVE: &str = "Simpan Kunci";
 pub const SETTINGS_AI_TEST: &str = "Tes Koneksi";
@@ -81,7 +85,6 @@ pub const SETTINGS_AI_CLEARED_OK: &str = "API Key DeepSeek dihapus.";
 pub const AI_NEED_KEY: &str = "Atur DeepSeek API Key dulu di menu Pengaturan.";
 
 // Leech & CSV delete
-pub const HOME_LEECH_EYEBROW: &str = "PERLU PERHATIAN";
 pub const SETTINGS_DELETE_CSV: &str = "Hapus Kartu CSV Kustom";
 pub const SETTINGS_DELETE_CSV_CONFIRM: &str = "Ya, Hapus";
 pub const SETTINGS_DELETE_CSV_OK: &str = "Kartu CSV kustom dihapus. Riwayat SRS tetap aman.";
@@ -150,9 +153,6 @@ pub const SETTINGS_RECALL_2S: &str = "2 dtk";
 pub const SETTINGS_RECALL_3S: &str = "3 dtk";
 pub const SETTINGS_AUTO_TTS: &str = "TTS otomatis (soal & umpan balik)";
 pub const BROWSE_ALL_LESSONS: &str = "← Semua Pelajaran";
-pub const BROWSE_LEGEND_NEW: &str = "Baru";
-pub const BROWSE_LEGEND_LEARN: &str = "Belajar";
-pub const BROWSE_LEGEND_MASTER: &str = "Dikuasai";
 pub const KANA_GROUP_BASIC: &str = "Dasar 46";
 pub const KANA_GROUP_DAKUTEN: &str = "Dakuten 25";
 pub const KANA_GROUP_YOON: &str = "Yōon 33";

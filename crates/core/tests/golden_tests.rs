@@ -723,3 +723,120 @@ fn golden_v070_mark_and_unmark_known_classic_fsrs_and_backup() {
     assert_eq!(parsed.reviews.len(), 2);
     assert_eq!(parsed.reviews[1].qtype, "unmark_known");
 }
+
+#[test]
+fn golden_v080_has_studied_today_and_subset_srs() {
+    use kotodama_core::drill::{
+        build_subset_srs_session, has_studied_today, make_mark_known_event, make_reset_due_event,
+        make_unmark_known_event, submit_answer,
+    };
+    use kotodama_core::srs::{MS_PER_DAY, SrsMode, derive_state_with_mode};
+
+    let t0 = 1_795_800_000_000_i64; // local day T
+    let tz = 420; // WIB UTC+7
+
+    // 1. Manual mark/unmark/reset actions alone do NOT count as "studied today"
+    let manual_only = vec![
+        make_mark_known_event("kotodama:kotoba:k1".into(), t0),
+        make_unmark_known_event("kotodama:kotoba:k1".into(), t0 + 1_000),
+        make_reset_due_event("kotodama:kotoba:k2".into(), t0 + 2_000),
+    ];
+    assert!(!has_studied_today(&manual_only, t0 + 5_000, tz));
+
+    // 2. A Free Practice drill (srs_counted = 0) DOES count as studied today
+    let mut with_free = manual_only.clone();
+    with_free.push(ev("kotodama:kotoba:k1", t0 + 10_000, 1, 0, "fp_1"));
+    assert!(has_studied_today(&with_free, t0 + 12_000, tz));
+
+    // 3. Yesterday's drill does NOT count as studied today
+    let yesterday_only = vec![ev(
+        "kotodama:kotoba:k1",
+        t0 - MS_PER_DAY,
+        1,
+        1,
+        "s_yesterday",
+    )];
+    assert!(!has_studied_today(&yesterday_only, t0, tz));
+
+    // 4. mark_known permanently skips SRS even +365 days later in both Classic & FSRS
+    let mk_only = vec![make_mark_known_event("kotodama:kanji:学".into(), t0)];
+    let future_365 = t0 + 365 * MS_PER_DAY;
+    let st_c_365 = derive_state_with_mode(&mk_only, future_365, SrsMode::Classic);
+    let st_f_365 = derive_state_with_mode(&mk_only, future_365, SrsMode::Fsrs);
+    assert!(st_c_365.mastered && st_c_365.due_at.is_none() && !st_c_365.is_due);
+    assert!(st_f_365.mastered && st_f_365.due_at.is_none() && !st_f_365.is_due);
+
+    // 5. build_subset_srs_session excludes mark_known cards and advances Stage 1 cards to Stage 2
+    let cards = kotodama_core::load_kana_seed().expect("load seed");
+    let subset_cards: Vec<_> = cards.iter().take(6).cloned().collect();
+    let mut revs: Vec<ReviewEvent> = subset_cards
+        .iter()
+        .map(|c| ev(&c.guid, t0, 1, 1, "s_init"))
+        .collect();
+    revs.push(make_mark_known_event(
+        subset_cards[0].guid.clone(),
+        t0 + 100,
+    ));
+
+    let mut sess = build_subset_srs_session(
+        &subset_cards,
+        &cards,
+        &revs,
+        SessionKind::Kana,
+        t0 + 60_000, // 1 minute later (none are due yet!)
+        10,
+        42,
+        "sub_1".into(),
+        SrsMode::Classic,
+        false,
+    )
+    .expect("subset SRS session should be built");
+
+    assert_eq!(sess.questions.len(), 5);
+    assert!(sess.questions.iter().all(|q| !q.is_retry));
+    assert!(
+        sess.questions
+            .iter()
+            .all(|q| q.card_guid != subset_cards[0].guid)
+    );
+
+    let target_guid = sess.questions[0].card_guid.clone();
+    let correct_idx = sess.questions[0]
+        .options
+        .iter()
+        .position(|o| o.is_correct)
+        .unwrap();
+    let (ok, new_ev) = submit_answer(&mut sess, correct_idx, t0 + 70_000, &cards, 99).unwrap();
+    assert!(ok);
+    assert_eq!(new_ev.srs_counted, 1);
+
+    revs.push(new_ev);
+    let card_revs: Vec<_> = revs
+        .iter()
+        .filter(|e| e.card_guid == target_guid)
+        .cloned()
+        .collect();
+    let st = derive_state_with_mode(&card_revs, t0 + 70_000, SrsMode::Classic);
+    assert_eq!(st.stage, 2);
+
+    // 6. If ALL cards in subset are marked known, build_subset_srs_session returns None
+    let all_mk: Vec<ReviewEvent> = subset_cards
+        .iter()
+        .map(|c| make_mark_known_event(c.guid.clone(), t0 + 200))
+        .collect();
+    assert!(
+        build_subset_srs_session(
+            &subset_cards,
+            &cards,
+            &all_mk,
+            SessionKind::Kana,
+            t0 + 300,
+            10,
+            7,
+            "sub_none".into(),
+            SrsMode::Classic,
+            false,
+        )
+        .is_none()
+    );
+}
