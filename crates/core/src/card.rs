@@ -74,6 +74,7 @@ pub enum QType {
     ClozeSentence,
     Listening,
     MarkKnown,
+    UnmarkKnown,
 }
 
 impl QType {
@@ -91,6 +92,7 @@ impl QType {
             QType::ClozeSentence => "cloze_sentence",
             QType::Listening => "listening",
             QType::MarkKnown => "mark_known",
+            QType::UnmarkKnown => "unmark_known",
         }
     }
 }

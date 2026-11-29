@@ -760,7 +760,7 @@ const contrastReport = runContrastAudit();
 
 const outFilePath = path.resolve(__dirname, 'kotodama.figcraft');
 
-cmd('file.new', { name: 'Kotodama v0.6.0 — Design System & Prototype' });
+cmd('file.new', { name: 'Kotodama v0.7.0 — Design System & Prototype' });
 cmd('page.rename', { id: 1, name: 'Design System' });
 cmd('page.setBackground', { id: 1, color: '#DCE3EE' });
 
@@ -818,7 +818,7 @@ const ds01 = makeFrame({
 
 makeText({
   parent: ds01,
-  text: 'KOTODAMA v0.6.0 · DESIGN SYSTEM',
+  text: 'KOTODAMA v0.7.0 · DESIGN SYSTEM',
   x: 40,
   y: 36,
   size: 12,
@@ -1165,7 +1165,7 @@ const ds03 = makeFrame({
   fill: C['bg/canvas'],
   radius: 16,
 });
-makeText({ parent: ds03, text: 'KOMPONEN UI v0.6.0', x: 40, y: 36, size: 12, weight: 'SemiBold', color: C['accent/text'] });
+makeText({ parent: ds03, text: 'KOMPONEN UI v0.7.0', x: 40, y: 36, size: 12, weight: 'SemiBold', color: C['accent/text'] });
 makeText({ parent: ds03, text: 'Komponen Utama Kotodama (Identik dengan Leptos CSS)', x: 40, y: 56, size: 24, weight: 'Bold', color: C['text/ink'] });
 
 const btnSpecs = [
@@ -1597,12 +1597,12 @@ const s04Home = addButton(S.s04, '04 Ringkasan Sesi', { label: 'Kembali ke Beran
 links.push({ from: s04Retry, to: S.s02 }, { from: s04Again, to: S.s02 }, { from: s04Home, to: S.s01 });
 
 // ---------------------------------------------------------------------------
-// SCREEN 05: TELUSURI (matches Screen::Browse in main.rs)
+// SCREEN 05: TELUSURI (matches Screen::Browse v0.7.0 with Pilih pill!)
 // ---------------------------------------------------------------------------
 addAppBar(S.s05, '05 Telusuri', {
   kicker: '探索 · KOLEKSI KARTU',
   title: 'Telusuri',
-  rightBadge: '1.819 kartu',
+  rightBadge: 'Pilih',
 });
 
 const searchBox = makeFrame({
@@ -1792,12 +1792,12 @@ const s06Reset = addButton(S.s06, '06 Detail Kartu', {
 links.push({ from: s06Reset, to: S.s02 });
 
 // ---------------------------------------------------------------------------
-// SCREEN 07: PENGATURAN (matches Screen::Settings v0.6.0 1:1!)
+// SCREEN 07: PENGATURAN (matches Screen::Settings v0.7.0 1:1!)
 // ---------------------------------------------------------------------------
 addAppBar(S.s07, '07 Pengaturan', {
   kicker: '設定 · PREFERENSI',
   title: 'Pengaturan',
-  rightBadge: 'v0.6.0',
+  rightBadge: 'v0.7.0',
 });
 
 makeText({ parent: S.s07, text: 'SESI HARIAN', x: 20, y: 112, size: 11, weight: 'SemiBold', color: C['text/muted'] });
@@ -1805,9 +1805,9 @@ makeText({ parent: S.s07, text: 'SESI HARIAN', x: 20, y: 112, size: 11, weight: 
 const setDaily = makeFrame({
   parent: S.s07,
   x: 20,
-  y: 132,
+  y: 130,
   w: 350,
-  h: 396,
+  h: 288,
   name: 'Settings/DailyGroup',
   fill: C['bg/surface'],
   stroke: C['border/subtle'],
@@ -1824,72 +1824,77 @@ addSegmentedControl(setDaily, '07 Pengaturan', {
   w: 318,
   h: 44,
   absX: 36,
-  absY: 166,
+  absY: 164,
 });
 
-// TTS otomatis toggle
+// Algoritma SRS
 makeRect({ parent: setDaily, x: 16, y: 88, w: 318, h: 1, fill: C['border/subtle'] });
-makeText({ parent: setDaily, text: 'TTS otomatis (soal & umpan balik)', x: 16, y: 102, w: 250, size: 13, weight: 'Medium', color: C['text/ink'] });
-addToggleSwitch(setDaily, 290, 97, true);
-
-// Furigana kalimat contoh
-makeRect({ parent: setDaily, x: 16, y: 134, w: 318, h: 1, fill: C['border/subtle'] });
-makeText({ parent: setDaily, text: 'Furigana kalimat contoh', x: 16, y: 144, size: 13, weight: 'Medium', color: C['text/ink'] });
-addSegmentedControl(setDaily, '07 Pengaturan', {
-  items: ['Selalu', 'Ketuk', 'Mati'],
-  activeIndex: 1,
-  x: 16,
-  y: 166,
-  w: 318,
-  h: 44,
-  absX: 36,
-  absY: 298,
-});
-
-// Algoritma SRS (v0.6.0!)
-makeRect({ parent: setDaily, x: 16, y: 220, w: 318, h: 1, fill: C['border/subtle'] });
-makeText({ parent: setDaily, text: 'Algoritma SRS', x: 16, y: 230, size: 13, weight: 'Medium', color: C['text/ink'] });
+makeText({ parent: setDaily, text: 'Algoritma SRS', x: 16, y: 98, size: 13, weight: 'Medium', color: C['text/ink'] });
 addSegmentedControl(setDaily, '07 Pengaturan', {
   items: ['Klasik 0–5', 'FSRS Adaptif'],
   activeIndex: 1,
   x: 16,
-  y: 252,
+  y: 120,
   w: 318,
   h: 44,
   absX: 36,
-  absY: 384,
+  absY: 250,
 });
 
-// Mode ketik bacaan (Stage 2+) (v0.6.0!)
-makeRect({ parent: setDaily, x: 16, y: 306, w: 318, h: 1, fill: C['border/subtle'] });
-makeText({ parent: setDaily, text: 'Mode ketik bacaan (Stage 2+)', x: 16, y: 320, w: 250, size: 13, weight: 'Medium', color: C['text/ink'] });
-addToggleSwitch(setDaily, 290, 315, true);
+// Mode ketik bacaan (Stage 2+)
+makeRect({ parent: setDaily, x: 16, y: 174, w: 318, h: 1, fill: C['border/subtle'] });
+makeText({ parent: setDaily, text: 'Mode ketik bacaan (Stage 2+)', x: 16, y: 188, w: 250, size: 13, weight: 'Medium', color: C['text/ink'] });
+addToggleSwitch(setDaily, 290, 183, true);
 
-// Ingat dulu
-makeRect({ parent: setDaily, x: 16, y: 352, w: 318, h: 1, fill: C['border/subtle'] });
-makeText({ parent: setDaily, text: 'Ingat dulu: Ketuk · 10 kartu/hari', x: 16, y: 366, w: 318, size: 12, color: C['text/muted'] });
+// Furigana kalimat contoh
+makeRect({ parent: setDaily, x: 16, y: 220, w: 318, h: 1, fill: C['border/subtle'] });
+makeText({ parent: setDaily, text: 'Furigana · TTS otomatis · Ingat dulu', x: 16, y: 236, w: 318, size: 12, color: C['text/muted'] });
 
-// AI GENERATOR (DEEPSEEK)
-makeText({ parent: S.s07, text: 'AI GENERATOR (DEEPSEEK)', x: 20, y: 540, size: 11, weight: 'SemiBold', color: C['text/muted'] });
+// PENGINGAT HARIAN (OFFLINE) — v0.7.0!
+makeText({ parent: S.s07, text: 'PENGINGAT HARIAN (OFFLINE)', x: 20, y: 430, size: 11, weight: 'SemiBold', color: C['text/muted'] });
 
-const setAi = makeFrame({
+const setNotif = makeFrame({
   parent: S.s07,
   x: 20,
-  y: 560,
+  y: 448,
   w: 350,
-  h: 110,
-  name: 'Settings/DeepSeekAI',
+  h: 222,
+  name: 'Settings/DailyReminder',
   fill: C['bg/surface'],
   stroke: C['border/subtle'],
   radius: 14,
 });
-makeText({ parent: setAi, text: 'DeepSeek API Key (lokal saja)', x: 16, y: 14, w: 230, size: 13, weight: 'Medium', color: C['text/ink'] });
-const keyBadge = makeFrame({ parent: setAi, x: 262, y: 12, w: 72, h: 24, fill: C['bg/surface-alt'], radius: 999 });
-makeText({ parent: keyBadge, text: 'Aktif', x: 0, y: 5, w: 72, size: 11, weight: 'SemiBold', color: C['accent/text'], align: 'center' });
-addButton(setAi, null, { label: 'Simpan Kunci', x: 16, y: 52, w: 154, h: 44, variant: 'primary', fontSize: 13 });
-trackTouchTarget('07 Pengaturan', 'SaveAIKey', 36, 612, 154, 44);
-addButton(setAi, null, { label: 'Tes Koneksi', x: 180, y: 52, w: 154, h: 44, variant: 'secondary', fontSize: 13 });
-trackTouchTarget('07 Pengaturan', 'TestAIKey', 200, 612, 154, 44);
+makeText({ parent: setNotif, text: 'Aktifkan pengingat harian', x: 16, y: 16, w: 230, size: 13, weight: 'Medium', color: C['text/ink'] });
+addToggleSwitch(setNotif, 290, 12, true);
+makeRect({ parent: setNotif, x: 16, y: 48, w: 318, h: 1, fill: C['border/subtle'] });
+makeText({ parent: setNotif, text: 'Jam pengingat', x: 16, y: 64, w: 160, size: 13, weight: 'Medium', color: C['text/ink'] });
+const timeBox = makeFrame({ parent: setNotif, x: 252, y: 56, w: 82, h: 32, fill: C['bg/canvas'], stroke: C['border/subtle'], radius: 8 });
+makeText({ parent: timeBox, text: '20:00', x: 0, y: 7, w: 82, size: 13, weight: 'Bold', color: C['text/ink'], align: 'center' });
+
+// 7 Day chips (Sen..Min)
+const dayLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+dayLabels.forEach((dl, idx) => {
+  const dx = 16 + idx * 46;
+  const isAct = idx < 6;
+  const chip = makeFrame({
+    parent: setNotif,
+    x: dx,
+    y: 100,
+    w: 42,
+    h: 34,
+    fill: isAct ? C['accent/primary'] : C['bg/canvas'],
+    stroke: isAct ? undefined : C['border/subtle'],
+    radius: 8,
+  });
+  makeText({ parent: chip, text: dl, x: 0, y: 9, w: 42, size: 11, weight: 'SemiBold', color: isAct ? C['accent/on-primary'] : C['text/muted'], align: 'center' });
+});
+
+// Custom message + Save / Test buttons
+makeText({ parent: setNotif, text: 'Waktunya latihan 5 menit di Kotodama!', x: 16, y: 144, w: 318, size: 12, color: C['text/muted'] });
+addButton(setNotif, null, { label: 'Simpan Jadwal', x: 16, y: 166, w: 154, h: 44, variant: 'primary', fontSize: 13 });
+trackTouchTarget('07 Pengaturan', 'SaveNotif', 36, 614, 154, 44);
+addButton(setNotif, null, { label: 'Tes Notifikasi', x: 180, y: 166, w: 154, h: 44, variant: 'secondary', fontSize: 13 });
+trackTouchTarget('07 Pengaturan', 'TestNotif', 200, 614, 154, 44);
 
 // KOLEKSI KARTU (CSV)
 const csvRow = makeFrame({

@@ -82,6 +82,25 @@ pub mod raw_ai {
     }
 }
 
+pub mod raw_notif {
+    use super::*;
+
+    #[wasm_bindgen(js_namespace = ["kd", "notif"])]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = syncSchedule)]
+        pub async fn sync_schedule(
+            enabled: bool,
+            hour: u32,
+            minute: u32,
+            days_csv: &str,
+            body_text: &str,
+        ) -> Result<JsValue, JsValue>;
+
+        #[wasm_bindgen(catch, js_name = sendTest)]
+        pub async fn send_test(body_text: &str) -> Result<JsValue, JsValue>;
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct PickedFile {
     pub name: String,
@@ -491,4 +510,67 @@ pub async fn ai_chat_json(
         })?;
     val.as_string()
         .ok_or_else(|| "Respons AI kosong".to_string())
+}
+
+/// Inserts multiple review events in a single SQLite batch transaction (v0.7.0 bulk mark/unmark).
+pub async fn db_insert_reviews_batch(events: &[ReviewEvent]) -> Result<(), String> {
+    if events.is_empty() {
+        return Ok(());
+    }
+    let stmts: Vec<serde_json::Value> = events
+        .iter()
+        .map(|ev| {
+            serde_json::json!({
+                "sql": "INSERT INTO reviews (card_guid, ts, correct, qtype, hinted, srs_counted, session_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "params": [
+                    ev.card_guid,
+                    ev.ts,
+                    ev.correct,
+                    ev.qtype,
+                    ev.hinted,
+                    ev.srs_counted,
+                    ev.session_id
+                ]
+            })
+        })
+        .collect();
+    let json = serde_json::to_string(&stmts).map_err(|e| e.to_string())?;
+    raw_db::exec_batch(&json)
+        .await
+        .map(|_| ())
+        .map_err(js_err_string)
+}
+
+/// Syncs offline recurring Android local notifications via `@capacitor/local-notifications`.
+pub async fn notif_sync_schedule(
+    enabled: bool,
+    hour: u32,
+    minute: u32,
+    days_csv: &str,
+    body_text: &str,
+) -> Result<String, String> {
+    let val = raw_notif::sync_schedule(enabled, hour, minute, days_csv, body_text)
+        .await
+        .map_err(|e| {
+            if let Ok(msg) = js_sys::Reflect::get(&e, &JsValue::from_str("message"))
+                && let Some(s) = msg.as_string()
+            {
+                return s;
+            }
+            js_err_string(e)
+        })?;
+    Ok(val.as_string().unwrap_or_default())
+}
+
+/// Sends a one-shot test local notification (~2 seconds delay).
+pub async fn notif_send_test(body_text: &str) -> Result<String, String> {
+    let val = raw_notif::send_test(body_text).await.map_err(|e| {
+        if let Ok(msg) = js_sys::Reflect::get(&e, &JsValue::from_str("message"))
+            && let Some(s) = msg.as_string()
+        {
+            return s;
+        }
+        js_err_string(e)
+    })?;
+    Ok(val.as_string().unwrap_or_default())
 }

@@ -4,6 +4,7 @@ import { CapacitorSQLite } from '@capacitor-community/sqlite';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 const DB_NAME = 'kotodama';
 const isNative = Capacitor.isNativePlatform();
@@ -464,4 +465,95 @@ const ai = {
   },
 };
 
-window.kd = { db, files, tts, app, ai };
+const NOTIF_CHANNEL_ID = 'kotodama_reminder';
+const REMINDER_IDS = [701, 702, 703, 704, 705, 706, 707];
+
+async function ensureNotifPermission() {
+  if (!isNative) return false;
+  let perm = await LocalNotifications.checkPermissions();
+  if (perm.display !== 'granted') {
+    perm = await LocalNotifications.requestPermissions();
+  }
+  if (perm.display !== 'granted') {
+    throw toErr('NOTIF_DENIED', new Error('Izin notifikasi belum diaktifkan di Android.'));
+  }
+  try {
+    await LocalNotifications.createChannel({
+      id: NOTIF_CHANNEL_ID,
+      name: 'Pengingat Harian Kotodama',
+      description: 'Pengingat latihan harian bahasa Jepang (offline)',
+      importance: 4,
+      visibility: 1,
+      vibration: true,
+    });
+  } catch {
+    // Channel may already exist on older/newer Android builds
+  }
+  return true;
+}
+
+const notif = {
+  async syncSchedule(enabled, hour, minute, daysCsv, bodyText) {
+    if (!isNative) {
+      return enabled ? 'Jadwal tersimpan (notifikasi lokal aktif di Android).' : 'Pengingat dimatikan.';
+    }
+    try {
+      await LocalNotifications.cancel({
+        notifications: REMINDER_IDS.map((id) => ({ id })),
+      });
+    } catch {
+      // Ignore cancel errors if none scheduled yet
+    }
+    if (!enabled) {
+      return 'Pengingat harian dimatikan.';
+    }
+    const days = String(daysCsv || '')
+      .split(',')
+      .map((s) => parseInt(s.trim(), 10))
+      .filter((n) => n >= 1 && n <= 7);
+    if (days.length === 0) {
+      return 'Pilih minimal 1 hari untuk mengaktifkan pengingat.';
+    }
+    await ensureNotifPermission();
+    const h = Math.max(0, Math.min(23, Number(hour) || 20));
+    const m = Math.max(0, Math.min(59, Number(minute) || 0));
+    const body = String(bodyText || '').trim() || 'Waktunya latihan 5 menit di Kotodama!';
+    const notifications = days.map((weekday) => ({
+      id: 700 + weekday,
+      title: 'Kotodama · Latihan Harian',
+      body,
+      channelId: NOTIF_CHANNEL_ID,
+      schedule: {
+        on: { weekday, hour: h, minute: m },
+        allowWhileIdle: true,
+      },
+    }));
+    await LocalNotifications.schedule({ notifications });
+    const hh = String(h).padStart(2, '0');
+    const mm = String(m).padStart(2, '0');
+    return `Pengingat dijadwalkan pukul ${hh}:${mm} (${days.length} hari/minggu).`;
+  },
+
+  async sendTest(bodyText) {
+    if (!isNative) {
+      return 'Mode browser: tes notifikasi hanya tampil di HP Android.';
+    }
+    await ensureNotifPermission();
+    const body = String(bodyText || '').trim() || 'Waktunya latihan 5 menit di Kotodama!';
+    const at = new Date(Date.now() + 2000);
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: 799,
+          title: 'Kotodama · Tes Pengingat',
+          body,
+          channelId: NOTIF_CHANNEL_ID,
+          schedule: { at, allowWhileIdle: true },
+        },
+      ],
+    });
+    return 'Notifikasi uji dikirim — muncul dalam ~2 detik!';
+  },
+};
+
+window.kd = { db, files, tts, app, ai, notif };

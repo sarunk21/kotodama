@@ -342,7 +342,7 @@ fn option_label(card: &Card, qtype: QType) -> String {
         QType::KanjiToReading | QType::KanjiInWordReading | QType::TermToReading => {
             card.reading_kana.clone()
         }
-        QType::MarkKnown => card.term.clone(),
+        QType::MarkKnown | QType::UnmarkKnown => card.term.clone(),
     }
 }
 
@@ -546,7 +546,7 @@ fn build_question_with_qtype(
             },
             "Dengarkan suara · Pilih arti yang tepat".to_string(),
         ),
-        QType::MarkKnown => return None,
+        QType::MarkKnown | QType::UnmarkKnown => return None,
     };
 
     // Candidate distractors: same kind, prefer same script/group (kana) or same JLPT level
@@ -998,6 +998,20 @@ pub fn make_mark_known_event(card_guid: String, now_ms: i64) -> ReviewEvent {
         hinted: 0,
         srs_counted: 1,
         session_id: format!("known_{now_ms}"),
+    }
+}
+
+/// Creates an event-sourced `unmark_known` event that reverts a card back to Stage 0 (New)
+/// without inflating `total_wrong` or breaking Backup JSON merge semantics (v0.7.0).
+pub fn make_unmark_known_event(card_guid: String, now_ms: i64) -> ReviewEvent {
+    ReviewEvent {
+        card_guid,
+        ts: now_ms,
+        correct: 0,
+        qtype: QType::UnmarkKnown.as_str().to_string(),
+        hinted: 0,
+        srs_counted: 1,
+        session_id: format!("unmark_{now_ms}"),
     }
 }
 

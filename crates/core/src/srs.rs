@@ -56,7 +56,12 @@ fn derive_classic(events: &[ReviewEvent], now_ms: i64) -> CardState {
     let mut manual_due = false;
 
     for ev in &counted {
-        if ev.qtype == "mark_known" && ev.correct == 1 {
+        if ev.qtype == "unmark_known" {
+            stage = 0;
+            last_ts = None;
+            manual_due = false;
+            continue;
+        } else if ev.qtype == "mark_known" && ev.correct == 1 {
             stage = stage.max(MASTERED_STAGE);
             manual_due = false;
         } else if ev.qtype == "reset_due" {
@@ -85,14 +90,14 @@ fn derive_classic(events: &[ReviewEvent], now_ms: i64) -> CardState {
     };
 
     let mastered = stage >= MASTERED_STAGE;
-    let is_new = counted.is_empty();
+    let is_new = stage == 0;
     let is_due = due_at.is_some_and(|d| now_ms >= d);
 
     let recent_wrong = counted
         .iter()
         .rev()
         .take(3)
-        .filter(|e| e.correct == 0)
+        .filter(|e| e.correct == 0 && e.qtype != "unmark_known" && e.qtype != "reset_due")
         .count();
     let is_leech = recent_wrong >= 2 || (total_wrong >= 3 && !mastered);
 
@@ -142,6 +147,13 @@ fn derive_fsrs(events: &[ReviewEvent], now_ms: i64) -> CardState {
     let mut manual_due = false;
 
     for ev in &counted {
+        if ev.qtype == "unmark_known" {
+            stability = 0.0;
+            difficulty = 5.0;
+            last_ts = None;
+            manual_due = false;
+            continue;
+        }
         if ev.qtype == "mark_known" && ev.correct == 1 {
             stability = stability.max(10.0);
             difficulty = difficulty.min(4.0);
@@ -193,6 +205,23 @@ fn derive_fsrs(events: &[ReviewEvent], now_ms: i64) -> CardState {
         last_ts = Some(ev.ts);
     }
 
+    if last_ts.is_none() {
+        return CardState {
+            stage: 0,
+            last_ts: None,
+            due_at: None,
+            mastered: false,
+            is_new: true,
+            is_due: false,
+            is_leech: false,
+            total_reviews: counted.len() as u32,
+            total_wrong,
+            stability_days: None,
+            difficulty: None,
+            retrievability_pct: None,
+        };
+    }
+
     // For desired retention R = 0.90, FSRS interval I = round(S * 9 * (1/0.9 - 1)) = round(S)
     let interval_days = (stability.round() as i64).clamp(1, 365);
     let due_at = if manual_due {
@@ -226,7 +255,7 @@ fn derive_fsrs(events: &[ReviewEvent], now_ms: i64) -> CardState {
         .iter()
         .rev()
         .take(3)
-        .filter(|e| e.correct == 0)
+        .filter(|e| e.correct == 0 && e.qtype != "unmark_known" && e.qtype != "reset_due")
         .count();
     let is_leech = recent_wrong >= 2 || (total_wrong >= 3 && !mastered);
 

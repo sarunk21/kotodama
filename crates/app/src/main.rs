@@ -8,8 +8,8 @@ use kotodama_core::drill::{
     DrillConfig, SessionState, advance_session, build_free_practice_session,
     build_leech_session_with_mode, build_lesson_free_session, build_lesson_srs_session_with_mode,
     build_listening_session, build_missed_review_session, build_session, compute_home_summary,
-    group_reviews_by_card, make_mark_known_event, make_reset_due_event, submit_answer,
-    submit_typed_answer,
+    group_reviews_by_card, make_mark_known_event, make_reset_due_event, make_unmark_known_event,
+    submit_answer, submit_typed_answer,
 };
 use kotodama_core::furigana::{parse_furigana, strip_furigana};
 use kotodama_core::romaji_ime::romaji_to_hiragana_live;
@@ -181,6 +181,12 @@ struct FeedbackState {
 }
 
 #[derive(Debug, Clone)]
+enum KnownConfirmAction {
+    Mark(Vec<String>),
+    Unmark(Vec<String>),
+}
+
+#[derive(Debug, Clone)]
 struct CsvDraft {
     filename: String,
     file_kb: usize,
@@ -222,6 +228,10 @@ fn App() -> impl IntoView {
     let (ai_preview_cards, set_ai_preview_cards) = signal(Vec::<Card>::new());
     let (browse_query, set_browse_query) = signal(String::new());
     let (browse_limit, set_browse_limit) = signal(50_usize);
+    let (select_mode, set_select_mode) = signal(false);
+    let (selected_guids, set_selected_guids) = signal(HashSet::<String>::new());
+    let (known_confirm, set_known_confirm) = signal(Option::<KnownConfirmAction>::None);
+    let (notif_msg_input, set_notif_msg_input) = signal(String::new());
     let (detail_stack, set_detail_stack) = signal(Vec::<String>::new());
     let (drill_return, set_drill_return) = signal(Screen::Home);
     let (confirm_exit_drill, set_confirm_exit_drill) = signal(false);
@@ -365,6 +375,39 @@ fn App() -> impl IntoView {
             .get("typing_mode")
             .is_some_and(|v| v == "1" || v == "true")
     };
+    let notif_enabled = move || {
+        settings
+            .get()
+            .get("notif_enabled")
+            .is_some_and(|v| v == "1" || v == "true")
+    };
+    let notif_time = move || {
+        settings
+            .get()
+            .get("notif_time")
+            .cloned()
+            .filter(|s| s.len() == 5 && s.contains(':'))
+            .unwrap_or_else(|| "20:00".to_string())
+    };
+    let notif_days_csv = move || {
+        settings
+            .get()
+            .get("notif_days")
+            .cloned()
+            .unwrap_or_else(|| "1,2,3,4,5,6,7".to_string())
+    };
+    let notif_body = move || {
+        let draft = notif_msg_input.get();
+        if !draft.trim().is_empty() {
+            return draft;
+        }
+        settings
+            .get()
+            .get("notif_body")
+            .cloned()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| i18n::SETTINGS_NOTIF_DEFAULT_MSG.to_string())
+    };
     let is_dusk = move || settings.get().get("theme").is_some_and(|v| v == "dusk");
     let furigana_mode = move || {
         settings
@@ -414,64 +457,73 @@ fn App() -> impl IntoView {
         set_screen.set(drill_return.get_untracked());
     };
 
-    let handle_back = move || match screen.get_untracked() {
-        Screen::Detail => {
-            let popped_to_prev = detail_stack.get_untracked().len() > 1;
-            if popped_to_prev {
-                set_detail_stack.update(|st| {
-                    st.pop();
-                });
-            } else {
-                set_detail_stack.set(Vec::new());
-                set_screen.set(Screen::Browse);
+    let handle_back = move || {
+        if known_confirm.get_untracked().is_some() {
+            set_known_confirm.set(None);
+            return;
+        }
+        match screen.get_untracked() {
+            Screen::Detail => {
+                let popped_to_prev = detail_stack.get_untracked().len() > 1;
+                if popped_to_prev {
+                    set_detail_stack.update(|st| {
+                        st.pop();
+                    });
+                } else {
+                    set_detail_stack.set(Vec::new());
+                    set_screen.set(Screen::Browse);
+                }
             }
-        }
-        Screen::Browse => {
-            if show_add_card.get_untracked() {
-                set_show_add_card.set(false);
-            } else if browse_lesson.get_untracked().is_some() {
-                set_browse_lesson.set(None);
-            } else if !browse_query.get_untracked().trim().is_empty() {
-                set_browse_query.set(String::new());
-                set_browse_limit.set(50);
-            } else {
-                set_screen.set(Screen::Home);
+            Screen::Browse => {
+                if select_mode.get_untracked() {
+                    set_select_mode.set(false);
+                    set_selected_guids.set(HashSet::new());
+                } else if show_add_card.get_untracked() {
+                    set_show_add_card.set(false);
+                } else if browse_lesson.get_untracked().is_some() {
+                    set_browse_lesson.set(None);
+                } else if !browse_query.get_untracked().trim().is_empty() {
+                    set_browse_query.set(String::new());
+                    set_browse_limit.set(50);
+                } else {
+                    set_screen.set(Screen::Home);
+                }
             }
-        }
-        Screen::Settings => {
-            if confirm_del_csv.get_untracked() {
-                set_confirm_del_csv.set(false);
-            } else {
-                set_screen.set(Screen::Home);
+            Screen::Settings => {
+                if confirm_del_csv.get_untracked() {
+                    set_confirm_del_csv.set(false);
+                } else {
+                    set_screen.set(Screen::Home);
+                }
             }
-        }
-        Screen::CsvPreview | Screen::CsvDone => {
-            set_screen.set(Screen::Settings);
-        }
-        Screen::Drill => {
-            if confirm_exit_drill.get_untracked() {
-                set_confirm_exit_drill.set(false);
-            } else {
-                set_confirm_exit_drill.set(true);
+            Screen::CsvPreview | Screen::CsvDone => {
+                set_screen.set(Screen::Settings);
             }
-        }
-        Screen::Summary => {
-            set_screen.set(drill_return.get_untracked());
-        }
-        Screen::Home => {
-            let now = platform::now_ms();
-            let prev = last_back_ms.get_untracked();
-            if now - prev <= 2000 {
-                platform::exit_app();
-            } else {
-                set_last_back_ms.set(now);
-                set_exit_toast.set(true);
-                platform::clear_timeout(exit_toast_handle.get_untracked());
-                let h = platform::set_timeout_ms(2000, move || {
-                    set_exit_toast.set(false);
-                    set_exit_toast_handle.set(0);
-                });
-                set_exit_toast_handle.set(h);
+            Screen::Drill => {
+                if confirm_exit_drill.get_untracked() {
+                    set_confirm_exit_drill.set(false);
+                } else {
+                    set_confirm_exit_drill.set(true);
+                }
+            }
+            Screen::Summary => {
+                set_screen.set(drill_return.get_untracked());
+            }
+            Screen::Home => {
+                let now = platform::now_ms();
+                let prev = last_back_ms.get_untracked();
+                if now - prev <= 2000 {
+                    platform::exit_app();
+                } else {
+                    set_last_back_ms.set(now);
+                    set_exit_toast.set(true);
+                    platform::clear_timeout(exit_toast_handle.get_untracked());
+                    let h = platform::set_timeout_ms(2000, move || {
+                        set_exit_toast.set(false);
+                        set_exit_toast_handle.set(0);
+                    });
+                    set_exit_toast_handle.set(h);
+                }
             }
         }
     };
@@ -1201,12 +1253,81 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
         });
     };
 
-    let mark_card_known = move |guid: String| {
-        let ev = make_mark_known_event(guid, platform::now_ms());
-        set_reviews.update(|r| r.push(ev.clone()));
-        set_banner_msg.set(Some(i18n::DETAIL_MARKED_OK.to_string()));
+    let execute_known_action = move |action: KnownConfirmAction| {
+        platform::haptic_tap();
+        let now = platform::now_ms();
+        let (is_mark, guids) = match action {
+            KnownConfirmAction::Mark(g) => (true, g),
+            KnownConfirmAction::Unmark(g) => (false, g),
+        };
+        if guids.is_empty() {
+            set_known_confirm.set(None);
+            return;
+        }
+        let cnt = guids.len();
+        let events: Vec<ReviewEvent> = guids
+            .into_iter()
+            .enumerate()
+            .map(|(i, guid)| {
+                let ts = now + (i as i64);
+                if is_mark {
+                    make_mark_known_event(guid, ts)
+                } else {
+                    make_unmark_known_event(guid, ts)
+                }
+            })
+            .collect();
+        set_reviews.update(|r| r.extend(events.clone()));
+        set_known_confirm.set(None);
+        set_select_mode.set(false);
+        set_selected_guids.set(HashSet::new());
+        let msg = if is_mark {
+            if cnt == 1 {
+                i18n::DETAIL_MARKED_OK.to_string()
+            } else {
+                format!("{cnt} kartu ditandai sudah hafal (Stage 3).")
+            }
+        } else if cnt == 1 {
+            i18n::DETAIL_UNMARKED_OK.to_string()
+        } else {
+            format!("Status hafal dibatalkan untuk {cnt} kartu.")
+        };
+        set_banner_msg.set(Some(msg));
         spawn_local(async move {
-            let _ = platform::db_insert_review(&ev).await;
+            let _ = platform::db_insert_reviews_batch(&events).await;
+        });
+    };
+
+    let sync_notif_now = move |enabled: bool, time_str: String, days_csv: String, body: String| {
+        let mut parts = time_str.split(':');
+        let hour = parts
+            .next()
+            .and_then(|s| s.parse::<u32>().ok())
+            .unwrap_or(20)
+            .min(23);
+        let minute = parts
+            .next()
+            .and_then(|s| s.parse::<u32>().ok())
+            .unwrap_or(0)
+            .min(59);
+        update_setting(
+            "notif_enabled",
+            if enabled { "1".into() } else { "0".into() },
+        );
+        update_setting("notif_time", format!("{hour:02}:{minute:02}"));
+        update_setting("notif_days", days_csv.clone());
+        update_setting("notif_body", body.clone());
+        spawn_local(async move {
+            match platform::notif_sync_schedule(enabled, hour, minute, &days_csv, &body).await {
+                Ok(msg) if !msg.is_empty() => set_banner_msg.set(Some(msg)),
+                Ok(_) => {}
+                Err(e) => {
+                    if enabled {
+                        update_setting("notif_enabled", "0".into());
+                    }
+                    set_banner_msg.set(Some(e));
+                }
+            }
         });
     };
 
@@ -1896,14 +2017,86 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                         matched.into_iter().take(limit).collect()
                     };
 
+                    let can_select = !is_kotoba_lessons && !page_items.is_empty();
+                    let in_select = select_mode.get() && can_select;
+                    let sel_set = selected_guids.get();
+                    let sel_cnt = sel_set.len();
+                    let visible_guids: Vec<String> =
+                        page_items.iter().map(|(c, _, _, _)| c.guid.clone()).collect();
+                    let visible_unmastered_guids: Vec<String> = page_items
+                        .iter()
+                        .filter(|(_, _, mastered, _)| !*mastered)
+                        .map(|(c, _, _, _)| c.guid.clone())
+                        .collect();
+                    let all_visible_selected = !visible_guids.is_empty()
+                        && visible_guids.iter().all(|g| sel_set.contains(g));
+
                     view! {
-                        <header class="app-bar">
-                            <div class="title-block">
-                                <div class="app-kicker">{i18n::BROWSE_KICKER}</div>
-                                <h1 class="app-title">{i18n::BROWSE_TITLE}</h1>
-                            </div>
-                            <span class="badge">{format!("{total_matched} kartu")}</span>
-                        </header>
+                        {if in_select {
+                            let vg_all = visible_guids.clone();
+                            let vg_unm = visible_unmastered_guids.clone();
+                            view! {
+                                <header class="app-bar app-bar-cab">
+                                    <div class="app-bar-left">
+                                        <button class="icon-btn cab-icon" aria-label="Batal pilih" on:click=move |_| {
+                                            platform::haptic_tap();
+                                            set_select_mode.set(false);
+                                            set_selected_guids.set(HashSet::new());
+                                        }>
+                                            <span inner_html=ICON_X></span>
+                                        </button>
+                                        <h1 class="app-title cab-title">{format!("{sel_cnt} dipilih")}</h1>
+                                    </div>
+                                    <div class="cab-actions">
+                                        {if !vg_unm.is_empty() {
+                                            view! {
+                                                <button class="cab-btn" on:click=move |_| {
+                                                    platform::haptic_tap();
+                                                    let set: HashSet<String> = vg_unm.iter().cloned().collect();
+                                                    set_selected_guids.set(set);
+                                                }>"Belum Hafal"</button>
+                                            }.into_any()
+                                        } else {
+                                            view! { <span></span> }.into_any()
+                                        }}
+                                        <button class="cab-btn" on:click=move |_| {
+                                            platform::haptic_tap();
+                                            if all_visible_selected {
+                                                set_selected_guids.set(HashSet::new());
+                                            } else {
+                                                let set: HashSet<String> = vg_all.iter().cloned().collect();
+                                                set_selected_guids.set(set);
+                                            }
+                                        }>
+                                            {if all_visible_selected { "Reset" } else { "Semua" }}
+                                        </button>
+                                    </div>
+                                </header>
+                            }.into_any()
+                        } else {
+                            view! {
+                                <header class="app-bar">
+                                    <div class="title-block">
+                                        <div class="app-kicker">{i18n::BROWSE_KICKER}</div>
+                                        <h1 class="app-title">{i18n::BROWSE_TITLE}</h1>
+                                    </div>
+                                    <div class="row-right">
+                                        <span class="badge">{format!("{total_matched} kartu")}</span>
+                                        {if can_select {
+                                            view! {
+                                                <button class="select-pill" on:click=move |_| {
+                                                    platform::haptic_tap();
+                                                    set_select_mode.set(true);
+                                                    set_selected_guids.set(HashSet::new());
+                                                }>"Pilih"</button>
+                                            }.into_any()
+                                        } else {
+                                            view! { <span></span> }.into_any()
+                                        }}
+                                    </div>
+                                </header>
+                            }.into_any()
+                        }}
                         <main class="content">
                             <div class="search-box">
                                 <span inner_html=ICON_SEARCH></span>
@@ -1973,17 +2166,34 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                     {cells.into_iter().map(|slot| {
                                                         if let Some((c, stage, mastered, _)) = slot {
                                                             let guid = c.guid.clone();
-                                                            let cls = if mastered {
+                                                            let is_sel = in_select && sel_set.contains(&guid);
+                                                            let base_cls = if mastered {
                                                                 "kana-cell cell-mastered"
                                                             } else if stage > 0 {
                                                                 "kana-cell cell-learning"
                                                             } else {
                                                                 "kana-cell cell-new"
                                                             };
+                                                            let cls = if is_sel {
+                                                                format!("{base_cls} cell-selected")
+                                                            } else {
+                                                                base_cls.to_string()
+                                                            };
                                                             view! {
                                                                 <button class=cls on:click=move |_| {
-                                                                    open_detail(guid.clone());
+                                                                    if in_select {
+                                                                        platform::haptic_tap();
+                                                                        let g = guid.clone();
+                                                                        set_selected_guids.update(|s| {
+                                                                            if !s.remove(&g) {
+                                                                                s.insert(g);
+                                                                            }
+                                                                        });
+                                                                    } else {
+                                                                        open_detail(guid.clone());
+                                                                    }
                                                                 }>
+                                                                    {is_sel.then(|| view! { <span class="cell-check">"✓"</span> })}
                                                                     <span class="kana-glyph">{c.term}</span>
                                                                     <span class="kana-romaji">{c.reading_romaji}</span>
                                                                 </button>
@@ -2018,18 +2228,35 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     <div class="kana-grid">
                                         {page_items.into_iter().map(|(c, stage, mastered, _)| {
                                             let guid = c.guid.clone();
+                                            let is_sel = in_select && sel_set.contains(&guid);
                                             let order_lbl = c.deck_order.map(|n| format!("#{n}")).unwrap_or_else(|| c.jlpt_display.clone());
-                                            let cls = if mastered {
+                                            let base_cls = if mastered {
                                                 "kana-cell cell-mastered"
                                             } else if stage > 0 {
                                                 "kana-cell cell-learning"
                                             } else {
                                                 "kana-cell cell-new"
                                             };
+                                            let cls = if is_sel {
+                                                format!("{base_cls} cell-selected")
+                                            } else {
+                                                base_cls.to_string()
+                                            };
                                             view! {
                                                 <button class=cls on:click=move |_| {
-                                                    open_detail(guid.clone());
+                                                    if in_select {
+                                                        platform::haptic_tap();
+                                                        let g = guid.clone();
+                                                        set_selected_guids.update(|s| {
+                                                            if !s.remove(&g) {
+                                                                s.insert(g);
+                                                            }
+                                                        });
+                                                    } else {
+                                                        open_detail(guid.clone());
+                                                    }
                                                 }>
+                                                    {is_sel.then(|| view! { <span class="cell-check">"✓"</span> })}
                                                     <span class="kana-glyph">{c.term}</span>
                                                     <span class="kana-romaji">{order_lbl}</span>
                                                 </button>
@@ -2209,13 +2436,29 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                             <div class="opt-stack">
                                                 {page_items.into_iter().map(|(c, stage, mastered, _leech)| {
                                                     let guid = c.guid.clone();
+                                                    let is_sel = in_select && sel_set.contains(&guid);
                                                     let meaning = c.display_meaning().to_string();
                                                     let tag = c.source_name.clone().unwrap_or_else(|| c.jlpt_display.clone());
                                                     let stage_lbl = if stage == 0 { "Baru" } else if mastered { "Dikuasai" } else { "Belajar" };
                                                     view! {
-                                                        <button class="card-row" on:click=move |_| {
-                                                            open_detail(guid.clone());
+                                                        <button class=if is_sel { "card-row row-selected" } else { "card-row" } on:click=move |_| {
+                                                            if in_select {
+                                                                platform::haptic_tap();
+                                                                let g = guid.clone();
+                                                                set_selected_guids.update(|s| {
+                                                                    if !s.remove(&g) {
+                                                                        s.insert(g);
+                                                                    }
+                                                                });
+                                                            } else {
+                                                                open_detail(guid.clone());
+                                                            }
                                                         }>
+                                                            {in_select.then(|| view! {
+                                                                <span class=if is_sel { "row-check on" } else { "row-check" }>
+                                                                    {if is_sel { "✓" } else { "" }}
+                                                                </span>
+                                                            })}
                                                             <div style="min-width:0;flex:1;">
                                                                 <div class="row-term">{c.term} <span class="muted-sm">{c.reading_kana}</span></div>
                                                                 <div class="row-meaning">{meaning}</div>
@@ -2228,7 +2471,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                             </div>
                                                             <div class="row-right">
                                                                 <span class="badge">{tag}</span>
-                                                                <span class="muted" inner_html=ICON_CHEVRON></span>
+                                                                {(!in_select).then(|| view! { <span class="muted" inner_html=ICON_CHEVRON></span> })}
                                                             </div>
                                                         </button>
                                                     }
@@ -2249,17 +2492,48 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 view! { <span></span> }.into_any()
                             }}
                         </main>
-                        <nav class="bottom-nav">
-                            <button class="nav-tab" on:click=move |_| set_screen.set(Screen::Home)>
-                                <span inner_html=ICON_HOME></span><span>{i18n::NAV_HOME}</span>
-                            </button>
-                            <button class="nav-tab active" on:click=move |_| set_screen.set(Screen::Browse)>
-                                <span inner_html=ICON_BROWSE></span><span>{i18n::NAV_BROWSE}</span>
-                            </button>
-                            <button class="nav-tab" on:click=move |_| set_screen.set(Screen::Settings)>
-                                <span inner_html=ICON_SETTINGS></span><span>{i18n::NAV_SETTINGS}</span>
-                            </button>
-                        </nav>
+                        {if in_select {
+                            let guids_for_mark: Vec<String> = sel_set.iter().cloned().collect();
+                            let guids_for_unmark = guids_for_mark.clone();
+                            view! {
+                                <div class="bulk-bar">
+                                    <button
+                                        class="btn btn-primary btn-sm"
+                                        disabled=sel_cnt == 0
+                                        on:click=move |_| {
+                                            platform::haptic_tap();
+                                            set_known_confirm.set(Some(KnownConfirmAction::Mark(guids_for_mark.clone())));
+                                        }
+                                    >
+                                        {format!("✓ Tandai Hafal ({sel_cnt})")}
+                                    </button>
+                                    <button
+                                        class="btn btn-secondary btn-sm"
+                                        disabled=sel_cnt == 0
+                                        on:click=move |_| {
+                                            platform::haptic_tap();
+                                            set_known_confirm.set(Some(KnownConfirmAction::Unmark(guids_for_unmark.clone())));
+                                        }
+                                    >
+                                        {format!("↺ Batal Hafal ({sel_cnt})")}
+                                    </button>
+                                </div>
+                            }.into_any()
+                        } else {
+                            view! {
+                                <nav class="bottom-nav">
+                                    <button class="nav-tab" on:click=move |_| set_screen.set(Screen::Home)>
+                                        <span inner_html=ICON_HOME></span><span>{i18n::NAV_HOME}</span>
+                                    </button>
+                                    <button class="nav-tab active" on:click=move |_| set_screen.set(Screen::Browse)>
+                                        <span inner_html=ICON_BROWSE></span><span>{i18n::NAV_BROWSE}</span>
+                                    </button>
+                                    <button class="nav-tab" on:click=move |_| set_screen.set(Screen::Settings)>
+                                        <span inner_html=ICON_SETTINGS></span><span>{i18n::NAV_SETTINGS}</span>
+                                    </button>
+                                </nav>
+                            }.into_any()
+                        }}
                     }.into_any()
                 }
 
@@ -2484,12 +2758,23 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                         <div class="footer-cta">
                             {if !st.mastered {
                                 view! {
-                                    <button class="btn btn-primary" on:click=move |_| mark_card_known(guid_for_known.clone())>
+                                    <button class="btn btn-primary" on:click=move |_| {
+                                        platform::haptic_tap();
+                                        set_known_confirm.set(Some(KnownConfirmAction::Mark(vec![guid_for_known.clone()])));
+                                    }>
                                         {i18n::DETAIL_MARK_KNOWN}
                                     </button>
                                 }.into_any()
                             } else {
-                                view! { <span></span> }.into_any()
+                                let g_unm = guid_for_known.clone();
+                                view! {
+                                    <button class="btn btn-secondary danger-text" on:click=move |_| {
+                                        platform::haptic_tap();
+                                        set_known_confirm.set(Some(KnownConfirmAction::Unmark(vec![g_unm.clone()])));
+                                    }>
+                                        {i18n::DETAIL_UNMARK_KNOWN}
+                                    </button>
+                                }.into_any()
                             }}
                             {if st.stage > 0 && !st.is_due {
                                 view! {
@@ -3165,6 +3450,117 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 }
                             </div>
 
+                            <div class="eyebrow">{i18n::SETTINGS_SECTION_NOTIF}</div>
+                            {
+                                let n_on = notif_enabled();
+                                let n_time = notif_time();
+                                let n_days_raw = notif_days_csv();
+                                let n_days_set: HashSet<u8> = n_days_raw
+                                    .split(',')
+                                    .filter_map(|s| s.trim().parse::<u8>().ok())
+                                    .collect();
+                                let n_body = notif_body();
+                                let n_time_toggle = n_time.clone();
+                                let n_days_toggle = n_days_raw.clone();
+                                let n_body_toggle = n_body.clone();
+                                let n_days_time = n_days_raw.clone();
+                                let n_body_time = n_body.clone();
+                                let n_time_save = n_time.clone();
+                                let n_days_save = n_days_raw.clone();
+                                let n_body_save = n_body.clone();
+                                let n_body_test = n_body.clone();
+                                // Capacitor weekday: 1=Sun, 2=Mon .. 7=Sat; display Mon..Sun
+                                let day_defs: [(u8, &str); 7] = [
+                                    (2, "Sen"),
+                                    (3, "Sel"),
+                                    (4, "Rab"),
+                                    (5, "Kam"),
+                                    (6, "Jum"),
+                                    (7, "Sab"),
+                                    (1, "Min"),
+                                ];
+                                view! {
+                                    <div class="setting-group">
+                                        <button class="setting-row" on:click=move |_| {
+                                            platform::haptic_tap();
+                                            sync_notif_now(
+                                                !n_on,
+                                                n_time_toggle.clone(),
+                                                n_days_toggle.clone(),
+                                                n_body_toggle.clone(),
+                                            );
+                                        }>
+                                            <span>{i18n::SETTINGS_NOTIF_ENABLE}</span>
+                                            <span class=if n_on { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
+                                        </button>
+                                        <div class="setting-block">
+                                            <div class="row-between">
+                                                <div class="setting-lbl">{i18n::SETTINGS_NOTIF_TIME}</div>
+                                                <input
+                                                    class="time-input"
+                                                    type="time"
+                                                    prop:value=n_time.clone()
+                                                    on:change=move |ev| {
+                                                        let val = event_target_value(&ev);
+                                                        sync_notif_now(n_on, val, n_days_time.clone(), n_body_time.clone());
+                                                    }
+                                                />
+                                            </div>
+                                            <div class="setting-lbl">{i18n::SETTINGS_NOTIF_DAYS}</div>
+                                            <div class="day-row">
+                                                {day_defs.into_iter().map(|(wd, lbl)| {
+                                                    let active = n_days_set.contains(&wd);
+                                                    let cur_set = n_days_set.clone();
+                                                    let t_cl = n_time.clone();
+                                                    let b_cl = n_body.clone();
+                                                    view! {
+                                                        <button
+                                                            class=if active { "day-chip active" } else { "day-chip" }
+                                                            on:click=move |_| {
+                                                                platform::haptic_tap();
+                                                                let mut next = cur_set.clone();
+                                                                if !next.remove(&wd) {
+                                                                    next.insert(wd);
+                                                                }
+                                                                let mut v: Vec<u8> = next.into_iter().collect();
+                                                                v.sort();
+                                                                let csv = v.into_iter().map(|d| d.to_string()).collect::<Vec<_>>().join(",");
+                                                                sync_notif_now(n_on, t_cl.clone(), csv, b_cl.clone());
+                                                            }
+                                                        >{lbl}</button>
+                                                    }
+                                                }).collect_view()}
+                                            </div>
+                                            <div class="setting-lbl">{i18n::SETTINGS_NOTIF_MSG}</div>
+                                            <input
+                                                class="field-input"
+                                                type="text"
+                                                maxlength="120"
+                                                placeholder=i18n::SETTINGS_NOTIF_DEFAULT_MSG
+                                                prop:value=n_body
+                                                on:input=move |ev| set_notif_msg_input.set(event_target_value(&ev))
+                                            />
+                                            <div class="ai-btn-row">
+                                                <button class="btn btn-primary btn-sm" on:click=move |_| {
+                                                    platform::haptic_tap();
+                                                    sync_notif_now(true, n_time_save.clone(), n_days_save.clone(), n_body_save.clone());
+                                                }>{i18n::SETTINGS_NOTIF_SAVE}</button>
+                                                <button class="btn btn-secondary btn-sm" on:click=move |_| {
+                                                    platform::haptic_tap();
+                                                    let msg_txt = n_body_test.clone();
+                                                    spawn_local(async move {
+                                                        match platform::notif_send_test(&msg_txt).await {
+                                                            Ok(m) => set_banner_msg.set(Some(m)),
+                                                            Err(e) => set_banner_msg.set(Some(e)),
+                                                        }
+                                                    });
+                                                }>{i18n::SETTINGS_NOTIF_TEST}</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            }
+
                             <div class="eyebrow">{i18n::SETTINGS_SECTION_AI}</div>
                             {
                                 let has_key = !deepseek_key().is_empty();
@@ -3389,6 +3785,53 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                     }.into_any()
                 }
             }}
+            {move || known_confirm.get().map(|act| {
+                let (title, body, ok_lbl, is_danger) = match &act {
+                    KnownConfirmAction::Mark(g) if g.len() == 1 => (
+                        "Tandai kartu sudah hafal?".to_string(),
+                        "Kartu akan langsung masuk status Dikuasai (Stage 3). Kamu bisa membatalkannya kapan saja.".to_string(),
+                        "Ya, Tandai Hafal".to_string(),
+                        false,
+                    ),
+                    KnownConfirmAction::Mark(g) => (
+                        format!("Tandai {} kartu sudah hafal?", g.len()),
+                        "Semua kartu terpilih akan masuk status Dikuasai (Stage 3). Bisa dibatalkan kapan saja lewat Batal Hafal.".to_string(),
+                        format!("Ya, Tandai {} Hafal", g.len()),
+                        false,
+                    ),
+                    KnownConfirmAction::Unmark(g) if g.len() == 1 => (
+                        "Batalkan status hafal?".to_string(),
+                        "Kartu akan dikembalikan ke status Baru (Stage 0) agar muncul lagi saat latihan SRS.".to_string(),
+                        "Ya, Batalkan Hafal".to_string(),
+                        true,
+                    ),
+                    KnownConfirmAction::Unmark(g) => (
+                        format!("Batalkan status hafal {} kartu?", g.len()),
+                        "Semua kartu terpilih akan dikembalikan ke status Baru (Stage 0) dan siap dilatih lagi.".to_string(),
+                        format!("Ya, Batalkan {} Kartu", g.len()),
+                        true,
+                    ),
+                };
+                let act_ok = act.clone();
+                view! {
+                    <div class="sheet-backdrop" on:click=move |_| set_known_confirm.set(None)>
+                        <div class="sheet-panel" on:click=move |ev| ev.stop_propagation()>
+                            <div class="sheet-title">{title}</div>
+                            <div class="muted-sm mt-10">{body}</div>
+                            <div class="opt-stack mt-14">
+                                <button
+                                    class=if is_danger { "btn danger-btn" } else { "btn btn-primary" }
+                                    on:click=move |_| execute_known_action(act_ok.clone())
+                                >{ok_lbl}</button>
+                                <button class="btn btn-secondary" on:click=move |_| {
+                                    platform::haptic_tap();
+                                    set_known_confirm.set(None);
+                                }>"Batal"</button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            })}
             {move || banner_msg.get().map(|m| {
                 let lower = m.to_lowercase();
                 let tone = if lower.contains("gagal")
@@ -3752,6 +4195,55 @@ body.kb-open .floating-toast { bottom: 12px; }
 .btn-ghost {
   width: 100%; min-height: 44px; border: 0; background: transparent;
   color: var(--accent-text); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.app-bar-cab { background: var(--primary); color: var(--on-primary); border-bottom-color: var(--primary-edge); }
+.cab-icon { color: var(--on-primary); }
+.cab-title { color: var(--on-primary); font-size: 18px; }
+.cab-actions { display: flex; align-items: center; gap: 6px; }
+.cab-btn {
+  min-height: 36px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.14);
+  color: var(--on-primary); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.select-pill {
+  min-height: 34px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--accent-text); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.kana-cell { position: relative; }
+.kana-cell.cell-selected {
+  border: 2px solid var(--primary) !important; background: var(--learn-bg) !important;
+  transform: scale(0.96);
+}
+.cell-check {
+  position: absolute; top: 3px; right: 3px; width: 17px; height: 17px; border-radius: 999px;
+  background: var(--primary); color: var(--on-primary);
+  font-size: 10px; font-weight: 800; display: grid; place-items: center; line-height: 1;
+}
+.card-row.row-selected { border-color: var(--primary); background: var(--learn-bg); }
+.row-check {
+  width: 22px; height: 22px; flex: 0 0 22px; border-radius: 999px;
+  border: 2px solid var(--border); background: var(--surface);
+  display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--on-primary);
+}
+.row-check.on { border-color: var(--primary); background: var(--primary); }
+.bulk-bar {
+  flex: 0 0 auto; background: var(--surface); border-top: 1px solid var(--border);
+  padding: 10px 16px calc(env(safe-area-inset-bottom, 12px) + 10px);
+  display: flex; gap: 10px;
+}
+.bulk-bar .btn { flex: 1; }
+.bulk-bar .btn:disabled { opacity: 0.45; }
+.day-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.day-chip {
+  min-height: 38px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.day-chip.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.time-input {
+  min-height: 40px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+  font-size: 15px; font-weight: 700; font-family: inherit;
 }
 svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 svg.ic-sm { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

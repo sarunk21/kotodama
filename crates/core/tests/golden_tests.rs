@@ -675,3 +675,51 @@ fn golden_v060_cloze_sentence_stage2_and_kanji_components() {
         "Stage 2+ session with typing_mode=true should enable allow_typing on reading questions"
     );
 }
+
+#[test]
+fn golden_v070_mark_and_unmark_known_classic_fsrs_and_backup() {
+    use kotodama_core::drill::{make_mark_known_event, make_unmark_known_event};
+    use kotodama_core::srs::{SrsMode, derive_state_with_mode};
+
+    let t0 = 1_795_800_000_000_i64;
+    let guid = "kotodama:kanji:学".to_string();
+
+    // 1. Mark known -> mastered in both Classic & FSRS
+    let e_mark = make_mark_known_event(guid.clone(), t0);
+    let st_c1 = derive_state_with_mode(std::slice::from_ref(&e_mark), t0, SrsMode::Classic);
+    let st_f1 = derive_state_with_mode(std::slice::from_ref(&e_mark), t0, SrsMode::Fsrs);
+    assert!(st_c1.mastered && st_c1.stage >= 3);
+    assert!(st_f1.mastered && st_f1.stage >= 3);
+
+    // 2. Unmark known -> reverts cleanly to Stage 0 (New), zero wrong count, not leech
+    let e_unmark = make_unmark_known_event(guid.clone(), t0 + 1_000);
+    let seq = vec![e_mark.clone(), e_unmark.clone()];
+    let st_c2 = derive_state_with_mode(&seq, t0 + 2_000, SrsMode::Classic);
+    let st_f2 = derive_state_with_mode(&seq, t0 + 2_000, SrsMode::Fsrs);
+    assert_eq!(st_c2.stage, 0);
+    assert!(st_c2.is_new && !st_c2.mastered && !st_c2.is_leech && st_c2.total_wrong == 0);
+    assert_eq!(st_f2.stage, 0);
+    assert!(st_f2.is_new && !st_f2.mastered && !st_f2.is_leech && st_f2.total_wrong == 0);
+
+    // 3. Subsequent normal review after unmark grows normally
+    let mut seq3 = seq.clone();
+    seq3.push(ev(&guid, t0 + 5_000, 1, 1, "s_after"));
+    let st_c3 = derive_state_with_mode(&seq3, t0 + 5_000, SrsMode::Classic);
+    let st_f3 = derive_state_with_mode(&seq3, t0 + 5_000, SrsMode::Fsrs);
+    assert_eq!(st_c3.stage, 1);
+    assert!(!st_c3.is_new);
+    assert!(!st_f3.is_new && st_f3.stability_days.unwrap_or(0.0) >= 2.0);
+
+    // 4. Backup JSON round-trip preserves unmark_known cleanly
+    let json = export_backup(
+        "0.7.0".into(),
+        "2026-11-29T12:00:00Z".into(),
+        Default::default(),
+        seq,
+        Vec::new(),
+    )
+    .expect("export backup");
+    let parsed = parse_backup(&json).expect("parse backup");
+    assert_eq!(parsed.reviews.len(), 2);
+    assert_eq!(parsed.reviews[1].qtype, "unmark_known");
+}

@@ -56,7 +56,9 @@ Desain **Indigo Ink (`Indigo Terang` & `Indigo Gelap`)** — kontras tinggi (WCA
   - **Buat Cerita Mnemonik AI:** bantu menyusun draf 1 kalimat cerita pengingat di Detail Kartu.
   - **Buat Kalimat Contoh + Furigana AI:** buat kalimat contoh natural N5–N4 lengkap dengan furigana `{kanji|kana}` dan terjemahan Indonesia.
 
-### 7. Privasi Penuh & Backup Mandiri
+### 7. Pengingat Harian Offline, Pilih Banyak, & Privasi Penuh
+- **Notifikasi Pengingat Custom (Offline):** atur jam pengingat (`HH:MM`), hari aktif (`Sen–Min`), pesan pengingat sendiri, dan tombol **`Tes Notifikasi`** langsung dari Pengaturan tanpa server.
+- **Mode Pilih Banyak (Material 3) & Undo Hafal:** tandai atau batalkan status hafal banyak kartu sekaligus di Grid Kana, Grid Kanji, maupun Bab Kotoba (dengan shortcut **`Belum Hafal`** & sheet konfirmasi anti kepencet).
 - **Tanpa akun & tanpa server:** seluruh progres belajar, catatan pribadi, dan kartu kustom tersimpan lokal di perangkat.
 - **Ekspor & Impor Backup JSON:** pindahkan atau gabungkan progres belajarmu kapan saja antar perangkat tanpa kehilangan riwayat.
 
