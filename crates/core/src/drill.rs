@@ -87,6 +87,38 @@ pub fn group_reviews_by_card(reviews: &[ReviewEvent]) -> HashMap<&str, Vec<Revie
     map
 }
 
+/// Extracts at most 2 clean primary readings (1st Kun + 1st On) from a Kanji card's
+/// `reading_kana` string (e.g. `"ひと-、ひと.つ · イチ、イツ"` -> `["ひとつ", "イチ"]`)
+/// so Android TTS speaks them clearly with a pause instead of one rapid string (v0.8.1).
+pub fn extract_kanji_tts_readings(reading_kana: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for group in reading_kana.split('·') {
+        let candidates: Vec<&str> = group
+            .split(['、', ',', '/'])
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect();
+        if candidates.is_empty() {
+            continue;
+        }
+        // Prefer a complete word form without trailing/leading hyphen (e.g. "ひと.つ" over "ひと-")
+        let chosen = candidates
+            .iter()
+            .copied()
+            .find(|s| !s.starts_with('-') && !s.ends_with('-'))
+            .unwrap_or(candidates[0]);
+        let clean: String = chosen.chars().filter(|&c| c != '.' && c != '-').collect();
+        let clean = clean.trim().to_string();
+        if !clean.is_empty() && !out.contains(&clean) {
+            out.push(clean);
+        }
+        if out.len() >= 2 {
+            break;
+        }
+    }
+    out
+}
+
 /// Counts how many distinct cards had their first `srs_counted=1` review today (local day).
 pub fn new_cards_learned_today(
     reviews: &[ReviewEvent],

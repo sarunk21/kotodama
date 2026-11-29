@@ -49,6 +49,12 @@ pub mod raw_tts {
 
         #[wasm_bindgen(catch, js_name = speak)]
         pub async fn speak(text: &str) -> Result<JsValue, JsValue>;
+
+        #[wasm_bindgen(catch, js_name = speakSequence)]
+        pub async fn speak_sequence(items_json: &str, pause_ms: u32) -> Result<JsValue, JsValue>;
+
+        #[wasm_bindgen(catch, js_name = stop)]
+        pub async fn stop() -> Result<JsValue, JsValue>;
     }
 }
 
@@ -395,6 +401,23 @@ pub async fn files_pick_csv() -> Result<Option<PickedFile>, String> {
 
 pub async fn tts_speak(text: &str) {
     let _ = raw_tts::speak(text).await;
+}
+
+pub async fn tts_speak_sequence(items: &[String], pause_ms: u32) {
+    if items.is_empty() {
+        return;
+    }
+    if items.len() == 1 {
+        let _ = raw_tts::speak(&items[0]).await;
+        return;
+    }
+    if let Ok(json) = serde_json::to_string(items) {
+        let _ = raw_tts::speak_sequence(&json, pause_ms).await;
+    }
+}
+
+pub async fn tts_stop() {
+    let _ = raw_tts::stop().await;
 }
 
 pub async fn tts_is_japanese_available() -> bool {

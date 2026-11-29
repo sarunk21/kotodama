@@ -318,6 +318,9 @@ const files = {
   },
 };
 
+let ttsSeqId = 0;
+const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+
 const tts = {
   async isJapaneseAvailable() {
     if (!isNative) return typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -329,6 +332,7 @@ const tts = {
     }
   },
   async speak(text) {
+    ttsSeqId += 1;
     if (!isNative) {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         const u = new SpeechSynthesisUtterance(text);
@@ -344,7 +348,63 @@ const tts = {
       throw toErr('TTS_SPEAK', err);
     }
   },
+  async speakSequence(itemsJson, pauseMs = 450) {
+    const myId = ++ttsSeqId;
+    let items = [];
+    try {
+      const parsed = JSON.parse(itemsJson || '[]');
+      if (Array.isArray(parsed)) {
+        items = parsed.map((s) => String(s || '').trim()).filter(Boolean);
+      }
+    } catch {
+      return;
+    }
+    if (items.length === 0) return;
+    if (items.length === 1) {
+      return tts.speak(items[0]);
+    }
+    const gap = Math.max(150, Math.min(2000, Number(pauseMs) || 450));
+    if (!isNative) {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        for (let i = 0; i < items.length; i += 1) {
+          if (myId !== ttsSeqId) return;
+          await new Promise((resolve) => {
+            const u = new SpeechSynthesisUtterance(items[i]);
+            u.lang = 'ja-JP';
+            u.rate = 0.95;
+            u.onend = () => resolve();
+            u.onerror = () => resolve();
+            window.speechSynthesis.speak(u);
+          });
+          if (myId !== ttsSeqId) return;
+          if (i + 1 < items.length) await sleepMs(gap);
+        }
+      }
+      return;
+    }
+    try {
+      await TextToSpeech.stop().catch(() => {});
+      for (let i = 0; i < items.length; i += 1) {
+        if (myId !== ttsSeqId) return;
+        await TextToSpeech.speak({
+          text: items[i],
+          lang: 'ja-JP',
+          rate: 0.95,
+          pitch: 1.0,
+          volume: 1.0,
+        });
+        if (myId !== ttsSeqId) return;
+        if (i + 1 < items.length) {
+          await sleepMs(gap);
+        }
+      }
+    } catch (err) {
+      throw toErr('TTS_SEQ', err);
+    }
+  },
   async stop() {
+    ttsSeqId += 1;
     if (!isNative) {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();

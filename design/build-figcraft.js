@@ -760,7 +760,7 @@ const contrastReport = runContrastAudit();
 
 const outFilePath = path.resolve(__dirname, 'kotodama.figcraft');
 
-cmd('file.new', { name: 'Kotodama v0.8.0 — Design System & Prototype' });
+cmd('file.new', { name: 'Kotodama v0.8.1 — Design System & Prototype' });
 cmd('page.rename', { id: 1, name: 'Design System' });
 cmd('page.setBackground', { id: 1, color: '#DCE3EE' });
 
@@ -818,7 +818,7 @@ const ds01 = makeFrame({
 
 makeText({
   parent: ds01,
-  text: 'KOTODAMA v0.8.0 · DESIGN SYSTEM',
+  text: 'KOTODAMA v0.8.1 · DESIGN SYSTEM',
   x: 40,
   y: 36,
   size: 12,
@@ -1165,7 +1165,7 @@ const ds03 = makeFrame({
   fill: C['bg/canvas'],
   radius: 16,
 });
-makeText({ parent: ds03, text: 'KOMPONEN UI v0.8.0', x: 40, y: 36, size: 12, weight: 'SemiBold', color: C['accent/text'] });
+makeText({ parent: ds03, text: 'KOMPONEN UI v0.8.1', x: 40, y: 36, size: 12, weight: 'SemiBold', color: C['accent/text'] });
 makeText({ parent: ds03, text: 'Komponen Utama Kotodama (Identik dengan Leptos CSS)', x: 40, y: 56, size: 24, weight: 'Bold', color: C['text/ink'] });
 
 const btnSpecs = [
@@ -1778,7 +1778,7 @@ links.push({ from: s06Reset, to: S.s02 });
 addAppBar(S.s07, '07 Pengaturan', {
   kicker: '設定 · PREFERENSI',
   title: 'Pengaturan',
-  rightBadge: 'v0.8.0',
+  rightBadge: 'v0.8.1',
 });
 
 makeText({ parent: S.s07, text: 'SESI HARIAN', x: 20, y: 110, size: 11, weight: 'SemiBold', color: C['text/muted'] });

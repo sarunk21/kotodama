@@ -7,9 +7,9 @@ use kotodama_core::card::{Card, KanjiComponent, Kind, QType, ReviewEvent, Sessio
 use kotodama_core::drill::{
     DrillConfig, SessionState, advance_session, build_free_practice_session,
     build_leech_session_with_mode, build_listening_session, build_missed_review_session,
-    build_session, build_subset_srs_session, compute_home_summary, group_reviews_by_card,
-    has_studied_today, make_mark_known_event, make_reset_due_event, make_unmark_known_event,
-    submit_answer, submit_typed_answer,
+    build_session, build_subset_srs_session, compute_home_summary, extract_kanji_tts_readings,
+    group_reviews_by_card, has_studied_today, make_mark_known_event, make_reset_due_event,
+    make_unmark_known_event, submit_answer, submit_typed_answer,
 };
 use kotodama_core::furigana::{parse_furigana, strip_furigana};
 use kotodama_core::romaji_ime::romaji_to_hiragana_live;
@@ -170,6 +170,9 @@ struct FeedbackState {
     card_term: String,
     card_reading: String,
     card_romaji: String,
+    card_meaning: String,
+    word_context: Option<(String, String, String)>,
+    speak_items: Vec<String>,
     example_jp: Option<String>,
     example_id: Option<String>,
     note: Option<String>,
@@ -671,13 +674,11 @@ fn App() -> impl IntoView {
         if !is_listening && !auto_tts() {
             return;
         }
+        // Never auto-play reading answers before the user answers reading-quiz questions
+        // (KanjiInWordReading / TermToReading) so audio never spoils the answer (v0.8.1).
         let can_speak = matches!(
             q.qtype,
-            QType::KanaToRomaji
-                | QType::TermToMeaning
-                | QType::TermToReading
-                | QType::KanjiInWordReading
-                | QType::Listening
+            QType::KanaToRomaji | QType::TermToMeaning | QType::Listening
         );
         if !can_speak {
             return;
@@ -687,9 +688,7 @@ fn App() -> impl IntoView {
             return;
         }
         set_last_spoken_key.set(key);
-        let txt = if q.qtype == QType::KanjiInWordReading {
-            q.answer.clone()
-        } else if is_listening {
+        let txt = if is_listening {
             q.prompt.clone()
         } else {
             let cards_vec = all_cards_untracked();
@@ -1362,7 +1361,10 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
             card_term,
             card_reading,
             card_romaji,
+            card_meaning,
+            card_kind,
             answer,
+            word_context,
             example_jp,
             example_id,
             note,
@@ -1370,13 +1372,36 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
             guid,
         ) = if let Some(ref qu) = q {
             let found = cards_vec.iter().find(|c| c.guid == qu.card_guid);
+            let w_ctx = if qu.qtype == QType::KanjiInWordReading {
+                let word_card = cards_vec
+                    .iter()
+                    .find(|c| {
+                        c.kind == Kind::Kotoba && c.term == qu.prompt && c.reading_kana == qu.answer
+                    })
+                    .or_else(|| {
+                        cards_vec
+                            .iter()
+                            .find(|c| c.kind == Kind::Kotoba && c.term == qu.prompt)
+                    });
+                let w_mean = word_card
+                    .map(|c| c.display_meaning().to_string())
+                    .unwrap_or_default();
+                Some((qu.prompt.clone(), qu.answer.clone(), w_mean))
+            } else {
+                None
+            };
             (
                 found
                     .map(|c| c.term.clone())
                     .unwrap_or_else(|| qu.prompt.clone()),
                 found.map(|c| c.reading_kana.clone()).unwrap_or_default(),
                 found.map(|c| c.reading_romaji.clone()).unwrap_or_default(),
+                found
+                    .map(|c| c.display_meaning().to_string())
+                    .unwrap_or_default(),
+                found.map(|c| c.kind),
                 qu.answer.clone(),
+                w_ctx,
                 found.and_then(|c| c.example_jp.clone()),
                 found.and_then(|c| c.example_id.clone()),
                 found.and_then(|c| c.note.clone()),
@@ -1389,6 +1414,9 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                 String::new(),
                 String::new(),
                 String::new(),
+                None,
+                String::new(),
+                None,
                 None,
                 None,
                 None,
@@ -1449,11 +1477,23 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
         let derived = derive_state_with_mode(&card_events, now, srs_mode_untracked());
 
         set_active_session.set(Some(sess.clone()));
-        let speak_text = if !card_reading.is_empty() {
-            card_reading.clone()
+        let speak_items: Vec<String> = if let Some((_, ref w_read, _)) = word_context {
+            vec![w_read.clone()]
+        } else if card_kind == Some(Kind::Kanji) {
+            let seq = extract_kanji_tts_readings(&card_reading);
+            if seq.is_empty() {
+                vec![card_term.clone()]
+            } else {
+                seq
+            }
+        } else if !card_reading.is_empty() {
+            vec![card_reading.clone()]
+        } else if !card_term.is_empty() {
+            vec![card_term.clone()]
         } else {
-            card_term.clone()
+            Vec::new()
         };
+        let speak_items_async = speak_items.clone();
         set_feedback.set(Some(FeedbackState {
             chosen_index,
             typed_input,
@@ -1462,6 +1502,9 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
             card_term,
             card_reading,
             card_romaji,
+            card_meaning,
+            word_context,
+            speak_items,
             example_jp,
             example_id,
             note,
@@ -1472,7 +1515,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
             retrievability_pct: derived.retrievability_pct,
         }));
 
-        let should_speak = auto_tts() && !speak_text.is_empty();
+        let should_speak = auto_tts() && !speak_items_async.is_empty();
         spawn_local(async move {
             let _ = platform::db_insert_review(&ev).await;
             let _ = platform::db_save_session(&sess).await;
@@ -1480,7 +1523,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                 let _ = platform::notif_sync_schedule(true, h, m, &days_csv, &body, true).await;
             }
             if should_speak {
-                platform::tts_speak(&speak_text).await;
+                platform::tts_speak_sequence(&speak_items_async, 450).await;
             }
         });
     };
@@ -1534,6 +1577,9 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
 
     let on_next_question = move |_| {
         platform::haptic_tap();
+        spawn_local(async move {
+            platform::tts_stop().await;
+        });
         let Some(mut sess) = active_session.get_untracked() else {
             set_screen.set(Screen::Home);
             return;
@@ -2773,8 +2819,19 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     class="speak-pill mt-14"
                                     aria-label=i18n::DRILL_SPEAK_LABEL
                                     on:click=move |_| {
+                                        let is_kanji = card.kind == Kind::Kanji;
                                         let t = speak_txt.clone();
-                                        spawn_local(async move { platform::tts_speak(&t).await; });
+                                        let r_kana = card.reading_kana.clone();
+                                        spawn_local(async move {
+                                            if is_kanji {
+                                                let seq = extract_kanji_tts_readings(&r_kana);
+                                                if !seq.is_empty() {
+                                                    platform::tts_speak_sequence(&seq, 450).await;
+                                                    return;
+                                                }
+                                            }
+                                            platform::tts_speak(&t).await;
+                                        });
                                     }
                                 >
                                     <span inner_html=ICON_VOLUME></span>
@@ -3069,11 +3126,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                             </div>
 
                             {if let Some(ref f) = fb {
-                                let speak_fb = if !f.card_reading.is_empty() {
-                                    f.card_reading.clone()
-                                } else {
-                                    f.card_term.clone()
-                                };
+                                let speak_fb_items = f.speak_items.clone();
                                 let stage = f.new_stage;
                                 let stage_lbl = if stage == 0 {
                                     "Baru"
@@ -3093,6 +3146,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 let show_rt_fb =
                                     fmode == "always" || (fmode == "tap" && furi_revealed.get());
                                 let is_tap_furi = fmode == "tap";
+                                let word_ctx = f.word_context.clone();
                                 view! {
                                     <div class=if f.is_correct { "banner banner-success" } else { "banner banner-error" }>
                                         <span inner_html=if f.is_correct { ICON_CHECK } else { ICON_XCIRCLE }></span>
@@ -3107,8 +3161,10 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                             class="speak-btn"
                                             aria-label=i18n::DRILL_SPEAK_LABEL
                                             on:click=move |_| {
-                                                let t = speak_fb.clone();
-                                                spawn_local(async move { platform::tts_speak(&t).await; });
+                                                let items = speak_fb_items.clone();
+                                                spawn_local(async move {
+                                                    platform::tts_speak_sequence(&items, 450).await;
+                                                });
                                             }
                                         >
                                             <span inner_html=ICON_VOLUME></span>
@@ -3116,20 +3172,54 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     </div>
 
                                     <div class="card">
-                                        <div class="row-between">
-                                            <div>
-                                                <div class="fb-term">{f.card_term.clone()}</div>
-                                                <div class="muted-sm">{format!("{} · {}", f.card_reading, f.card_romaji)}</div>
-                                            </div>
-                                            <div class=if f.mastered { "stage-row mastered" } else { "stage-row" }>
-                                                <span>{stage_lbl}</span>
-                                                <span class="dots">
-                                                    {(0..5_u8).map(|d| view! {
-                                                        <span class=if d < stage { "dot on" } else { "dot" }></span>
-                                                    }).collect_view()}
-                                                </span>
-                                            </div>
-                                        </div>
+                                        {if let Some((w_term, w_read, w_mean)) = word_ctx {
+                                            let w_sub = if w_mean.is_empty() {
+                                                w_read
+                                            } else {
+                                                format!("{w_read} · {w_mean}")
+                                            };
+                                            view! {
+                                                <div class="row-between">
+                                                    <div>
+                                                        <div class="fb-term">{w_term}</div>
+                                                        <div class="muted-sm">{w_sub}</div>
+                                                    </div>
+                                                    <div class=if f.mastered { "stage-row mastered" } else { "stage-row" }>
+                                                        <span>{stage_lbl}</span>
+                                                        <span class="dots">
+                                                            {(0..5_u8).map(|d| view! {
+                                                                <span class=if d < stage { "dot on" } else { "dot" }></span>
+                                                            }).collect_view()}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <div class="divider"></div>
+                                                <div class="eyebrow accent-text">"KANJI TARGET"</div>
+                                                <div class="row-between mt-6">
+                                                    <div>
+                                                        <div class="card-title">{format!("{} — {}", f.card_term, f.card_meaning)}</div>
+                                                        <div class="muted-sm">{format!("{} · {}", f.card_reading, f.card_romaji)}</div>
+                                                    </div>
+                                                </div>
+                                            }.into_any()
+                                        } else {
+                                            view! {
+                                                <div class="row-between">
+                                                    <div>
+                                                        <div class="fb-term">{f.card_term.clone()}</div>
+                                                        <div class="muted-sm">{format!("{} · {}", f.card_reading, f.card_romaji)}</div>
+                                                    </div>
+                                                    <div class=if f.mastered { "stage-row mastered" } else { "stage-row" }>
+                                                        <span>{stage_lbl}</span>
+                                                        <span class="dots">
+                                                            {(0..5_u8).map(|d| view! {
+                                                                <span class=if d < stage { "dot on" } else { "dot" }></span>
+                                                            }).collect_view()}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            }.into_any()
+                                        }}
                                         {if !f.components.is_empty() {
                                             let comps = f.components.clone();
                                             view! {

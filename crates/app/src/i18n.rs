@@ -1,7 +1,7 @@
 //! Centralized Indonesian UI strings (AGENTS.md §4b & §8).
 
 pub const APP_NAME: &str = "Kotodama";
-pub const APP_VERSION: &str = "0.8.0";
+pub const APP_VERSION: &str = "0.8.1";
 pub const HOME_KICKER: &str = "ことだま · LATIHAN HARIAN";
 pub const BROWSE_KICKER: &str = "探索 · KOLEKSI KARTU";
 pub const SETTINGS_KICKER: &str = "設定 · PREFERENSI";

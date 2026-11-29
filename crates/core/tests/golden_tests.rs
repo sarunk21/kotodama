@@ -840,3 +840,23 @@ fn golden_v080_has_studied_today_and_subset_srs() {
         .is_none()
     );
 }
+
+#[test]
+fn golden_v081_kanji_tts_readings_extraction() {
+    use kotodama_core::drill::extract_kanji_tts_readings;
+
+    assert_eq!(
+        extract_kanji_tts_readings("ひと-、ひと.つ · イチ、イツ"),
+        vec!["ひとつ".to_string(), "イチ".to_string()]
+    );
+    assert_eq!(
+        extract_kanji_tts_readings("ふた、ふた.つ、ふたたび · ニ、ジ"),
+        vec!["ふた".to_string(), "ニ".to_string()]
+    );
+    assert_eq!(
+        extract_kanji_tts_readings("まな.ぶ · ガク"),
+        vec!["まなぶ".to_string(), "ガク".to_string()]
+    );
+    assert_eq!(extract_kanji_tts_readings("シ"), vec!["シ".to_string()]);
+    assert!(extract_kanji_tts_readings("").is_empty());
+}
