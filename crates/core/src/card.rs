@@ -72,6 +72,7 @@ pub enum QType {
     MeaningToTerm,
     TermToReading,
     ClozeSentence,
+    ParticleCloze,
     Listening,
     MarkKnown,
     UnmarkKnown,
@@ -90,6 +91,7 @@ impl QType {
             QType::MeaningToTerm => "meaning_to_term",
             QType::TermToReading => "term_to_reading",
             QType::ClozeSentence => "cloze_sentence",
+            QType::ParticleCloze => "particle_cloze",
             QType::Listening => "listening",
             QType::MarkKnown => "mark_known",
             QType::UnmarkKnown => "unmark_known",
@@ -101,6 +103,8 @@ impl QType {
 pub struct KanjiComponent {
     pub glyph: String,
     pub name_id: String,
+    #[serde(default)]
+    pub reading_kana: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

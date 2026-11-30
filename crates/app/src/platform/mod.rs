@@ -44,6 +44,9 @@ pub mod raw_tts {
 
     #[wasm_bindgen(js_namespace = ["kd", "tts"])]
     extern "C" {
+        #[wasm_bindgen(js_name = setPreferredVoiceJp)]
+        pub fn set_preferred_voice_jp(voice_name: &str);
+
         #[wasm_bindgen(catch, js_name = isJapaneseAvailable)]
         pub async fn is_japanese_available() -> Result<JsValue, JsValue>;
 
@@ -105,6 +108,74 @@ pub mod raw_notif {
 
         #[wasm_bindgen(catch, js_name = sendTest)]
         pub async fn send_test(body_text: &str) -> Result<JsValue, JsValue>;
+    }
+}
+
+pub mod raw_commute {
+    use super::*;
+
+    #[wasm_bindgen(js_namespace = ["kd", "commute"])]
+    extern "C" {
+        #[wasm_bindgen(js_name = onState)]
+        pub fn on_state(cb: &js_sys::Function);
+
+        #[wasm_bindgen(catch, js_name = start)]
+        pub async fn start(
+            playlist_json: &str,
+            start_index: u32,
+            rate: f32,
+            id_rate: f32,
+            pause_ms: u32,
+            repeat_jp: u32,
+            include_example: bool,
+            timer_minutes: u32,
+            voice_jp: &str,
+            voice_id: &str,
+        ) -> Result<JsValue, JsValue>;
+
+        #[wasm_bindgen(catch, js_name = pause)]
+        pub async fn pause() -> Result<JsValue, JsValue>;
+
+        #[wasm_bindgen(catch, js_name = resume)]
+        pub async fn resume() -> Result<JsValue, JsValue>;
+
+        #[wasm_bindgen(catch, js_name = next)]
+        pub async fn next() -> Result<JsValue, JsValue>;
+
+        #[wasm_bindgen(catch, js_name = prev)]
+        pub async fn prev() -> Result<JsValue, JsValue>;
+
+        #[wasm_bindgen(catch, js_name = stop)]
+        pub async fn stop() -> Result<JsValue, JsValue>;
+
+        #[wasm_bindgen(catch, js_name = updateConfig)]
+        pub async fn update_config(
+            rate: f32,
+            id_rate: f32,
+            pause_ms: u32,
+            repeat_jp: u32,
+            include_example: bool,
+            timer_minutes: u32,
+            voice_jp: &str,
+            voice_id: &str,
+        ) -> Result<JsValue, JsValue>;
+
+        #[wasm_bindgen(catch, js_name = listVoices)]
+        pub async fn list_voices() -> Result<JsValue, JsValue>;
+
+        #[wasm_bindgen(catch, js_name = testVoice)]
+        pub async fn test_voice(
+            lang: &str,
+            voice_name: &str,
+            text: &str,
+            rate: f32,
+        ) -> Result<JsValue, JsValue>;
+
+        #[wasm_bindgen(catch, js_name = checkOfflineVoices)]
+        pub async fn check_offline_voices() -> Result<JsValue, JsValue>;
+
+        #[wasm_bindgen(catch, js_name = openTtsSettings)]
+        pub async fn open_tts_settings() -> Result<JsValue, JsValue>;
     }
 }
 
@@ -599,4 +670,175 @@ pub async fn notif_send_test(body_text: &str) -> Result<String, String> {
         js_err_string(e)
     })?;
     Ok(val.as_string().unwrap_or_default())
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommuteLiveState {
+    #[serde(default)]
+    pub active: bool,
+    #[serde(default)]
+    pub playing: bool,
+    #[serde(default)]
+    pub index: usize,
+    #[serde(default)]
+    pub total: usize,
+    #[serde(default)]
+    pub completed_count: usize,
+    #[serde(default)]
+    pub phase: String,
+    #[serde(default)]
+    pub current_guid: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OfflineVoiceStatus {
+    #[serde(default)]
+    pub jp_available: bool,
+    #[serde(default)]
+    pub id_available: bool,
+    #[serde(default)]
+    pub jp_offline: bool,
+    #[serde(default)]
+    pub id_offline: bool,
+}
+
+pub fn register_commute_listener<F: Fn(CommuteLiveState) + 'static>(cb: F) {
+    let closure = Closure::<dyn Fn(JsValue)>::new(move |val: JsValue| {
+        if let Some(raw) = val.as_string()
+            && let Ok(parsed) = serde_json::from_str::<CommuteLiveState>(&raw)
+        {
+            cb(parsed);
+        }
+    });
+    if let Some(func) = closure.as_ref().dyn_ref::<js_sys::Function>() {
+        raw_commute::on_state(func);
+    }
+    closure.forget();
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VoiceOption {
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub label: String,
+    #[serde(default)]
+    pub offline: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VoiceCatalog {
+    #[serde(default)]
+    pub jp: Vec<VoiceOption>,
+    #[serde(default)]
+    pub id: Vec<VoiceOption>,
+}
+
+pub fn tts_set_preferred_voice_jp(voice_name: &str) {
+    raw_tts::set_preferred_voice_jp(voice_name);
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn commute_start(
+    tracks: &[kotodama_core::drill::CommuteTrack],
+    start_index: usize,
+    rate: f32,
+    id_rate: f32,
+    pause_ms: u32,
+    repeat_jp: u32,
+    include_example: bool,
+    timer_minutes: u32,
+    voice_jp: &str,
+    voice_id: &str,
+) -> Result<(), String> {
+    let json = serde_json::to_string(tracks).map_err(|e| e.to_string())?;
+    raw_commute::start(
+        &json,
+        start_index as u32,
+        rate,
+        id_rate,
+        pause_ms,
+        repeat_jp,
+        include_example,
+        timer_minutes,
+        voice_jp,
+        voice_id,
+    )
+    .await
+    .map(|_| ())
+    .map_err(js_err_string)
+}
+
+pub async fn commute_pause() {
+    let _ = raw_commute::pause().await;
+}
+
+pub async fn commute_resume() {
+    let _ = raw_commute::resume().await;
+}
+
+pub async fn commute_next() {
+    let _ = raw_commute::next().await;
+}
+
+pub async fn commute_prev() {
+    let _ = raw_commute::prev().await;
+}
+
+pub async fn commute_stop() {
+    let _ = raw_commute::stop().await;
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn commute_update_config(
+    rate: f32,
+    id_rate: f32,
+    pause_ms: u32,
+    repeat_jp: u32,
+    include_example: bool,
+    timer_minutes: u32,
+    voice_jp: &str,
+    voice_id: &str,
+) {
+    let _ = raw_commute::update_config(
+        rate,
+        id_rate,
+        pause_ms,
+        repeat_jp,
+        include_example,
+        timer_minutes,
+        voice_jp,
+        voice_id,
+    )
+    .await;
+}
+
+pub async fn commute_list_voices() -> VoiceCatalog {
+    raw_commute::list_voices()
+        .await
+        .ok()
+        .and_then(|v| v.as_string())
+        .and_then(|s| serde_json::from_str::<VoiceCatalog>(&s).ok())
+        .unwrap_or_default()
+}
+
+pub async fn commute_test_voice(lang: &str, voice_name: &str, text: &str, rate: f32) {
+    let _ = raw_commute::test_voice(lang, voice_name, text, rate).await;
+}
+
+pub async fn commute_check_offline_voices() -> OfflineVoiceStatus {
+    raw_commute::check_offline_voices()
+        .await
+        .ok()
+        .and_then(|v| v.as_string())
+        .and_then(|s| serde_json::from_str::<OfflineVoiceStatus>(&s).ok())
+        .unwrap_or_default()
+}
+
+pub async fn commute_open_tts_settings() {
+    let _ = raw_commute::open_tts_settings().await;
 }

@@ -331,17 +331,52 @@ const files = {
 };
 
 let ttsSeqId = 0;
+let preferredVoiceJp = '';
+let cachedTtsVoices = null;
 const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
 
+async function resolveNativeJpVoiceIndex() {
+  if (!isNative || !preferredVoiceJp) return undefined;
+  try {
+    if (!cachedTtsVoices || cachedTtsVoices.length === 0) {
+      const res = await TextToSpeech.getSupportedVoices();
+      cachedTtsVoices = Array.isArray(res && res.voices) ? res.voices : [];
+    }
+    const idx = cachedTtsVoices.findIndex(
+      (v) => v && (v.name === preferredVoiceJp || v.voiceURI === preferredVoiceJp),
+    );
+    return idx >= 0 ? idx : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const tts = {
+  setPreferredVoiceJp(voiceName) {
+    preferredVoiceJp = String(voiceName || '').trim();
+    cachedTtsVoices = null;
+  },
   async isJapaneseAvailable() {
     if (!isNative) return typeof window !== 'undefined' && 'speechSynthesis' in window;
-    try {
-      const res = await TextToSpeech.isLanguageSupported({ lang: 'ja-JP' });
-      return Boolean(res.supported);
-    } catch (err) {
-      throw toErr('TTS_CHECK', err);
+    // Primary check via native CommuteAudio plugin (waits for Android TextToSpeech.onInit)
+    if (CommuteAudioNative) {
+      try {
+        const res = await CommuteAudioNative.checkOfflineVoices();
+        if (res && (res.jpAvailable || res.jpOffline)) return true;
+      } catch {
+        // fall through to plugin check with cold-start retry
+      }
     }
+    for (const delay of [0, 350, 800]) {
+      if (delay > 0) await sleepMs(delay);
+      try {
+        const res = await TextToSpeech.isLanguageSupported({ lang: 'ja-JP' });
+        if (res && res.supported) return true;
+      } catch {
+        // retry on cold start
+      }
+    }
+    return false;
   },
   async speak(text) {
     ttsSeqId += 1;
@@ -349,13 +384,20 @@ const tts = {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'ja-JP';
+        if (preferredVoiceJp) {
+          const v = window.speechSynthesis.getVoices().find((x) => x.name === preferredVoiceJp);
+          if (v) u.voice = v;
+        }
         window.speechSynthesis.cancel();
         window.speechSynthesis.speak(u);
       }
       return;
     }
     try {
-      await TextToSpeech.speak({ text, lang: 'ja-JP', rate: 1.0, pitch: 1.0, volume: 1.0 });
+      const opts = { text, lang: 'ja-JP', rate: 1.0, pitch: 1.0, volume: 1.0 };
+      const voiceIdx = await resolveNativeJpVoiceIndex();
+      if (voiceIdx !== undefined) opts.voice = voiceIdx;
+      await TextToSpeech.speak(opts);
     } catch (err) {
       throw toErr('TTS_SPEAK', err);
     }
@@ -385,6 +427,10 @@ const tts = {
             const u = new SpeechSynthesisUtterance(items[i]);
             u.lang = 'ja-JP';
             u.rate = 0.95;
+            if (preferredVoiceJp) {
+              const v = window.speechSynthesis.getVoices().find((x) => x.name === preferredVoiceJp);
+              if (v) u.voice = v;
+            }
             u.onend = () => resolve();
             u.onerror = () => resolve();
             window.speechSynthesis.speak(u);
@@ -397,15 +443,18 @@ const tts = {
     }
     try {
       await TextToSpeech.stop().catch(() => {});
+      const voiceIdx = await resolveNativeJpVoiceIndex();
       for (let i = 0; i < items.length; i += 1) {
         if (myId !== ttsSeqId) return;
-        await TextToSpeech.speak({
+        const opts = {
           text: items[i],
           lang: 'ja-JP',
           rate: 0.95,
           pitch: 1.0,
           volume: 1.0,
-        });
+        };
+        if (voiceIdx !== undefined) opts.voice = voiceIdx;
+        await TextToSpeech.speak(opts);
         if (myId !== ttsSeqId) return;
         if (i + 1 < items.length) {
           await sleepMs(gap);
@@ -657,4 +706,269 @@ const notif = {
   },
 };
 
-window.kd = { db, files, tts, app, ai, notif };
+const CommuteAudioNative = Capacitor.Plugins?.CommuteAudio || null;
+let commuteListener = null;
+
+if (isNative && CommuteAudioNative) {
+  CommuteAudioNative.addListener('commuteState', (state) => {
+    if (typeof commuteListener === 'function') {
+      try {
+        commuteListener(JSON.stringify(state || {}));
+      } catch {
+        // Ignore listener errors
+      }
+    }
+  });
+}
+
+// Browser fallback state for Commute Audio Mode (desktop preview)
+const webCommute = {
+  tracks: [],
+  index: 0,
+  playing: false,
+  completedCount: 0,
+  phase: 'idle',
+  rate: 1.0,
+  pauseMs: 2500,
+  repeatJp: 1,
+  includeExample: false,
+  gen: 0,
+};
+
+function emitWebCommute() {
+  if (typeof commuteListener !== 'function') return;
+  const cur = webCommute.tracks[webCommute.index];
+  commuteListener(
+    JSON.stringify({
+      active: webCommute.tracks.length > 0,
+      playing: webCommute.playing,
+      index: webCommute.index,
+      total: webCommute.tracks.length,
+      completedCount: webCommute.completedCount,
+      phase: webCommute.phase,
+      currentGuid: cur ? cur.guid : '',
+      jpReady: true,
+      idReady: true,
+      jpOffline: true,
+      idOffline: true,
+    }),
+  );
+}
+
+async function runWebCommuteLoop(gen) {
+  while (webCommute.playing && gen === webCommute.gen && webCommute.tracks.length > 0) {
+    const t = webCommute.tracks[webCommute.index];
+    webCommute.phase = 'jp';
+    emitWebCommute();
+    for (let r = 0; r < webCommute.repeatJp; r += 1) {
+      if (!webCommute.playing || gen !== webCommute.gen) return;
+      await new Promise((resolve) => {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          const u = new SpeechSynthesisUtterance(t.jp_tts || t.term);
+          u.lang = 'ja-JP';
+          u.rate = webCommute.rate;
+          u.onend = resolve;
+          u.onerror = resolve;
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(u);
+        } else {
+          setTimeout(resolve, 800);
+        }
+      });
+      if (r + 1 < webCommute.repeatJp) await sleepMs(850);
+    }
+    if (!webCommute.playing || gen !== webCommute.gen) return;
+    webCommute.phase = 'pause';
+    emitWebCommute();
+    await sleepMs(webCommute.pauseMs);
+    if (!webCommute.playing || gen !== webCommute.gen) return;
+    webCommute.phase = 'id';
+    emitWebCommute();
+    await new Promise((resolve) => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window && t.id_tts) {
+        const u = new SpeechSynthesisUtterance(t.id_tts);
+        u.lang = 'id-ID';
+        u.rate = Math.min(1.1, webCommute.rate);
+        u.onend = resolve;
+        u.onerror = resolve;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+      } else {
+        setTimeout(resolve, 700);
+      }
+    });
+    if (!webCommute.playing || gen !== webCommute.gen) return;
+    webCommute.completedCount += 1;
+    emitWebCommute();
+    await sleepMs(900);
+    if (!webCommute.playing || gen !== webCommute.gen) return;
+    webCommute.index = (webCommute.index + 1) % webCommute.tracks.length;
+  }
+}
+
+const commute = {
+  onState(cb) {
+    commuteListener = typeof cb === 'function' ? cb : null;
+  },
+  async start(
+    playlistJson,
+    startIndex,
+    rate,
+    idRate,
+    pauseMs,
+    repeatJp,
+    includeExample,
+    timerMinutes,
+    voiceJp = '',
+    voiceId = '',
+  ) {
+    if (isNative && CommuteAudioNative) {
+      await CommuteAudioNative.start({
+        playlistJson,
+        startIndex: Number(startIndex) || 0,
+        rate: Number(rate) || 1.0,
+        idRate: Number(idRate) || 1.2,
+        pauseMs: Number(pauseMs) || 2500,
+        repeatJp: Number(repeatJp) || 1,
+        includeExample: Boolean(includeExample),
+        timerMinutes: Number(timerMinutes) || 0,
+        voiceJp: String(voiceJp || ''),
+        voiceId: String(voiceId || ''),
+      });
+      return;
+    }
+    webCommute.gen += 1;
+    webCommute.tracks = JSON.parse(playlistJson || '[]');
+    webCommute.index = Math.max(0, Math.min(webCommute.tracks.length - 1, Number(startIndex) || 0));
+    webCommute.rate = Number(rate) || 1.0;
+    webCommute.pauseMs = Number(pauseMs) || 2500;
+    webCommute.repeatJp = Number(repeatJp) >= 2 ? 2 : 1;
+    webCommute.includeExample = Boolean(includeExample);
+    webCommute.completedCount = 0;
+    webCommute.playing = webCommute.tracks.length > 0;
+    emitWebCommute();
+    if (webCommute.playing) runWebCommuteLoop(webCommute.gen);
+  },
+  async pause() {
+    if (isNative && CommuteAudioNative) return await CommuteAudioNative.pause();
+    webCommute.gen += 1;
+    webCommute.playing = false;
+    webCommute.phase = 'paused';
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    emitWebCommute();
+  },
+  async resume() {
+    if (isNative && CommuteAudioNative) return await CommuteAudioNative.resume();
+    if (webCommute.tracks.length === 0) return;
+    webCommute.gen += 1;
+    webCommute.playing = true;
+    emitWebCommute();
+    runWebCommuteLoop(webCommute.gen);
+  },
+  async next() {
+    if (isNative && CommuteAudioNative) return await CommuteAudioNative.next();
+    if (webCommute.tracks.length === 0) return;
+    webCommute.gen += 1;
+    webCommute.index = (webCommute.index + 1) % webCommute.tracks.length;
+    emitWebCommute();
+    if (webCommute.playing) runWebCommuteLoop(webCommute.gen);
+  },
+  async prev() {
+    if (isNative && CommuteAudioNative) return await CommuteAudioNative.prev();
+    if (webCommute.tracks.length === 0) return;
+    webCommute.gen += 1;
+    webCommute.index = (webCommute.index - 1 + webCommute.tracks.length) % webCommute.tracks.length;
+    emitWebCommute();
+    if (webCommute.playing) runWebCommuteLoop(webCommute.gen);
+  },
+  async stop() {
+    if (isNative && CommuteAudioNative) return await CommuteAudioNative.stop();
+    webCommute.gen += 1;
+    webCommute.playing = false;
+    webCommute.tracks = [];
+    webCommute.index = 0;
+    webCommute.phase = 'idle';
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    emitWebCommute();
+  },
+  async updateConfig(
+    rate,
+    idRate,
+    pauseMs,
+    repeatJp,
+    includeExample,
+    timerMinutes,
+    voiceJp = '',
+    voiceId = '',
+  ) {
+    if (isNative && CommuteAudioNative) {
+      return await CommuteAudioNative.updateConfig({
+        rate: Number(rate) || 1.0,
+        idRate: Number(idRate) || 1.2,
+        pauseMs: Number(pauseMs) || 2500,
+        repeatJp: Number(repeatJp) || 1,
+        includeExample: Boolean(includeExample),
+        timerMinutes: Number(timerMinutes) || 0,
+        voiceJp: String(voiceJp || ''),
+        voiceId: String(voiceId || ''),
+      });
+    }
+    webCommute.rate = Number(rate) || 1.0;
+    webCommute.pauseMs = Number(pauseMs) || 2500;
+    webCommute.repeatJp = Number(repeatJp) >= 2 ? 2 : 1;
+    webCommute.includeExample = Boolean(includeExample);
+  },
+  async listVoices() {
+    if (isNative && CommuteAudioNative) {
+      const res = await CommuteAudioNative.listVoices();
+      return JSON.stringify(res || { jp: [], id: [] });
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const all = window.speechSynthesis.getVoices() || [];
+      const jp = all
+        .filter((v) => v.lang && v.lang.toLowerCase().startsWith('ja'))
+        .map((v, i) => ({ name: v.name, label: `Suara ${i + 1} · ${v.name}`, offline: Boolean(v.localService) }));
+      const id = all
+        .filter((v) => v.lang && (v.lang.toLowerCase().startsWith('id') || v.lang.toLowerCase().startsWith('in')))
+        .map((v, i) => ({ name: v.name, label: `Suara ${i + 1} · ${v.name}`, offline: Boolean(v.localService) }));
+      return JSON.stringify({ jp, id });
+    }
+    return JSON.stringify({ jp: [], id: [] });
+  },
+  async testVoice(lang, voiceName, text, rate = 1.0) {
+    if (isNative && CommuteAudioNative) {
+      await CommuteAudioNative.testVoice({
+        lang: String(lang || 'id-ID'),
+        voiceName: String(voiceName || ''),
+        text: String(text || ''),
+        rate: Number(rate) || 1.0,
+      });
+      return;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && text) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang || 'id-ID';
+      u.rate = Number(rate) || 1.0;
+      if (voiceName) {
+        const v = window.speechSynthesis.getVoices().find((x) => x.name === voiceName);
+        if (v) u.voice = v;
+      }
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }
+  },
+  async checkOfflineVoices() {
+    if (isNative && CommuteAudioNative) {
+      const res = await CommuteAudioNative.checkOfflineVoices();
+      return JSON.stringify(res || {});
+    }
+    return JSON.stringify({ jpAvailable: true, idAvailable: true, jpOffline: true, idOffline: true });
+  },
+  async openTtsSettings() {
+    if (isNative && CommuteAudioNative) {
+      await CommuteAudioNative.openTtsSettings();
+    }
+  },
+};
+
+window.kd = { db, files, tts, app, ai, notif, commute };

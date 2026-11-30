@@ -191,6 +191,19 @@ Checkpoint: CP5.1 data web bertahan setelah browser ditutup; CP5.2 offline penuh
 
 ---
 
+## Fase Lanjutan N4 (`v1.0+` — Bulan ke-4 ke Atas / Masuk Materi N4)
+
+Fitur berikut sengaja dijadwalkan untuk fase N4 setelah materi dasar N5 (Kana, Kanji N5, Kotoba NTJ, Mode Motor Shadowing, Anti-Manja Furigana, Komponen Kanji Bersuara, Kanji Confuser, dan Partikel N5 di `v0.9.0`) selesai dikuasai:
+
+1. **Conjugation Speed Drill (Mini-Game Refleks Kata Kerja N4)**
+   - Latihan perubahan bentuk kata kerja Jepang dengan timer cepat (mis. 5 detik/soal): `Te-form` (て), `Nai-form` (ない), `Ta-form` (た), `Potential` (可能形), `Pasif` (受身形), dan `Kausatif` (使役形).
+   - Membutuhkan metadata kelas kata kerja (`godan` / `ichidan` / `suru` / `kuru`) pada kartu Kotoba serta engine konjugasi deterministik di `kotodama-core`.
+2. **Pairing Kata Kerja Transitif vs Intransitif & Keigo Dasar (N4)**
+   - Latihan menjodohkan pasangan kata kerja Transitif vs Intransitif (*Jidou-shi* vs *Tadou-shi*, mis. 開ける vs 開く, 閉める vs 閉まる) yang sering menjadi jebakan JLPT N4.
+   - Modul pengenalan bahasa sopan (*Keigo* dasar: *Sonkeigo* & *Kenjougo* tingkat N4) berbasis konteks situasi.
+
+---
+
 ## Template tugas untuk agent
 
 ```

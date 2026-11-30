@@ -37,18 +37,20 @@ Desain **Indigo Ink (`Indigo Terang` & `Indigo Gelap`)** — kontras tinggi (WCA
 - Dikelompokkan rapi menjadi **`Dasar 46`**, **`Dakuten 25`**, dan **`Yōon 33`** untuk Hiragana & Katakana, lengkap dengan header kolom vokal (`A·I·U·E·O` / `YA·YU·YO`) dan celah kosong autentik pada baris `Y/W/N`.
 - Langsung tekan **`Latih Grup Ini`** untuk melatih satu grup spesifik.
 
-### 3. 307 Kanji N5–N4 + Komponen Kanji + *Kanji dalam Kata*
-- Diurutkan sesuai progres belajar alami (`#1 一` hingga `#307 公`), lengkap dengan **Komponen/Radikal Kanji Bahasa Indonesia** (berbasis EDRDG KRADFILE), info Onyomi, Kunyomi, jumlah goresan, serta tautan **Kata Terkait**.
-- **Soal *Kanji dalam Kata*:** melatih cara baca Kanji langsung di dalam kosakata nyata dengan pengecoh cerdas (radikal & jumlah goresan serupa).
+### 3. 307 Kanji N5–N4 + Komponen Kanji Bersuara + Kanji Confuser
+- Diurutkan sesuai progres belajar alami (`#1 一` hingga `#307 公`), lengkap dengan **Komponen/Radikal Kanji Ber-Furigana & Bersuara (149/149 glyph)** (berbasis EDRDG KRADFILE) yang bisa diketuk untuk mendengar pelafalan Jepangnya, info Onyomi, Kunyomi, jumlah goresan, serta tautan **Kata Terkait**.
+- **Soal *Kanji dalam Kata* & Kanji Confuser:** melatih cara baca Kanji langsung di dalam kosakata nyata; saat salah memilih Kanji, muncul perbandingan 2 kolom **`KANJI TERTUKAR · BANDINGKAN`** lengkap dengan tombol opsional **`✨ Trik Bedakan (AI)`** yang bisa langsung disimpan ke *Cerita Saya*.
 
-### 4. 1.304 Kotoba Bahasa Indonesia + Furigana `<ruby>` + Impor CSV Anki
+### 4. 1.304 Kotoba Bahasa Indonesia + Furigana Anti-Manja + Partikel N5 + Impor CSV Anki
 - Seluruh 307 Kanji dan 1.304 Kotoba bawaan sudah tersedia dalam **Bahasa Indonesia** dan bekerja 100% offline.
-- **Kalimat Contoh & Furigana:** tampilkan bacaan furigana di atas Kanji dengan mode **`Selalu` · `Ketuk` · `Mati`** plus tombol pelafalan suara Jepang (TTS).
+- **Furigana Pintar (*Anti-Manja*, default):** otomatis menyembunyikan furigana pada Kanji yang sudah dihafal penuh (`5/5`) sambil mempertahankan furigana pada Kanji yang belum dihafal — tetap bisa diketuk untuk intip (atau ubah ke `Selalu · Ketuk · Mati`).
+- **Latihan Partikel N5 (`Telusuri → Partikel`):** panduan 12 partikel inti N5 + 36 soal kalimat rumpang (`【 ＿＿ 】`) bebas jebakan ambigu + integrasi Stage 2+ dan generator opsional **`✨ Buat Soal Partikel AI`** offline.
 - **Impor CSV Anki & Drill per Bab:** impor dek kosakata pribadimu dari berkas `.csv`, otomatis dikelompokkan per bab dan siap dilatih per bab.
 
-### 5. Latihan Dengar (Listening) & Cerita Saya
-- **Latihan Dengar:** dengarkan pelafalan bahasa Jepang tanpa teks soal, lalu pilih arti Bahasa Indonesia yang tepat.
-- **Cerita Saya (Mnemonik Pribadi):** tulis 1 kalimat cerita untuk mengingat setiap kartu (maks. 280 karakter) — otomatis muncul saat umpan balik drill dan ikut tersimpan di Backup JSON.
+### 5. Mode Motor (Audio Shadowing), Latihan Dengar, & Pemilih Suara TTS
+- **Mode Motor (*Audio Shadowing* Native Android):** pemutar audio *hands-free* untuk layar mati & tombol headset/intercom helm (`ForegroundService` + `MediaSession`) dengan pola **Jepang → Jeda tirukan → Arti Indo**, kecepatan terpisah **Jepang (`0.85x–1.2x`)** & **Indonesia (`1.0x–1.6x`)**, *sleep timer*, auto-pause saat Bluetooth terputus, dan streak otomatis setelah ≥ 5 kartu.
+- **Pemilih Suara TTS Lokal (Jepang & Indonesia):** pilih karakter suara offline bawaan HP + tombol **`Tes`** langsung di Pengaturan.
+- **Latihan Dengar & Cerita Saya:** dengarkan pelafalan bahasa Jepang tanpa teks soal, serta tulis 1 kalimat mnemonik pribadi (maks. 280 karakter) yang ikut tersimpan di Backup JSON.
 
 ### 6. Integrasi DeepSeek AI (Opsional)
 - Masukkan API Key DeepSeek milikmu sendiri di menu **Pengaturan** (disimpan hanya secara lokal di perangkat & **tidak pernah** ikut diekspor ke berkas Backup JSON):

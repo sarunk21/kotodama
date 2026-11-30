@@ -2,3739 +2,4520 @@
   "一": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     }
   ],
   "二": [
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     }
   ],
   "三": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     }
   ],
   "四": [
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     },
     {
       "glyph": "囗",
-      "name_id": "kotak / batas"
+      "name_id": "kotak / batas",
+      "reading_kana": "くにがまえ"
     }
   ],
   "五": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     }
   ],
   "六": [
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     },
     {
       "glyph": "亠",
-      "name_id": "tutup / topi"
+      "name_id": "tutup / topi",
+      "reading_kana": "なべぶた"
     }
   ],
   "七": [
     {
       "glyph": "乙",
-      "name_id": "kail / lengkung"
+      "name_id": "kail / lengkung",
+      "reading_kana": "おつ"
     },
     {
       "glyph": "匕",
-      "name_id": "sendok"
+      "name_id": "sendok",
+      "reading_kana": "さじ"
     },
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     }
   ],
   "八": [
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     }
   ],
   "九": [
     {
       "glyph": "九",
-      "name_id": "sembilan"
+      "name_id": "sembilan",
+      "reading_kana": "きゅう"
     }
   ],
   "十": [
     {
       "glyph": "十",
-      "name_id": "sepuluh / salib"
+      "name_id": "sepuluh / salib",
+      "reading_kana": "じゅう"
     }
   ],
   "百": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "白",
-      "name_id": "putih"
+      "name_id": "putih",
+      "reading_kana": "しろ"
     }
   ],
   "千": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "十",
-      "name_id": "sepuluh / salib"
+      "name_id": "sepuluh / salib",
+      "reading_kana": "じゅう"
     }
   ],
   "万": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     }
   ],
   "私": [
     {
       "glyph": "禾",
-      "name_id": "padi / gandum"
+      "name_id": "padi / gandum",
+      "reading_kana": "のぎ"
     },
     {
       "glyph": "厶",
-      "name_id": "pribadi / siku"
+      "name_id": "pribadi / siku",
+      "reading_kana": "む"
     }
   ],
   "母": [
     {
       "glyph": "毋",
-      "name_id": "jangan / ibu"
+      "name_id": "jangan / ibu",
+      "reading_kana": "なかれ"
     }
   ],
   "父": [
     {
       "glyph": "父",
-      "name_id": "ayah"
+      "name_id": "ayah",
+      "reading_kana": "ちち"
     }
   ],
   "兄": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     }
   ],
   "弟": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "弓",
-      "name_id": "busur"
+      "name_id": "busur",
+      "reading_kana": "ゆみ"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     }
   ],
   "姉": [
     {
       "glyph": "巾",
-      "name_id": "kain / handuk"
+      "name_id": "kain / handuk",
+      "reading_kana": "はば"
     },
     {
       "glyph": "女",
-      "name_id": "perempuan"
+      "name_id": "perempuan",
+      "reading_kana": "おんな"
     },
     {
       "glyph": "亠",
-      "name_id": "tutup / topi"
+      "name_id": "tutup / topi",
+      "reading_kana": "なべぶた"
     }
   ],
   "妹": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "女",
-      "name_id": "perempuan"
+      "name_id": "perempuan",
+      "reading_kana": "おんな"
     },
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     },
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     }
   ],
   "女": [
     {
       "glyph": "女",
-      "name_id": "perempuan"
+      "name_id": "perempuan",
+      "reading_kana": "おんな"
     }
   ],
   "男": [
     {
       "glyph": "田",
-      "name_id": "sawah"
+      "name_id": "sawah",
+      "reading_kana": "た"
     },
     {
       "glyph": "力",
-      "name_id": "tenaga / otot"
+      "name_id": "tenaga / otot",
+      "reading_kana": "ちから"
     }
   ],
   "子": [
     {
       "glyph": "子",
-      "name_id": "anak"
+      "name_id": "anak",
+      "reading_kana": "こ"
     }
   ],
   "人": [
     {
       "glyph": "人",
-      "name_id": "orang"
+      "name_id": "orang",
+      "reading_kana": "ひと"
     }
   ],
   "家": [
     {
       "glyph": "宀",
-      "name_id": "atap rumah"
+      "name_id": "atap rumah",
+      "reading_kana": "うかんむり"
     },
     {
       "glyph": "豕",
-      "name_id": "babi"
+      "name_id": "babi",
+      "reading_kana": "いのこ"
     }
   ],
   "名": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "夕",
-      "name_id": "senja / petang"
+      "name_id": "senja / petang",
+      "reading_kana": "ゆう"
     }
   ],
   "日": [
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     }
   ],
   "月": [
     {
       "glyph": "月",
-      "name_id": "bulan / daging"
+      "name_id": "bulan / daging",
+      "reading_kana": "つき"
     }
   ],
   "火": [
     {
       "glyph": "火",
-      "name_id": "api"
+      "name_id": "api",
+      "reading_kana": "ひ"
     }
   ],
   "水": [
     {
       "glyph": "水",
-      "name_id": "air"
+      "name_id": "air",
+      "reading_kana": "みず"
     }
   ],
   "木": [
     {
       "glyph": "木",
-      "name_id": "pohon / kayu"
+      "name_id": "pohon / kayu",
+      "reading_kana": "き"
     }
   ],
   "金": [
     {
       "glyph": "金",
-      "name_id": "emas / logam"
+      "name_id": "emas / logam",
+      "reading_kana": "かね"
     }
   ],
   "土": [
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     }
   ],
   "分": [
     {
       "glyph": "刀",
-      "name_id": "pedang / pisau"
+      "name_id": "pedang / pisau",
+      "reading_kana": "かたな"
     },
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     }
   ],
   "時": [
     {
       "glyph": "寸",
-      "name_id": "ukuran / inci"
+      "name_id": "ukuran / inci",
+      "reading_kana": "すん"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     }
   ],
   "曜": [
     {
       "glyph": "ヨ",
-      "name_id": "moncong / sisir"
+      "name_id": "moncong / sisir",
+      "reading_kana": "けいがしら"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "隹",
-      "name_id": "burung kecil"
+      "name_id": "burung kecil",
+      "reading_kana": "ふるとり"
     }
   ],
   "今": [
     {
       "glyph": "𠆢",
-      "name_id": "payung / atap orang"
+      "name_id": "payung / atap orang",
+      "reading_kana": "ひとやね"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     }
   ],
   "週": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "辶",
-      "name_id": "jalan / melangkah"
+      "name_id": "jalan / melangkah",
+      "reading_kana": "しんにょう"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "冂",
-      "name_id": "gerbang / bingkai"
+      "name_id": "gerbang / bingkai",
+      "reading_kana": "けいがまえ"
     }
   ],
   "年": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "干",
-      "name_id": "perisai / kering"
+      "name_id": "perisai / kering",
+      "reading_kana": "ほす"
     }
   ],
   "体": [
     {
       "glyph": "木",
-      "name_id": "pohon / kayu"
+      "name_id": "pohon / kayu",
+      "reading_kana": "き"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "⺅",
-      "name_id": "orang (sisi kiri)"
+      "name_id": "orang (sisi kiri)",
+      "reading_kana": "にんべん"
     }
   ],
   "目": [
     {
       "glyph": "目",
-      "name_id": "mata"
+      "name_id": "mata",
+      "reading_kana": "め"
     }
   ],
   "口": [
     {
       "glyph": "囗",
-      "name_id": "kotak / batas"
+      "name_id": "kotak / batas",
+      "reading_kana": "くにがまえ"
     }
   ],
   "耳": [
     {
       "glyph": "耳",
-      "name_id": "telinga"
+      "name_id": "telinga",
+      "reading_kana": "みみ"
     }
   ],
   "首": [
     {
       "glyph": "自",
-      "name_id": "diri sendiri / hidung"
+      "name_id": "diri sendiri / hidung",
+      "reading_kana": "みずから"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     },
     {
       "glyph": "目",
-      "name_id": "mata"
+      "name_id": "mata",
+      "reading_kana": "め"
     }
   ],
   "手": [
     {
       "glyph": "手",
-      "name_id": "tangan"
+      "name_id": "tangan",
+      "reading_kana": "て"
     }
   ],
   "足": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     }
   ],
   "心": [
     {
       "glyph": "心",
-      "name_id": "hati / perasaan"
+      "name_id": "hati / perasaan",
+      "reading_kana": "こころ"
     }
   ],
   "肉": [
     {
       "glyph": "冂",
-      "name_id": "gerbang / bingkai"
+      "name_id": "gerbang / bingkai",
+      "reading_kana": "けいがまえ"
     },
     {
       "glyph": "人",
-      "name_id": "orang"
+      "name_id": "orang",
+      "reading_kana": "ひと"
     }
   ],
   "力": [
     {
       "glyph": "力",
-      "name_id": "tenaga / otot"
+      "name_id": "tenaga / otot",
+      "reading_kana": "ちから"
     }
   ],
   "頭": [
     {
       "glyph": "貝",
-      "name_id": "kerang / uang"
+      "name_id": "kerang / uang",
+      "reading_kana": "かい"
     },
     {
       "glyph": "目",
-      "name_id": "mata"
+      "name_id": "mata",
+      "reading_kana": "め"
     },
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     }
   ],
   "歯": [
     {
       "glyph": "止",
-      "name_id": "berhenti"
+      "name_id": "berhenti",
+      "reading_kana": "とまる"
     },
     {
       "glyph": "米",
-      "name_id": "beras"
+      "name_id": "beras",
+      "reading_kana": "こめ"
     },
     {
       "glyph": "凵",
-      "name_id": "wadah terbuka"
+      "name_id": "wadah terbuka",
+      "reading_kana": "うけばこ"
     }
   ],
   "顔": [
     {
       "glyph": "貝",
-      "name_id": "kerang / uang"
+      "name_id": "kerang / uang",
+      "reading_kana": "かい"
     },
     {
       "glyph": "目",
-      "name_id": "mata"
+      "name_id": "mata",
+      "reading_kana": "め"
     },
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     },
     {
       "glyph": "頁",
-      "name_id": "kepala / halaman"
+      "name_id": "kepala / halaman",
+      "reading_kana": "おおがい"
     }
   ],
   "雨": [
     {
       "glyph": "雨",
-      "name_id": "hujan"
+      "name_id": "hujan",
+      "reading_kana": "あめ"
     }
   ],
   "花": [
     {
       "glyph": "⺅",
-      "name_id": "orang (sisi kiri)"
+      "name_id": "orang (sisi kiri)",
+      "reading_kana": "にんべん"
     },
     {
       "glyph": "匕",
-      "name_id": "sendok"
+      "name_id": "sendok",
+      "reading_kana": "さじ"
     },
     {
       "glyph": "⺾",
-      "name_id": "rumput / tanaman"
+      "name_id": "rumput / tanaman",
+      "reading_kana": "くさかんむり"
     }
   ],
   "山": [
     {
       "glyph": "山",
-      "name_id": "gunung"
+      "name_id": "gunung",
+      "reading_kana": "やま"
     }
   ],
   "電": [
     {
       "glyph": "雨",
-      "name_id": "hujan"
+      "name_id": "hujan",
+      "reading_kana": "あめ"
     },
     {
       "glyph": "田",
-      "name_id": "sawah"
+      "name_id": "sawah",
+      "reading_kana": "た"
     },
     {
       "glyph": "乙",
-      "name_id": "kail / lengkung"
+      "name_id": "kail / lengkung",
+      "reading_kana": "おつ"
     }
   ],
   "川": [
     {
       "glyph": "川",
-      "name_id": "sungai"
+      "name_id": "sungai",
+      "reading_kana": "かわ"
     }
   ],
   "田": [
     {
       "glyph": "田",
-      "name_id": "sawah"
+      "name_id": "sawah",
+      "reading_kana": "た"
     }
   ],
   "門": [
     {
       "glyph": "門",
-      "name_id": "gerbang"
+      "name_id": "gerbang",
+      "reading_kana": "もん"
     }
   ],
   "車": [
     {
       "glyph": "車",
-      "name_id": "kereta / kendaraan"
+      "name_id": "kereta / kendaraan",
+      "reading_kana": "くるま"
     }
   ],
   "森": [
     {
       "glyph": "木",
-      "name_id": "pohon / kayu"
+      "name_id": "pohon / kayu",
+      "reading_kana": "き"
     }
   ],
   "気": [
     {
       "glyph": "气",
-      "name_id": "uap / energi"
+      "name_id": "uap / energi",
+      "reading_kana": "きがまえ"
     },
     {
       "glyph": "丶",
-      "name_id": "titik / tetes"
+      "name_id": "titik / tetes",
+      "reading_kana": "てん"
     },
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     }
   ],
   "生": [
     {
       "glyph": "生",
-      "name_id": "hidup / tumbuh"
+      "name_id": "hidup / tumbuh",
+      "reading_kana": "いきる"
     }
   ],
   "林": [
     {
       "glyph": "木",
-      "name_id": "pohon / kayu"
+      "name_id": "pohon / kayu",
+      "reading_kana": "き"
     }
   ],
   "石": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     }
   ],
   "上": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "卜",
-      "name_id": "ramalan / tongkat"
+      "name_id": "ramalan / tongkat",
+      "reading_kana": "ぼく"
     }
   ],
   "下": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "卜",
-      "name_id": "ramalan / tongkat"
+      "name_id": "ramalan / tongkat",
+      "reading_kana": "ぼく"
     }
   ],
   "間": [
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "門",
-      "name_id": "gerbang"
+      "name_id": "gerbang",
+      "reading_kana": "もん"
     }
   ],
   "中": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     }
   ],
   "右": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     }
   ],
   "左": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "工",
-      "name_id": "kerajinan / kerja"
+      "name_id": "kerajinan / kerja",
+      "reading_kana": "たくみ"
     }
   ],
   "東": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "木",
-      "name_id": "pohon / kayu"
+      "name_id": "pohon / kayu",
+      "reading_kana": "き"
     }
   ],
   "西": [
     {
       "glyph": "西",
-      "name_id": "barat / penutup"
+      "name_id": "barat / penutup",
+      "reading_kana": "にし"
     }
   ],
   "南": [
     {
       "glyph": "干",
-      "name_id": "perisai / kering"
+      "name_id": "perisai / kering",
+      "reading_kana": "ほす"
     },
     {
       "glyph": "十",
-      "name_id": "sepuluh / salib"
+      "name_id": "sepuluh / salib",
+      "reading_kana": "じゅう"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     },
     {
       "glyph": "冂",
-      "name_id": "gerbang / bingkai"
+      "name_id": "gerbang / bingkai",
+      "reading_kana": "けいがまえ"
     }
   ],
   "北": [
     {
       "glyph": "匕",
-      "name_id": "sendok"
+      "name_id": "sendok",
+      "reading_kana": "さじ"
     },
     {
       "glyph": "爿",
-      "name_id": "papan / ranjang"
+      "name_id": "papan / ranjang",
+      "reading_kana": "しょうへん"
     }
   ],
   "前": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "刂",
-      "name_id": "pisau (sisi kanan)"
+      "name_id": "pisau (sisi kanan)",
+      "reading_kana": "りっとう"
     },
     {
       "glyph": "月",
-      "name_id": "bulan / daging"
+      "name_id": "bulan / daging",
+      "reading_kana": "つき"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     }
   ],
   "後": [
     {
       "glyph": "夂",
-      "name_id": "melangkah lambat"
+      "name_id": "melangkah lambat",
+      "reading_kana": "ふゆがしら"
     },
     {
       "glyph": "幺",
-      "name_id": "benang kecil"
+      "name_id": "benang kecil",
+      "reading_kana": "いとがしら"
     },
     {
       "glyph": "彳",
-      "name_id": "langkah / lorong"
+      "name_id": "langkah / lorong",
+      "reading_kana": "ぎょうにんべん"
     }
   ],
   "外": [
     {
       "glyph": "卜",
-      "name_id": "ramalan / tongkat"
+      "name_id": "ramalan / tongkat",
+      "reading_kana": "ぼく"
     },
     {
       "glyph": "夕",
-      "name_id": "senja / petang"
+      "name_id": "senja / petang",
+      "reading_kana": "ゆう"
     }
   ],
   "見": [
     {
       "glyph": "目",
-      "name_id": "mata"
+      "name_id": "mata",
+      "reading_kana": "め"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     }
   ],
   "行": [
     {
       "glyph": "彳",
-      "name_id": "langkah / lorong"
+      "name_id": "langkah / lorong",
+      "reading_kana": "ぎょうにんべん"
     }
   ],
   "言": [
     {
       "glyph": "言",
-      "name_id": "kata / ucapan"
+      "name_id": "kata / ucapan",
+      "reading_kana": "ことば"
     }
   ],
   "話": [
     {
       "glyph": "言",
-      "name_id": "kata / ucapan"
+      "name_id": "kata / ucapan",
+      "reading_kana": "ことば"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "舌",
-      "name_id": "lidah"
+      "name_id": "lidah",
+      "reading_kana": "した"
     }
   ],
   "立": [
     {
       "glyph": "立",
-      "name_id": "berdiri"
+      "name_id": "berdiri",
+      "reading_kana": "たつ"
     }
   ],
   "入": [
     {
       "glyph": "入",
-      "name_id": "masuk"
+      "name_id": "masuk",
+      "reading_kana": "いる"
     }
   ],
   "出": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "山",
-      "name_id": "gunung"
+      "name_id": "gunung",
+      "reading_kana": "やま"
     }
   ],
   "売": [
     {
       "glyph": "士",
-      "name_id": "samurai / sarjana"
+      "name_id": "samurai / sarjana",
+      "reading_kana": "さむらい"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     },
     {
       "glyph": "冖",
-      "name_id": "mahkota / penutup"
+      "name_id": "mahkota / penutup",
+      "reading_kana": "わかんむり"
     }
   ],
   "買": [
     {
       "glyph": "貝",
-      "name_id": "kerang / uang"
+      "name_id": "kerang / uang",
+      "reading_kana": "かい"
     },
     {
       "glyph": "目",
-      "name_id": "mata"
+      "name_id": "mata",
+      "reading_kana": "め"
     },
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     },
     {
       "glyph": "罒",
-      "name_id": "jaring / mata mendatar"
+      "name_id": "jaring / mata mendatar",
+      "reading_kana": "あみがしら"
     }
   ],
   "帰": [
     {
       "glyph": "ヨ",
-      "name_id": "moncong / sisir"
+      "name_id": "moncong / sisir",
+      "reading_kana": "けいがしら"
     },
     {
       "glyph": "刂",
-      "name_id": "pisau (sisi kanan)"
+      "name_id": "pisau (sisi kanan)",
+      "reading_kana": "りっとう"
     },
     {
       "glyph": "巾",
-      "name_id": "kain / handuk"
+      "name_id": "kain / handuk",
+      "reading_kana": "はば"
     },
     {
       "glyph": "冖",
-      "name_id": "mahkota / penutup"
+      "name_id": "mahkota / penutup",
+      "reading_kana": "わかんむり"
     }
   ],
   "書": [
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "聿",
-      "name_id": "kuas tulis"
+      "name_id": "kuas tulis",
+      "reading_kana": "ふでづくり"
     }
   ],
   "走": [
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     }
   ],
   "休": [
     {
       "glyph": "⺅",
-      "name_id": "orang (sisi kiri)"
+      "name_id": "orang (sisi kiri)",
+      "reading_kana": "にんべん"
     },
     {
       "glyph": "木",
-      "name_id": "pohon / kayu"
+      "name_id": "pohon / kayu",
+      "reading_kana": "き"
     }
   ],
   "春": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "人",
-      "name_id": "orang"
+      "name_id": "orang",
+      "reading_kana": "ひと"
     }
   ],
   "夏": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "自",
-      "name_id": "diri sendiri / hidung"
+      "name_id": "diri sendiri / hidung",
+      "reading_kana": "みずから"
     },
     {
       "glyph": "夂",
-      "name_id": "melangkah lambat"
+      "name_id": "melangkah lambat",
+      "reading_kana": "ふゆがしら"
     }
   ],
   "秋": [
     {
       "glyph": "火",
-      "name_id": "api"
+      "name_id": "api",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "禾",
-      "name_id": "padi / gandum"
+      "name_id": "padi / gandum",
+      "reading_kana": "のぎ"
     }
   ],
   "冬": [
     {
       "glyph": "夂",
-      "name_id": "melangkah lambat"
+      "name_id": "melangkah lambat",
+      "reading_kana": "ふゆがしら"
     },
     {
       "glyph": "丶",
-      "name_id": "titik / tetes"
+      "name_id": "titik / tetes",
+      "reading_kana": "てん"
     },
     {
       "glyph": "攵",
-      "name_id": "memukul / aksi"
+      "name_id": "memukul / aksi",
+      "reading_kana": "のぶん"
     }
   ],
   "昼": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "尸",
-      "name_id": "tubuh / bendera"
+      "name_id": "tubuh / bendera",
+      "reading_kana": "しかばね"
     },
     {
       "glyph": "丶",
-      "name_id": "titik / tetes"
+      "name_id": "titik / tetes",
+      "reading_kana": "てん"
     }
   ],
   "夕": [
     {
       "glyph": "夕",
-      "name_id": "senja / petang"
+      "name_id": "senja / petang",
+      "reading_kana": "ゆう"
     }
   ],
   "晩": [
     {
       "glyph": "免",
-      "name_id": "lepas / bebas"
+      "name_id": "lepas / bebas",
+      "reading_kana": "まぬかれる"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     }
   ],
   "夜": [
     {
       "glyph": "⺅",
-      "name_id": "orang (sisi kiri)"
+      "name_id": "orang (sisi kiri)",
+      "reading_kana": "にんべん"
     },
     {
       "glyph": "夕",
-      "name_id": "senja / petang"
+      "name_id": "senja / petang",
+      "reading_kana": "ゆう"
     },
     {
       "glyph": "亠",
-      "name_id": "tutup / topi"
+      "name_id": "tutup / topi",
+      "reading_kana": "なべぶた"
     }
   ],
   "早": [
     {
       "glyph": "十",
-      "name_id": "sepuluh / salib"
+      "name_id": "sepuluh / salib",
+      "reading_kana": "じゅう"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     }
   ],
   "毎": [
     {
       "glyph": "母",
-      "name_id": "ibu"
+      "name_id": "ibu",
+      "reading_kana": "はは"
     },
     {
       "glyph": "毋",
-      "name_id": "jangan / ibu"
+      "name_id": "jangan / ibu",
+      "reading_kana": "なかれ"
     }
   ],
   "古": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "十",
-      "name_id": "sepuluh / salib"
+      "name_id": "sepuluh / salib",
+      "reading_kana": "じゅう"
     }
   ],
   "新": [
     {
       "glyph": "斤",
-      "name_id": "kapak"
+      "name_id": "kapak",
+      "reading_kana": "おの"
     },
     {
       "glyph": "十",
-      "name_id": "sepuluh / salib"
+      "name_id": "sepuluh / salib",
+      "reading_kana": "じゅう"
     },
     {
       "glyph": "辛",
-      "name_id": "pedas / pahit"
+      "name_id": "pedas / pahit",
+      "reading_kana": "からい"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     }
   ],
   "朝": [
     {
       "glyph": "月",
-      "name_id": "bulan / daging"
+      "name_id": "bulan / daging",
+      "reading_kana": "つき"
     },
     {
       "glyph": "十",
-      "name_id": "sepuluh / salib"
+      "name_id": "sepuluh / salib",
+      "reading_kana": "じゅう"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     }
   ],
   "貝": [
     {
       "glyph": "目",
-      "name_id": "mata"
+      "name_id": "mata",
+      "reading_kana": "め"
     },
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     }
   ],
   "魚": [
     {
       "glyph": "田",
-      "name_id": "sawah"
+      "name_id": "sawah",
+      "reading_kana": "た"
     },
     {
       "glyph": "灬",
-      "name_id": "api kecil (bawah)"
+      "name_id": "api kecil (bawah)",
+      "reading_kana": "れっか"
     }
   ],
   "馬": [
     {
       "glyph": "馬",
-      "name_id": "kuda"
+      "name_id": "kuda",
+      "reading_kana": "うま"
     }
   ],
   "牛": [
     {
       "glyph": "牛",
-      "name_id": "sapi"
+      "name_id": "sapi",
+      "reading_kana": "うし"
     }
   ],
   "安": [
     {
       "glyph": "女",
-      "name_id": "perempuan"
+      "name_id": "perempuan",
+      "reading_kana": "おんな"
     },
     {
       "glyph": "宀",
-      "name_id": "atap rumah"
+      "name_id": "atap rumah",
+      "reading_kana": "うかんむり"
     }
   ],
   "大": [
     {
       "glyph": "大",
-      "name_id": "besar"
+      "name_id": "besar",
+      "reading_kana": "おおきい"
     }
   ],
   "太": [
     {
       "glyph": "大",
-      "name_id": "besar"
+      "name_id": "besar",
+      "reading_kana": "おおきい"
     },
     {
       "glyph": "丶",
-      "name_id": "titik / tetes"
+      "name_id": "titik / tetes",
+      "reading_kana": "てん"
     }
   ],
   "小": [
     {
       "glyph": "小",
-      "name_id": "kecil"
+      "name_id": "kecil",
+      "reading_kana": "ちいさい"
     }
   ],
   "少": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "小",
-      "name_id": "kecil"
+      "name_id": "kecil",
+      "reading_kana": "ちいさい"
     }
   ],
   "学": [
     {
       "glyph": "子",
-      "name_id": "anak"
+      "name_id": "anak",
+      "reading_kana": "こ"
     },
     {
       "glyph": "⺌",
-      "name_id": "atap kecil / tiga titik"
+      "name_id": "atap kecil / tiga titik",
+      "reading_kana": "しょうがしら"
     },
     {
       "glyph": "冖",
-      "name_id": "mahkota / penutup"
+      "name_id": "mahkota / penutup",
+      "reading_kana": "わかんむり"
     }
   ],
   "円": [
     {
       "glyph": "冂",
-      "name_id": "gerbang / bingkai"
+      "name_id": "gerbang / bingkai",
+      "reading_kana": "けいがまえ"
     },
     {
       "glyph": "亠",
-      "name_id": "tutup / topi"
+      "name_id": "tutup / topi",
+      "reading_kana": "なべぶた"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     }
   ],
   "明": [
     {
       "glyph": "月",
-      "name_id": "bulan / daging"
+      "name_id": "bulan / daging",
+      "reading_kana": "つき"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     }
   ],
   "音": [
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "立",
-      "name_id": "berdiri"
+      "name_id": "berdiri",
+      "reading_kana": "たつ"
     }
   ],
   "暗": [
     {
       "glyph": "音",
-      "name_id": "suara / bunyi"
+      "name_id": "suara / bunyi",
+      "reading_kana": "おと"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "立",
-      "name_id": "berdiri"
+      "name_id": "berdiri",
+      "reading_kana": "たつ"
     }
   ],
   "国": [
     {
       "glyph": "王",
-      "name_id": "raja / permata"
+      "name_id": "raja / permata",
+      "reading_kana": "おう"
     },
     {
       "glyph": "囗",
-      "name_id": "kotak / batas"
+      "name_id": "kotak / batas",
+      "reading_kana": "くにがまえ"
     },
     {
       "glyph": "丶",
-      "name_id": "titik / tetes"
+      "name_id": "titik / tetes",
+      "reading_kana": "てん"
     }
   ],
   "全": [
     {
       "glyph": "王",
-      "name_id": "raja / permata"
+      "name_id": "raja / permata",
+      "reading_kana": "おう"
     },
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     },
     {
       "glyph": "𠆢",
-      "name_id": "payung / atap orang"
+      "name_id": "payung / atap orang",
+      "reading_kana": "ひとやね"
     }
   ],
   "工": [
     {
       "glyph": "工",
-      "name_id": "kerajinan / kerja"
+      "name_id": "kerajinan / kerja",
+      "reading_kana": "たくみ"
     }
   ],
   "友": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "又",
-      "name_id": "tangan kanan / lagi"
+      "name_id": "tangan kanan / lagi",
+      "reading_kana": "また"
     }
   ],
   "何": [
     {
       "glyph": "⺅",
-      "name_id": "orang (sisi kiri)"
+      "name_id": "orang (sisi kiri)",
+      "reading_kana": "にんべん"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "亅",
-      "name_id": "kait"
+      "name_id": "kait",
+      "reading_kana": "はねぼう"
     }
   ],
   "切": [
     {
       "glyph": "刀",
-      "name_id": "pedang / pisau"
+      "name_id": "pedang / pisau",
+      "reading_kana": "かたな"
     },
     {
       "glyph": "匕",
-      "name_id": "sendok"
+      "name_id": "sendok",
+      "reading_kana": "さじ"
     }
   ],
   "半": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     },
     {
       "glyph": "十",
-      "name_id": "sepuluh / salib"
+      "name_id": "sepuluh / salib",
+      "reading_kana": "じゅう"
     }
   ],
   "止": [
     {
       "glyph": "止",
-      "name_id": "berhenti"
+      "name_id": "berhenti",
+      "reading_kana": "とまる"
     }
   ],
   "正": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "止",
-      "name_id": "berhenti"
+      "name_id": "berhenti",
+      "reading_kana": "とまる"
     }
   ],
   "歩": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "止",
-      "name_id": "berhenti"
+      "name_id": "berhenti",
+      "reading_kana": "とまる"
     },
     {
       "glyph": "小",
-      "name_id": "kecil"
+      "name_id": "kecil",
+      "reading_kana": "ちいさい"
     }
   ],
   "起": [
     {
       "glyph": "走",
-      "name_id": "berlari"
+      "name_id": "berlari",
+      "reading_kana": "はしる"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "已",
-      "name_id": "diri / ular"
+      "name_id": "diri / ular",
+      "reading_kana": "おのれ"
     }
   ],
   "多": [
     {
       "glyph": "夕",
-      "name_id": "senja / petang"
+      "name_id": "senja / petang",
+      "reading_kana": "ゆう"
     }
   ],
   "元": [
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     }
   ],
   "先": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     }
   ],
   "天": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "大",
-      "name_id": "besar"
+      "name_id": "besar",
+      "reading_kana": "おおきい"
     }
   ],
   "文": [
     {
       "glyph": "文",
-      "name_id": "tulisan / pola"
+      "name_id": "tulisan / pola",
+      "reading_kana": "ふみ"
     }
   ],
   "海": [
     {
       "glyph": "氵",
-      "name_id": "air (3 tetes)"
+      "name_id": "air (3 tetes)",
+      "reading_kana": "さんずい"
     },
     {
       "glyph": "母",
-      "name_id": "ibu"
+      "name_id": "ibu",
+      "reading_kana": "はは"
     },
     {
       "glyph": "毋",
-      "name_id": "jangan / ibu"
+      "name_id": "jangan / ibu",
+      "reading_kana": "なかれ"
     }
   ],
   "聞": [
     {
       "glyph": "耳",
-      "name_id": "telinga"
+      "name_id": "telinga",
+      "reading_kana": "みみ"
     },
     {
       "glyph": "門",
-      "name_id": "gerbang"
+      "name_id": "gerbang",
+      "reading_kana": "もん"
     }
   ],
   "午": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "干",
-      "name_id": "perisai / kering"
+      "name_id": "perisai / kering",
+      "reading_kana": "ほす"
     },
     {
       "glyph": "十",
-      "name_id": "sepuluh / salib"
+      "name_id": "sepuluh / salib",
+      "reading_kana": "じゅう"
     }
   ],
   "高": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "亠",
-      "name_id": "tutup / topi"
+      "name_id": "tutup / topi",
+      "reading_kana": "なべぶた"
     },
     {
       "glyph": "冂",
-      "name_id": "gerbang / bingkai"
+      "name_id": "gerbang / bingkai",
+      "reading_kana": "けいがまえ"
     }
   ],
   "銀": [
     {
       "glyph": "金",
-      "name_id": "emas / logam"
+      "name_id": "emas / logam",
+      "reading_kana": "かね"
     },
     {
       "glyph": "艮",
-      "name_id": "akar / keras"
+      "name_id": "akar / keras",
+      "reading_kana": "うしとら"
     }
   ],
   "食": [
     {
       "glyph": "食",
-      "name_id": "makan / makanan"
+      "name_id": "makan / makanan",
+      "reading_kana": "たべる"
     }
   ],
   "飯": [
     {
       "glyph": "食",
-      "name_id": "makan / makanan"
+      "name_id": "makan / makanan",
+      "reading_kana": "たべる"
     },
     {
       "glyph": "又",
-      "name_id": "tangan kanan / lagi"
+      "name_id": "tangan kanan / lagi",
+      "reading_kana": "また"
     },
     {
       "glyph": "厂",
-      "name_id": "tebing"
+      "name_id": "tebing",
+      "reading_kana": "がんだれ"
     }
   ],
   "飲": [
     {
       "glyph": "欠",
-      "name_id": "menguap / kurang"
+      "name_id": "menguap / kurang",
+      "reading_kana": "あくび"
     },
     {
       "glyph": "食",
-      "name_id": "makan / makanan"
+      "name_id": "makan / makanan",
+      "reading_kana": "たべる"
     }
   ],
   "白": [
     {
       "glyph": "白",
-      "name_id": "putih"
+      "name_id": "putih",
+      "reading_kana": "しろ"
     }
   ],
   "赤": [
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     }
   ],
   "青": [
     {
       "glyph": "月",
-      "name_id": "bulan / daging"
+      "name_id": "bulan / daging",
+      "reading_kana": "つき"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     },
     {
       "glyph": "亠",
-      "name_id": "tutup / topi"
+      "name_id": "tutup / topi",
+      "reading_kana": "なべぶた"
     }
   ],
   "語": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "言",
-      "name_id": "kata / ucapan"
+      "name_id": "kata / ucapan",
+      "reading_kana": "ことば"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "五",
-      "name_id": "lima"
+      "name_id": "lima",
+      "reading_kana": "ご"
     }
   ],
   "読": [
     {
       "glyph": "言",
-      "name_id": "kata / ucapan"
+      "name_id": "kata / ucapan",
+      "reading_kana": "ことば"
     },
     {
       "glyph": "士",
-      "name_id": "samurai / sarjana"
+      "name_id": "samurai / sarjana",
+      "reading_kana": "さむらい"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     },
     {
       "glyph": "冖",
-      "name_id": "mahkota / penutup"
+      "name_id": "mahkota / penutup",
+      "reading_kana": "わかんむり"
     }
   ],
   "駅": [
     {
       "glyph": "馬",
-      "name_id": "kuda"
+      "name_id": "kuda",
+      "reading_kana": "うま"
     },
     {
       "glyph": "尸",
-      "name_id": "tubuh / bendera"
+      "name_id": "tubuh / bendera",
+      "reading_kana": "しかばね"
     }
   ],
   "米": [
     {
       "glyph": "米",
-      "name_id": "beras"
+      "name_id": "beras",
+      "reading_kana": "こめ"
     }
   ],
   "来": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     },
     {
       "glyph": "米",
-      "name_id": "beras"
+      "name_id": "beras",
+      "reading_kana": "こめ"
     },
     {
       "glyph": "亠",
-      "name_id": "tutup / topi"
+      "name_id": "tutup / topi",
+      "reading_kana": "なべぶた"
     }
   ],
   "空": [
     {
       "glyph": "穴",
-      "name_id": "lubang / gua"
+      "name_id": "lubang / gua",
+      "reading_kana": "あな"
     },
     {
       "glyph": "工",
-      "name_id": "kerajinan / kerja"
+      "name_id": "kerajinan / kerja",
+      "reading_kana": "たくみ"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     },
     {
       "glyph": "宀",
-      "name_id": "atap rumah"
+      "name_id": "atap rumah",
+      "reading_kana": "うかんむり"
     }
   ],
   "社": [
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "礻",
-      "name_id": "altar / doa"
+      "name_id": "altar / doa",
+      "reading_kana": "しめすへん"
     }
   ],
   "内": [
     {
       "glyph": "人",
-      "name_id": "orang"
+      "name_id": "orang",
+      "reading_kana": "ひと"
     },
     {
       "glyph": "冂",
-      "name_id": "gerbang / bingkai"
+      "name_id": "gerbang / bingkai",
+      "reading_kana": "けいがまえ"
     }
   ],
   "長": [
     {
       "glyph": "長",
-      "name_id": "panjang"
+      "name_id": "panjang",
+      "reading_kana": "ながい"
     }
   ],
   "校": [
     {
       "glyph": "父",
-      "name_id": "ayah"
+      "name_id": "ayah",
+      "reading_kana": "ちち"
     },
     {
       "glyph": "木",
-      "name_id": "pohon / kayu"
+      "name_id": "pohon / kayu",
+      "reading_kana": "き"
     },
     {
       "glyph": "亠",
-      "name_id": "tutup / topi"
+      "name_id": "tutup / topi",
+      "reading_kana": "なべぶた"
     }
   ],
   "会": [
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     },
     {
       "glyph": "𠆢",
-      "name_id": "payung / atap orang"
+      "name_id": "payung / atap orang",
+      "reading_kana": "ひとやね"
     },
     {
       "glyph": "厶",
-      "name_id": "pribadi / siku"
+      "name_id": "pribadi / siku",
+      "reading_kana": "む"
     }
   ],
   "寺": [
     {
       "glyph": "寸",
-      "name_id": "ukuran / inci"
+      "name_id": "ukuran / inci",
+      "reading_kana": "すん"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     }
   ],
   "待": [
     {
       "glyph": "寸",
-      "name_id": "ukuran / inci"
+      "name_id": "ukuran / inci",
+      "reading_kana": "すん"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "彳",
-      "name_id": "langkah / lorong"
+      "name_id": "langkah / lorong",
+      "reading_kana": "ぎょうにんべん"
     }
   ],
   "持": [
     {
       "glyph": "寸",
-      "name_id": "ukuran / inci"
+      "name_id": "ukuran / inci",
+      "reading_kana": "すん"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "扌",
-      "name_id": "tangan (sisi kiri)"
+      "name_id": "tangan (sisi kiri)",
+      "reading_kana": "てへん"
     }
   ],
   "特": [
     {
       "glyph": "牛",
-      "name_id": "sapi"
+      "name_id": "sapi",
+      "reading_kana": "うし"
     },
     {
       "glyph": "寸",
-      "name_id": "ukuran / inci"
+      "name_id": "ukuran / inci",
+      "reading_kana": "すん"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     }
   ],
   "員": [
     {
       "glyph": "貝",
-      "name_id": "kerang / uang"
+      "name_id": "kerang / uang",
+      "reading_kana": "かい"
     },
     {
       "glyph": "目",
-      "name_id": "mata"
+      "name_id": "mata",
+      "reading_kana": "め"
     },
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     }
   ],
   "質": [
     {
       "glyph": "貝",
-      "name_id": "kerang / uang"
+      "name_id": "kerang / uang",
+      "reading_kana": "かい"
     },
     {
       "glyph": "目",
-      "name_id": "mata"
+      "name_id": "mata",
+      "reading_kana": "め"
     },
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     },
     {
       "glyph": "斤",
-      "name_id": "kapak"
+      "name_id": "kapak",
+      "reading_kana": "おの"
     }
   ],
   "店": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "卜",
-      "name_id": "ramalan / tongkat"
+      "name_id": "ramalan / tongkat",
+      "reading_kana": "ぼく"
     },
     {
       "glyph": "广",
-      "name_id": "atap miring / gedung"
+      "name_id": "atap miring / gedung",
+      "reading_kana": "まだれ"
     }
   ],
   "開": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "門",
-      "name_id": "gerbang"
+      "name_id": "gerbang",
+      "reading_kana": "もん"
     },
     {
       "glyph": "廾",
-      "name_id": "dua tangan"
+      "name_id": "dua tangan",
+      "reading_kana": "にじゅうあし"
     }
   ],
   "閉": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "門",
-      "name_id": "gerbang"
+      "name_id": "gerbang",
+      "reading_kana": "もん"
     },
     {
       "glyph": "亅",
-      "name_id": "kait"
+      "name_id": "kait",
+      "reading_kana": "はねぼう"
     }
   ],
   "問": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "門",
-      "name_id": "gerbang"
+      "name_id": "gerbang",
+      "reading_kana": "もん"
     }
   ],
   "自": [
     {
       "glyph": "自",
-      "name_id": "diri sendiri / hidung"
+      "name_id": "diri sendiri / hidung",
+      "reading_kana": "みずから"
     }
   ],
   "道": [
     {
       "glyph": "辶",
-      "name_id": "jalan / melangkah"
+      "name_id": "jalan / melangkah",
+      "reading_kana": "しんにょう"
     },
     {
       "glyph": "自",
-      "name_id": "diri sendiri / hidung"
+      "name_id": "diri sendiri / hidung",
+      "reading_kana": "みずから"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     },
     {
       "glyph": "首",
-      "name_id": "leher / kepala"
+      "name_id": "leher / kepala",
+      "reading_kana": "くび"
     }
   ],
   "重": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     }
   ],
   "動": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "力",
-      "name_id": "tenaga / otot"
+      "name_id": "tenaga / otot",
+      "reading_kana": "ちから"
     }
   ],
   "働": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "⺅",
-      "name_id": "orang (sisi kiri)"
+      "name_id": "orang (sisi kiri)",
+      "reading_kana": "にんべん"
     },
     {
       "glyph": "力",
-      "name_id": "tenaga / otot"
+      "name_id": "tenaga / otot",
+      "reading_kana": "ちから"
     }
   ],
   "草": [
     {
       "glyph": "十",
-      "name_id": "sepuluh / salib"
+      "name_id": "sepuluh / salib",
+      "reading_kana": "じゅう"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "⺾",
-      "name_id": "rumput / tanaman"
+      "name_id": "rumput / tanaman",
+      "reading_kana": "くさかんむり"
     }
   ],
   "茶": [
     {
       "glyph": "𠆢",
-      "name_id": "payung / atap orang"
+      "name_id": "payung / atap orang",
+      "reading_kana": "ひとやね"
     },
     {
       "glyph": "⺾",
-      "name_id": "rumput / tanaman"
+      "name_id": "rumput / tanaman",
+      "reading_kana": "くさかんむり"
     },
     {
       "glyph": "木",
-      "name_id": "pohon / kayu"
+      "name_id": "pohon / kayu",
+      "reading_kana": "き"
     }
   ],
   "転": [
     {
       "glyph": "車",
-      "name_id": "kereta / kendaraan"
+      "name_id": "kereta / kendaraan",
+      "reading_kana": "くるま"
     },
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     },
     {
       "glyph": "厶",
-      "name_id": "pribadi / siku"
+      "name_id": "pribadi / siku",
+      "reading_kana": "む"
     }
   ],
   "運": [
     {
       "glyph": "辶",
-      "name_id": "jalan / melangkah"
+      "name_id": "jalan / melangkah",
+      "reading_kana": "しんにょう"
     },
     {
       "glyph": "車",
-      "name_id": "kereta / kendaraan"
+      "name_id": "kereta / kendaraan",
+      "reading_kana": "くるま"
     },
     {
       "glyph": "冖",
-      "name_id": "mahkota / penutup"
+      "name_id": "mahkota / penutup",
+      "reading_kana": "わかんむり"
     }
   ],
   "軽": [
     {
       "glyph": "車",
-      "name_id": "kereta / kendaraan"
+      "name_id": "kereta / kendaraan",
+      "reading_kana": "くるま"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "又",
-      "name_id": "tangan kanan / lagi"
+      "name_id": "tangan kanan / lagi",
+      "reading_kana": "また"
     }
   ],
   "風": [
     {
       "glyph": "冂",
-      "name_id": "gerbang / bingkai"
+      "name_id": "gerbang / bingkai",
+      "reading_kana": "けいがまえ"
     },
     {
       "glyph": "虫",
-      "name_id": "serangga"
+      "name_id": "serangga",
+      "reading_kana": "むし"
     },
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     }
   ],
   "押": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "扌",
-      "name_id": "tangan (sisi kiri)"
+      "name_id": "tangan (sisi kiri)",
+      "reading_kana": "てへん"
     },
     {
       "glyph": "田",
-      "name_id": "sawah"
+      "name_id": "sawah",
+      "reading_kana": "た"
     }
   ],
   "引": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "弓",
-      "name_id": "busur"
+      "name_id": "busur",
+      "reading_kana": "ゆみ"
     }
   ],
   "強": [
     {
       "glyph": "弓",
-      "name_id": "busur"
+      "name_id": "busur",
+      "reading_kana": "ゆみ"
     },
     {
       "glyph": "虫",
-      "name_id": "serangga"
+      "name_id": "serangga",
+      "reading_kana": "むし"
     },
     {
       "glyph": "厶",
-      "name_id": "pribadi / siku"
+      "name_id": "pribadi / siku",
+      "reading_kana": "む"
     }
   ],
   "弱": [
     {
       "glyph": "弓",
-      "name_id": "busur"
+      "name_id": "busur",
+      "reading_kana": "ゆみ"
     },
     {
       "glyph": "冫",
-      "name_id": "es (2 tetes)"
+      "name_id": "es (2 tetes)",
+      "reading_kana": "にすい"
     }
   ],
   "習": [
     {
       "glyph": "羽",
-      "name_id": "bulu / sayap"
+      "name_id": "bulu / sayap",
+      "reading_kana": "はね"
     },
     {
       "glyph": "白",
-      "name_id": "putih"
+      "name_id": "putih",
+      "reading_kana": "しろ"
     },
     {
       "glyph": "冫",
-      "name_id": "es (2 tetes)"
+      "name_id": "es (2 tetes)",
+      "reading_kana": "にすい"
     }
   ],
   "勉": [
     {
       "glyph": "力",
-      "name_id": "tenaga / otot"
+      "name_id": "tenaga / otot",
+      "reading_kana": "ちから"
     },
     {
       "glyph": "免",
-      "name_id": "lepas / bebas"
+      "name_id": "lepas / bebas",
+      "reading_kana": "まぬかれる"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     }
   ],
   "台": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "厶",
-      "name_id": "pribadi / siku"
+      "name_id": "pribadi / siku",
+      "reading_kana": "む"
     }
   ],
   "始": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "女",
-      "name_id": "perempuan"
+      "name_id": "perempuan",
+      "reading_kana": "おんな"
     },
     {
       "glyph": "厶",
-      "name_id": "pribadi / siku"
+      "name_id": "pribadi / siku",
+      "reading_kana": "む"
     }
   ],
   "市": [
     {
       "glyph": "巾",
-      "name_id": "kain / handuk"
+      "name_id": "kain / handuk",
+      "reading_kana": "はば"
     },
     {
       "glyph": "亠",
-      "name_id": "tutup / topi"
+      "name_id": "tutup / topi",
+      "reading_kana": "なべぶた"
     }
   ],
   "味": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     },
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     }
   ],
   "好": [
     {
       "glyph": "子",
-      "name_id": "anak"
+      "name_id": "anak",
+      "reading_kana": "こ"
     },
     {
       "glyph": "女",
-      "name_id": "perempuan"
+      "name_id": "perempuan",
+      "reading_kana": "おんな"
     }
   ],
   "思": [
     {
       "glyph": "心",
-      "name_id": "hati / perasaan"
+      "name_id": "hati / perasaan",
+      "reading_kana": "こころ"
     },
     {
       "glyph": "田",
-      "name_id": "sawah"
+      "name_id": "sawah",
+      "reading_kana": "た"
     }
   ],
   "意": [
     {
       "glyph": "音",
-      "name_id": "suara / bunyi"
+      "name_id": "suara / bunyi",
+      "reading_kana": "おと"
     },
     {
       "glyph": "心",
-      "name_id": "hati / perasaan"
+      "name_id": "hati / perasaan",
+      "reading_kana": "こころ"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "立",
-      "name_id": "berdiri"
+      "name_id": "berdiri",
+      "reading_kana": "たつ"
     }
   ],
   "急": [
     {
       "glyph": "ヨ",
-      "name_id": "moncong / sisir"
+      "name_id": "moncong / sisir",
+      "reading_kana": "けいがしら"
     },
     {
       "glyph": "心",
-      "name_id": "hati / perasaan"
+      "name_id": "hati / perasaan",
+      "reading_kana": "こころ"
     },
     {
       "glyph": "勹",
-      "name_id": "membungkus"
+      "name_id": "membungkus",
+      "reading_kana": "つつみがまえ"
     }
   ],
   "悪": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "心",
-      "name_id": "hati / perasaan"
+      "name_id": "hati / perasaan",
+      "reading_kana": "こころ"
     }
   ],
   "親": [
     {
       "glyph": "見",
-      "name_id": "melihat"
+      "name_id": "melihat",
+      "reading_kana": "みる"
     },
     {
       "glyph": "十",
-      "name_id": "sepuluh / salib"
+      "name_id": "sepuluh / salib",
+      "reading_kana": "じゅう"
     },
     {
       "glyph": "辛",
-      "name_id": "pedas / pahit"
+      "name_id": "pedas / pahit",
+      "reading_kana": "からい"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     }
   ],
   "主": [
     {
       "glyph": "王",
-      "name_id": "raja / permata"
+      "name_id": "raja / permata",
+      "reading_kana": "おう"
     },
     {
       "glyph": "丶",
-      "name_id": "titik / tetes"
+      "name_id": "titik / tetes",
+      "reading_kana": "てん"
     }
   ],
   "注": [
     {
       "glyph": "王",
-      "name_id": "raja / permata"
+      "name_id": "raja / permata",
+      "reading_kana": "おう"
     },
     {
       "glyph": "氵",
-      "name_id": "air (3 tetes)"
+      "name_id": "air (3 tetes)",
+      "reading_kana": "さんずい"
     },
     {
       "glyph": "丶",
-      "name_id": "titik / tetes"
+      "name_id": "titik / tetes",
+      "reading_kana": "てん"
     }
   ],
   "住": [
     {
       "glyph": "王",
-      "name_id": "raja / permata"
+      "name_id": "raja / permata",
+      "reading_kana": "おう"
     },
     {
       "glyph": "⺅",
-      "name_id": "orang (sisi kiri)"
+      "name_id": "orang (sisi kiri)",
+      "reading_kana": "にんべん"
     },
     {
       "glyph": "丶",
-      "name_id": "titik / tetes"
+      "name_id": "titik / tetes",
+      "reading_kana": "てん"
     }
   ],
   "寒": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     },
     {
       "glyph": "宀",
-      "name_id": "atap rumah"
+      "name_id": "atap rumah",
+      "reading_kana": "うかんむり"
     },
     {
       "glyph": "丶",
-      "name_id": "titik / tetes"
+      "name_id": "titik / tetes",
+      "reading_kana": "てん"
     }
   ],
   "暑": [
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "⺹",
-      "name_id": "orang tua"
+      "name_id": "orang tua",
+      "reading_kana": "おいがしら"
     }
   ],
   "晴": [
     {
       "glyph": "月",
-      "name_id": "bulan / daging"
+      "name_id": "bulan / daging",
+      "reading_kana": "つき"
     },
     {
       "glyph": "青",
-      "name_id": "biru / hijau"
+      "name_id": "biru / hijau",
+      "reading_kana": "あお"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     }
   ],
   "終": [
     {
       "glyph": "糸",
-      "name_id": "benang / sutra"
+      "name_id": "benang / sutra",
+      "reading_kana": "いと"
     },
     {
       "glyph": "幺",
-      "name_id": "benang kecil"
+      "name_id": "benang kecil",
+      "reading_kana": "いとがしら"
     },
     {
       "glyph": "小",
-      "name_id": "kecil"
+      "name_id": "kecil",
+      "reading_kana": "ちいさい"
     },
     {
       "glyph": "夂",
-      "name_id": "melangkah lambat"
+      "name_id": "melangkah lambat",
+      "reading_kana": "ふゆがしら"
     }
   ],
   "紙": [
     {
       "glyph": "氏",
-      "name_id": "klan / marga"
+      "name_id": "klan / marga",
+      "reading_kana": "うじ"
     },
     {
       "glyph": "糸",
-      "name_id": "benang / sutra"
+      "name_id": "benang / sutra",
+      "reading_kana": "いと"
     },
     {
       "glyph": "幺",
-      "name_id": "benang kecil"
+      "name_id": "benang kecil",
+      "reading_kana": "いとがしら"
     },
     {
       "glyph": "小",
-      "name_id": "kecil"
+      "name_id": "kecil",
+      "reading_kana": "ちいさい"
     }
   ],
   "低": [
     {
       "glyph": "⺅",
-      "name_id": "orang (sisi kiri)"
+      "name_id": "orang (sisi kiri)",
+      "reading_kana": "にんべん"
     },
     {
       "glyph": "氏",
-      "name_id": "klan / marga"
+      "name_id": "klan / marga",
+      "reading_kana": "うじ"
     }
   ],
   "鳥": [
     {
       "glyph": "灬",
-      "name_id": "api kecil (bawah)"
+      "name_id": "api kecil (bawah)",
+      "reading_kana": "れっか"
     }
   ],
   "犬": [
     {
       "glyph": "大",
-      "name_id": "besar"
+      "name_id": "besar",
+      "reading_kana": "おおきい"
     },
     {
       "glyph": "丶",
-      "name_id": "titik / tetes"
+      "name_id": "titik / tetes",
+      "reading_kana": "てん"
     }
   ],
   "洋": [
     {
       "glyph": "王",
-      "name_id": "raja / permata"
+      "name_id": "raja / permata",
+      "reading_kana": "おう"
     },
     {
       "glyph": "氵",
-      "name_id": "air (3 tetes)"
+      "name_id": "air (3 tetes)",
+      "reading_kana": "さんずい"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     },
     {
       "glyph": "羊",
-      "name_id": "domba"
+      "name_id": "domba",
+      "reading_kana": "ひつじ"
     }
   ],
   "和": [
     {
       "glyph": "禾",
-      "name_id": "padi / gandum"
+      "name_id": "padi / gandum",
+      "reading_kana": "のぎ"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     }
   ],
   "服": [
     {
       "glyph": "月",
-      "name_id": "bulan / daging"
+      "name_id": "bulan / daging",
+      "reading_kana": "つき"
     },
     {
       "glyph": "又",
-      "name_id": "tangan kanan / lagi"
+      "name_id": "tangan kanan / lagi",
+      "reading_kana": "また"
     },
     {
       "glyph": "卩",
-      "name_id": "stempel / berlutut"
+      "name_id": "stempel / berlutut",
+      "reading_kana": "ふしづくり"
     }
   ],
   "式": [
     {
       "glyph": "工",
-      "name_id": "kerajinan / kerja"
+      "name_id": "kerajinan / kerja",
+      "reading_kana": "たくみ"
     },
     {
       "glyph": "弋",
-      "name_id": "tombak / upacara"
+      "name_id": "tombak / upacara",
+      "reading_kana": "しきがまえ"
     }
   ],
   "試": [
     {
       "glyph": "言",
-      "name_id": "kata / ucapan"
+      "name_id": "kata / ucapan",
+      "reading_kana": "ことば"
     },
     {
       "glyph": "工",
-      "name_id": "kerajinan / kerja"
+      "name_id": "kerajinan / kerja",
+      "reading_kana": "たくみ"
     },
     {
       "glyph": "弋",
-      "name_id": "tombak / upacara"
+      "name_id": "tombak / upacara",
+      "reading_kana": "しきがまえ"
     }
   ],
   "験": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "人",
-      "name_id": "orang"
+      "name_id": "orang",
+      "reading_kana": "ひと"
     },
     {
       "glyph": "馬",
-      "name_id": "kuda"
+      "name_id": "kuda",
+      "reading_kana": "うま"
     },
     {
       "glyph": "𠆢",
-      "name_id": "payung / atap orang"
+      "name_id": "payung / atap orang",
+      "reading_kana": "ひとやね"
     }
   ],
   "近": [
     {
       "glyph": "斤",
-      "name_id": "kapak"
+      "name_id": "kapak",
+      "reading_kana": "おの"
     },
     {
       "glyph": "辶",
-      "name_id": "jalan / melangkah"
+      "name_id": "jalan / melangkah",
+      "reading_kana": "しんにょう"
     }
   ],
   "遠": [
     {
       "glyph": "衣",
-      "name_id": "pakaian"
+      "name_id": "pakaian",
+      "reading_kana": "ころも"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "辶",
-      "name_id": "jalan / melangkah"
+      "name_id": "jalan / melangkah",
+      "reading_kana": "しんにょう"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     }
   ],
   "送": [
     {
       "glyph": "辶",
-      "name_id": "jalan / melangkah"
+      "name_id": "jalan / melangkah",
+      "reading_kana": "しんにょう"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     },
     {
       "glyph": "大",
-      "name_id": "besar"
+      "name_id": "besar",
+      "reading_kana": "おおきい"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     }
   ],
   "回": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "囗",
-      "name_id": "kotak / batas"
+      "name_id": "kotak / batas",
+      "reading_kana": "くにがまえ"
     }
   ],
   "用": [
     {
       "glyph": "用",
-      "name_id": "pakai / guna"
+      "name_id": "pakai / guna",
+      "reading_kana": "もちいる"
     }
   ],
   "通": [
     {
       "glyph": "辶",
-      "name_id": "jalan / melangkah"
+      "name_id": "jalan / melangkah",
+      "reading_kana": "しんにょう"
     },
     {
       "glyph": "用",
-      "name_id": "pakai / guna"
+      "name_id": "pakai / guna",
+      "reading_kana": "もちいる"
     },
     {
       "glyph": "マ",
-      "name_id": "katakana ma / atap"
+      "name_id": "katakana ma / atap",
+      "reading_kana": "ま"
     }
   ],
   "不": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "丶",
-      "name_id": "titik / tetes"
+      "name_id": "titik / tetes",
+      "reading_kana": "てん"
     }
   ],
   "事": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "亅",
-      "name_id": "kait"
+      "name_id": "kait",
+      "reading_kana": "はねぼう"
     },
     {
       "glyph": "ヨ",
-      "name_id": "moncong / sisir"
+      "name_id": "moncong / sisir",
+      "reading_kana": "けいがしら"
     }
   ],
   "仕": [
     {
       "glyph": "⺅",
-      "name_id": "orang (sisi kiri)"
+      "name_id": "orang (sisi kiri)",
+      "reading_kana": "にんべん"
     },
     {
       "glyph": "士",
-      "name_id": "samurai / sarjana"
+      "name_id": "samurai / sarjana",
+      "reading_kana": "さむらい"
     }
   ],
   "料": [
     {
       "glyph": "斗",
-      "name_id": "gayung / takaran"
+      "name_id": "gayung / takaran",
+      "reading_kana": "とます"
     },
     {
       "glyph": "米",
-      "name_id": "beras"
+      "name_id": "beras",
+      "reading_kana": "こめ"
     }
   ],
   "理": [
     {
       "glyph": "王",
-      "name_id": "raja / permata"
+      "name_id": "raja / permata",
+      "reading_kana": "おう"
     },
     {
       "glyph": "里",
-      "name_id": "desa / jarak"
+      "name_id": "desa / jarak",
+      "reading_kana": "さと"
     }
   ],
   "有": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "月",
-      "name_id": "bulan / daging"
+      "name_id": "bulan / daging",
+      "reading_kana": "つき"
     }
   ],
   "無": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "灬",
-      "name_id": "api kecil (bawah)"
+      "name_id": "api kecil (bawah)",
+      "reading_kana": "れっか"
     }
   ],
   "野": [
     {
       "glyph": "矛",
-      "name_id": "tombak"
+      "name_id": "tombak",
+      "reading_kana": "ほこ"
     },
     {
       "glyph": "里",
-      "name_id": "desa / jarak"
+      "name_id": "desa / jarak",
+      "reading_kana": "さと"
     },
     {
       "glyph": "亅",
-      "name_id": "kait"
+      "name_id": "kait",
+      "reading_kana": "はねぼう"
     }
   ],
   "黒": [
     {
       "glyph": "里",
-      "name_id": "desa / jarak"
+      "name_id": "desa / jarak",
+      "reading_kana": "さと"
     },
     {
       "glyph": "灬",
-      "name_id": "api kecil (bawah)"
+      "name_id": "api kecil (bawah)",
+      "reading_kana": "れっか"
     }
   ],
   "町": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "田",
-      "name_id": "sawah"
+      "name_id": "sawah",
+      "reading_kana": "た"
     },
     {
       "glyph": "亅",
-      "name_id": "kait"
+      "name_id": "kait",
+      "reading_kana": "はねぼう"
     }
   ],
   "村": [
     {
       "glyph": "寸",
-      "name_id": "ukuran / inci"
+      "name_id": "ukuran / inci",
+      "reading_kana": "すん"
     },
     {
       "glyph": "木",
-      "name_id": "pohon / kayu"
+      "name_id": "pohon / kayu",
+      "reading_kana": "き"
     }
   ],
   "菜": [
     {
       "glyph": "爪",
-      "name_id": "cakar / kuku"
+      "name_id": "cakar / kuku",
+      "reading_kana": "つめ"
     },
     {
       "glyph": "木",
-      "name_id": "pohon / kayu"
+      "name_id": "pohon / kayu",
+      "reading_kana": "き"
     },
     {
       "glyph": "⺾",
-      "name_id": "rumput / tanaman"
+      "name_id": "rumput / tanaman",
+      "reading_kana": "くさかんむり"
     }
   ],
   "区": [
     {
       "glyph": "匚",
-      "name_id": "kotak samping"
+      "name_id": "kotak samping",
+      "reading_kana": "はこがまえ"
     },
     {
       "glyph": "丶",
-      "name_id": "titik / tetes"
+      "name_id": "titik / tetes",
+      "reading_kana": "てん"
     },
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     }
   ],
   "方": [
     {
       "glyph": "方",
-      "name_id": "arah / kompas"
+      "name_id": "arah / kompas",
+      "reading_kana": "かた"
     }
   ],
   "旅": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "方",
-      "name_id": "arah / kompas"
+      "name_id": "arah / kompas",
+      "reading_kana": "かた"
     }
   ],
   "族": [
     {
       "glyph": "方",
-      "name_id": "arah / kompas"
+      "name_id": "arah / kompas",
+      "reading_kana": "かた"
     },
     {
       "glyph": "矢",
-      "name_id": "panah"
+      "name_id": "panah",
+      "reading_kana": "や"
     }
   ],
   "短": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "豆",
-      "name_id": "kacang / bejana"
+      "name_id": "kacang / bejana",
+      "reading_kana": "まめ"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     },
     {
       "glyph": "矢",
-      "name_id": "panah"
+      "name_id": "panah",
+      "reading_kana": "や"
     }
   ],
   "知": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "矢",
-      "name_id": "panah"
+      "name_id": "panah",
+      "reading_kana": "や"
     }
   ],
   "死": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "夕",
-      "name_id": "senja / petang"
+      "name_id": "senja / petang",
+      "reading_kana": "ゆう"
     },
     {
       "glyph": "匕",
-      "name_id": "sendok"
+      "name_id": "sendok",
+      "reading_kana": "さじ"
     },
     {
       "glyph": "歹",
-      "name_id": "tulang / kematian"
+      "name_id": "tulang / kematian",
+      "reading_kana": "がつへん"
     }
   ],
   "医": [
     {
       "glyph": "矢",
-      "name_id": "panah"
+      "name_id": "panah",
+      "reading_kana": "や"
     },
     {
       "glyph": "匚",
-      "name_id": "kotak samping"
+      "name_id": "kotak samping",
+      "reading_kana": "はこがまえ"
     }
   ],
   "者": [
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "⺹",
-      "name_id": "orang tua"
+      "name_id": "orang tua",
+      "reading_kana": "おいがしら"
     }
   ],
   "都": [
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "⻏",
-      "name_id": "kota / desa (kanan)"
+      "name_id": "kota / desa (kanan)",
+      "reading_kana": "おおざと"
     },
     {
       "glyph": "⺹",
-      "name_id": "orang tua"
+      "name_id": "orang tua",
+      "reading_kana": "おいがしら"
     }
   ],
   "京": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "小",
-      "name_id": "kecil"
+      "name_id": "kecil",
+      "reading_kana": "ちいさい"
     },
     {
       "glyph": "亠",
-      "name_id": "tutup / topi"
+      "name_id": "tutup / topi",
+      "reading_kana": "なべぶた"
     }
   ],
   "県": [
     {
       "glyph": "小",
-      "name_id": "kecil"
+      "name_id": "kecil",
+      "reading_kana": "ちいさい"
     },
     {
       "glyph": "目",
-      "name_id": "mata"
+      "name_id": "mata",
+      "reading_kana": "め"
     }
   ],
   "民": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "氏",
-      "name_id": "klan / marga"
+      "name_id": "klan / marga",
+      "reading_kana": "うじ"
     }
   ],
   "同": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "冂",
-      "name_id": "gerbang / bingkai"
+      "name_id": "gerbang / bingkai",
+      "reading_kana": "けいがまえ"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     }
   ],
   "合": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "𠆢",
-      "name_id": "payung / atap orang"
+      "name_id": "payung / atap orang",
+      "reading_kana": "ひとやね"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     }
   ],
   "答": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "竹",
-      "name_id": "bambu"
+      "name_id": "bambu",
+      "reading_kana": "たけ"
     },
     {
       "glyph": "𠆢",
-      "name_id": "payung / atap orang"
+      "name_id": "payung / atap orang",
+      "reading_kana": "ひとやね"
     }
   ],
   "場": [
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "勿",
-      "name_id": "jangan / bendera"
+      "name_id": "jangan / bendera",
+      "reading_kana": "なかれ"
     }
   ],
   "所": [
     {
       "glyph": "斤",
-      "name_id": "kapak"
+      "name_id": "kapak",
+      "reading_kana": "おの"
     },
     {
       "glyph": "戸",
-      "name_id": "pintu"
+      "name_id": "pintu",
+      "reading_kana": "と"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "尸",
-      "name_id": "tubuh / bendera"
+      "name_id": "tubuh / bendera",
+      "reading_kana": "しかばね"
     }
   ],
   "世": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     }
   ],
   "代": [
     {
       "glyph": "⺅",
-      "name_id": "orang (sisi kiri)"
+      "name_id": "orang (sisi kiri)",
+      "reading_kana": "にんべん"
     },
     {
       "glyph": "弋",
-      "name_id": "tombak / upacara"
+      "name_id": "tombak / upacara",
+      "reading_kana": "しきがまえ"
     }
   ],
   "貸": [
     {
       "glyph": "⺅",
-      "name_id": "orang (sisi kiri)"
+      "name_id": "orang (sisi kiri)",
+      "reading_kana": "にんべん"
     },
     {
       "glyph": "貝",
-      "name_id": "kerang / uang"
+      "name_id": "kerang / uang",
+      "reading_kana": "かい"
     },
     {
       "glyph": "目",
-      "name_id": "mata"
+      "name_id": "mata",
+      "reading_kana": "め"
     },
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     }
   ],
   "地": [
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "也",
-      "name_id": "kalajengking / juga"
+      "name_id": "kalajengking / juga",
+      "reading_kana": "なり"
     }
   ],
   "池": [
     {
       "glyph": "氵",
-      "name_id": "air (3 tetes)"
+      "name_id": "air (3 tetes)",
+      "reading_kana": "さんずい"
     },
     {
       "glyph": "也",
-      "name_id": "kalajengking / juga"
+      "name_id": "kalajengking / juga",
+      "reading_kana": "なり"
     }
   ],
   "洗": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "氵",
-      "name_id": "air (3 tetes)"
+      "name_id": "air (3 tetes)",
+      "reading_kana": "さんずい"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     }
   ],
   "光": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "⺌",
-      "name_id": "atap kecil / tiga titik"
+      "name_id": "atap kecil / tiga titik",
+      "reading_kana": "しょうがしら"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     }
   ],
   "英": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "⺾",
-      "name_id": "rumput / tanaman"
+      "name_id": "rumput / tanaman",
+      "reading_kana": "くさかんむり"
     },
     {
       "glyph": "大",
-      "name_id": "besar"
+      "name_id": "besar",
+      "reading_kana": "おおきい"
     }
   ],
   "映": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "大",
-      "name_id": "besar"
+      "name_id": "besar",
+      "reading_kana": "おおきい"
     }
   ],
   "歌": [
     {
       "glyph": "欠",
-      "name_id": "menguap / kurang"
+      "name_id": "menguap / kurang",
+      "reading_kana": "あくび"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "亅",
-      "name_id": "kait"
+      "name_id": "kait",
+      "reading_kana": "はねぼう"
     }
   ],
   "楽": [
     {
       "glyph": "白",
-      "name_id": "putih"
+      "name_id": "putih",
+      "reading_kana": "しろ"
     },
     {
       "glyph": "木",
-      "name_id": "pohon / kayu"
+      "name_id": "pohon / kayu",
+      "reading_kana": "き"
     },
     {
       "glyph": "冫",
-      "name_id": "es (2 tetes)"
+      "name_id": "es (2 tetes)",
+      "reading_kana": "にすい"
     }
   ],
   "薬": [
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "木",
-      "name_id": "pohon / kayu"
+      "name_id": "pohon / kayu",
+      "reading_kana": "き"
     },
     {
       "glyph": "冫",
-      "name_id": "es (2 tetes)"
+      "name_id": "es (2 tetes)",
+      "reading_kana": "にすい"
     },
     {
       "glyph": "⺾",
-      "name_id": "rumput / tanaman"
+      "name_id": "rumput / tanaman",
+      "reading_kana": "くさかんむり"
     }
   ],
   "界": [
     {
       "glyph": "田",
-      "name_id": "sawah"
+      "name_id": "sawah",
+      "reading_kana": "た"
     },
     {
       "glyph": "𠆢",
-      "name_id": "payung / atap orang"
+      "name_id": "payung / atap orang",
+      "reading_kana": "ひとやね"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     }
   ],
   "産": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "生",
-      "name_id": "hidup / tumbuh"
+      "name_id": "hidup / tumbuh",
+      "reading_kana": "いきる"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     },
     {
       "glyph": "立",
-      "name_id": "berdiri"
+      "name_id": "berdiri",
+      "reading_kana": "たつ"
     }
   ],
   "業": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "王",
-      "name_id": "raja / permata"
+      "name_id": "raja / permata",
+      "reading_kana": "おう"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     }
   ],
   "物": [
     {
       "glyph": "勿",
-      "name_id": "jangan / bendera"
+      "name_id": "jangan / bendera",
+      "reading_kana": "なかれ"
     },
     {
       "glyph": "牛",
-      "name_id": "sapi"
+      "name_id": "sapi",
+      "reading_kana": "うし"
     },
     {
       "glyph": "勹",
-      "name_id": "membungkus"
+      "name_id": "membungkus",
+      "reading_kana": "つつみがまえ"
     }
   ],
   "品": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     }
   ],
   "建": [
     {
       "glyph": "廴",
-      "name_id": "langkah panjang"
+      "name_id": "langkah panjang",
+      "reading_kana": "えんがまえ"
     },
     {
       "glyph": "聿",
-      "name_id": "kuas tulis"
+      "name_id": "kuas tulis",
+      "reading_kana": "ふでづくり"
     }
   ],
   "館": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "食",
-      "name_id": "makan / makanan"
+      "name_id": "makan / makanan",
+      "reading_kana": "たべる"
     },
     {
       "glyph": "宀",
-      "name_id": "atap rumah"
+      "name_id": "atap rumah",
+      "reading_kana": "うかんむり"
     }
   ],
   "図": [
     {
       "glyph": "斗",
-      "name_id": "gayung / takaran"
+      "name_id": "gayung / takaran",
+      "reading_kana": "とます"
     },
     {
       "glyph": "囗",
-      "name_id": "kotak / batas"
+      "name_id": "kotak / batas",
+      "reading_kana": "くにがまえ"
     }
   ],
   "使": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "⺅",
-      "name_id": "orang (sisi kiri)"
+      "name_id": "orang (sisi kiri)",
+      "reading_kana": "にんべん"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     }
   ],
   "便": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "⺅",
-      "name_id": "orang (sisi kiri)"
+      "name_id": "orang (sisi kiri)",
+      "reading_kana": "にんべん"
     }
   ],
   "借": [
     {
       "glyph": "⺅",
-      "name_id": "orang (sisi kiri)"
+      "name_id": "orang (sisi kiri)",
+      "reading_kana": "にんべん"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     }
   ],
   "作": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "⺅",
-      "name_id": "orang (sisi kiri)"
+      "name_id": "orang (sisi kiri)",
+      "reading_kana": "にんべん"
     }
   ],
   "広": [
     {
       "glyph": "厶",
-      "name_id": "pribadi / siku"
+      "name_id": "pribadi / siku",
+      "reading_kana": "む"
     },
     {
       "glyph": "广",
-      "name_id": "atap miring / gedung"
+      "name_id": "atap miring / gedung",
+      "reading_kana": "まだれ"
     }
   ],
   "去": [
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "厶",
-      "name_id": "pribadi / siku"
+      "name_id": "pribadi / siku",
+      "reading_kana": "む"
     }
   ],
   "室": [
     {
       "glyph": "至",
-      "name_id": "tiba / sampai"
+      "name_id": "tiba / sampai",
+      "reading_kana": "いたる"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "厶",
-      "name_id": "pribadi / siku"
+      "name_id": "pribadi / siku",
+      "reading_kana": "む"
     },
     {
       "glyph": "宀",
-      "name_id": "atap rumah"
+      "name_id": "atap rumah",
+      "reading_kana": "うかんむり"
     }
   ],
   "屋": [
     {
       "glyph": "至",
-      "name_id": "tiba / sampai"
+      "name_id": "tiba / sampai",
+      "reading_kana": "いたる"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "厶",
-      "name_id": "pribadi / siku"
+      "name_id": "pribadi / siku",
+      "reading_kana": "む"
     },
     {
       "glyph": "尸",
-      "name_id": "tubuh / bendera"
+      "name_id": "tubuh / bendera",
+      "reading_kana": "しかばね"
     }
   ],
   "教": [
     {
       "glyph": "子",
-      "name_id": "anak"
+      "name_id": "anak",
+      "reading_kana": "こ"
     },
     {
       "glyph": "⺹",
-      "name_id": "orang tua"
+      "name_id": "orang tua",
+      "reading_kana": "おいがしら"
     },
     {
       "glyph": "攵",
-      "name_id": "memukul / aksi"
+      "name_id": "memukul / aksi",
+      "reading_kana": "のぶん"
     }
   ],
   "研": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "石",
-      "name_id": "batu"
+      "name_id": "batu",
+      "reading_kana": "いし"
     },
     {
       "glyph": "亅",
-      "name_id": "kait"
+      "name_id": "kait",
+      "reading_kana": "はねぼう"
     }
   ],
   "発": [
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     },
     {
       "glyph": "癶",
-      "name_id": "tenda / kaki terbuka"
+      "name_id": "tenda / kaki terbuka",
+      "reading_kana": "はつがしら"
     }
   ],
   "究": [
     {
       "glyph": "穴",
-      "name_id": "lubang / gua"
+      "name_id": "lubang / gua",
+      "reading_kana": "あな"
     },
     {
       "glyph": "九",
-      "name_id": "sembilan"
+      "name_id": "sembilan",
+      "reading_kana": "きゅう"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     },
     {
       "glyph": "宀",
-      "name_id": "atap rumah"
+      "name_id": "atap rumah",
+      "reading_kana": "うかんむり"
     }
   ],
   "着": [
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "王",
-      "name_id": "raja / permata"
+      "name_id": "raja / permata",
+      "reading_kana": "おう"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     },
     {
       "glyph": "目",
-      "name_id": "mata"
+      "name_id": "mata",
+      "reading_kana": "め"
     }
   ],
   "乗": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "禾",
-      "name_id": "padi / gandum"
+      "name_id": "padi / gandum",
+      "reading_kana": "のぎ"
     }
   ],
   "計": [
     {
       "glyph": "言",
-      "name_id": "kata / ucapan"
+      "name_id": "kata / ucapan",
+      "reading_kana": "ことば"
     },
     {
       "glyph": "十",
-      "name_id": "sepuluh / salib"
+      "name_id": "sepuluh / salib",
+      "reading_kana": "じゅう"
     }
   ],
   "画": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "田",
-      "name_id": "sawah"
+      "name_id": "sawah",
+      "reading_kana": "た"
     },
     {
       "glyph": "凵",
-      "name_id": "wadah terbuka"
+      "name_id": "wadah terbuka",
+      "reading_kana": "うけばこ"
     }
   ],
   "説": [
     {
       "glyph": "言",
-      "name_id": "kata / ucapan"
+      "name_id": "kata / ucapan",
+      "reading_kana": "ことば"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     }
   ],
   "院": [
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     },
     {
       "glyph": "宀",
-      "name_id": "atap rumah"
+      "name_id": "atap rumah",
+      "reading_kana": "うかんむり"
     },
     {
       "glyph": "⻖",
-      "name_id": "bukit / gundukan (kiri)"
+      "name_id": "bukit / gundukan (kiri)",
+      "reading_kana": "こざとへん"
     }
   ],
   "病": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "人",
-      "name_id": "orang"
+      "name_id": "orang",
+      "reading_kana": "ひと"
     },
     {
       "glyph": "冂",
-      "name_id": "gerbang / bingkai"
+      "name_id": "gerbang / bingkai",
+      "reading_kana": "けいがまえ"
     },
     {
       "glyph": "疒",
-      "name_id": "sakit / ranjang sakit"
+      "name_id": "sakit / ranjang sakit",
+      "reading_kana": "やまいだれ"
     }
   ],
   "科": [
     {
       "glyph": "禾",
-      "name_id": "padi / gandum"
+      "name_id": "padi / gandum",
+      "reading_kana": "のぎ"
     },
     {
       "glyph": "斗",
-      "name_id": "gayung / takaran"
+      "name_id": "gayung / takaran",
+      "reading_kana": "とます"
     }
   ],
   "度": [
     {
       "glyph": "又",
-      "name_id": "tangan kanan / lagi"
+      "name_id": "tangan kanan / lagi",
+      "reading_kana": "また"
     },
     {
       "glyph": "广",
-      "name_id": "atap miring / gedung"
+      "name_id": "atap miring / gedung",
+      "reading_kana": "まだれ"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "凵",
-      "name_id": "wadah terbuka"
+      "name_id": "wadah terbuka",
+      "reading_kana": "うけばこ"
     }
   ],
   "声": [
     {
       "glyph": "士",
-      "name_id": "samurai / sarjana"
+      "name_id": "samurai / sarjana",
+      "reading_kana": "さむらい"
     },
     {
       "glyph": "尸",
-      "name_id": "tubuh / bendera"
+      "name_id": "tubuh / bendera",
+      "reading_kana": "しかばね"
     }
   ],
   "題": [
     {
       "glyph": "貝",
-      "name_id": "kerang / uang"
+      "name_id": "kerang / uang",
+      "reading_kana": "かい"
     },
     {
       "glyph": "目",
-      "name_id": "mata"
+      "name_id": "mata",
+      "reading_kana": "め"
     },
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     }
   ],
   "色": [
     {
       "glyph": "巴",
-      "name_id": "lingkar / ekor"
+      "name_id": "lingkar / ekor",
+      "reading_kana": "ともえ"
     },
     {
       "glyph": "勹",
-      "name_id": "membungkus"
+      "name_id": "membungkus",
+      "reading_kana": "つつみがまえ"
     }
   ],
   "漢": [
     {
       "glyph": "氵",
-      "name_id": "air (3 tetes)"
+      "name_id": "air (3 tetes)",
+      "reading_kana": "さんずい"
     },
     {
       "glyph": "⺾",
-      "name_id": "rumput / tanaman"
+      "name_id": "rumput / tanaman",
+      "reading_kana": "くさかんむり"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     }
   ],
   "字": [
     {
       "glyph": "子",
-      "name_id": "anak"
+      "name_id": "anak",
+      "reading_kana": "こ"
     },
     {
       "glyph": "宀",
-      "name_id": "atap rumah"
+      "name_id": "atap rumah",
+      "reading_kana": "うかんむり"
     }
   ],
   "写": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "冖",
-      "name_id": "mahkota / penutup"
+      "name_id": "mahkota / penutup",
+      "reading_kana": "わかんむり"
     },
     {
       "glyph": "勹",
-      "name_id": "membungkus"
+      "name_id": "membungkus",
+      "reading_kana": "つつみがまえ"
     }
   ],
   "考": [
     {
       "glyph": "⺹",
-      "name_id": "orang tua"
+      "name_id": "orang tua",
+      "reading_kana": "おいがしら"
     },
     {
       "glyph": "勹",
-      "name_id": "membungkus"
+      "name_id": "membungkus",
+      "reading_kana": "つつみがまえ"
     }
   ],
   "真": [
     {
       "glyph": "一",
-      "name_id": "satu / garis"
+      "name_id": "satu / garis",
+      "reading_kana": "いち"
     },
     {
       "glyph": "十",
-      "name_id": "sepuluh / salib"
+      "name_id": "sepuluh / salib",
+      "reading_kana": "じゅう"
     },
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     },
     {
       "glyph": "目",
-      "name_id": "mata"
+      "name_id": "mata",
+      "reading_kana": "め"
     }
   ],
   "集": [
     {
       "glyph": "木",
-      "name_id": "pohon / kayu"
+      "name_id": "pohon / kayu",
+      "reading_kana": "き"
     },
     {
       "glyph": "隹",
-      "name_id": "burung kecil"
+      "name_id": "burung kecil",
+      "reading_kana": "ふるとり"
     }
   ],
   "進": [
     {
       "glyph": "辶",
-      "name_id": "jalan / melangkah"
+      "name_id": "jalan / melangkah",
+      "reading_kana": "しんにょう"
     },
     {
       "glyph": "隹",
-      "name_id": "burung kecil"
+      "name_id": "burung kecil",
+      "reading_kana": "ふるとり"
     }
   ],
   "別": [
     {
       "glyph": "刂",
-      "name_id": "pisau (sisi kanan)"
+      "name_id": "pisau (sisi kanan)",
+      "reading_kana": "りっとう"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "力",
-      "name_id": "tenaga / otot"
+      "name_id": "tenaga / otot",
+      "reading_kana": "ちから"
     }
   ],
   "以": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "人",
-      "name_id": "orang"
+      "name_id": "orang",
+      "reading_kana": "ひと"
     },
     {
       "glyph": "丶",
-      "name_id": "titik / tetes"
+      "name_id": "titik / tetes",
+      "reading_kana": "てん"
     }
   ],
   "堂": [
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "⺌",
-      "name_id": "atap kecil / tiga titik"
+      "name_id": "atap kecil / tiga titik",
+      "reading_kana": "しょうがしら"
     },
     {
       "glyph": "土",
-      "name_id": "tanah"
+      "name_id": "tanah",
+      "reading_kana": "つち"
     },
     {
       "glyph": "冖",
-      "name_id": "mahkota / penutup"
+      "name_id": "mahkota / penutup",
+      "reading_kana": "わかんむり"
     }
   ],
   "税": [
     {
       "glyph": "禾",
-      "name_id": "padi / gandum"
+      "name_id": "padi / gandum",
+      "reading_kana": "のぎ"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     },
     {
       "glyph": "并",
-      "name_id": "tanduk / sejajar"
+      "name_id": "tanduk / sejajar",
+      "reading_kana": "ならび"
     },
     {
       "glyph": "儿",
-      "name_id": "kaki"
+      "name_id": "kaki",
+      "reading_kana": "ひとあし"
     }
   ],
   "込": [
     {
       "glyph": "辶",
-      "name_id": "jalan / melangkah"
+      "name_id": "jalan / melangkah",
+      "reading_kana": "しんにょう"
     },
     {
       "glyph": "入",
-      "name_id": "masuk"
+      "name_id": "masuk",
+      "reading_kana": "いる"
     }
   ],
   "申": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "田",
-      "name_id": "sawah"
+      "name_id": "sawah",
+      "reading_kana": "た"
     }
   ],
   "反": [
     {
       "glyph": "又",
-      "name_id": "tangan kanan / lagi"
+      "name_id": "tangan kanan / lagi",
+      "reading_kana": "また"
     },
     {
       "glyph": "厂",
-      "name_id": "tebing"
+      "name_id": "tebing",
+      "reading_kana": "がんだれ"
     }
   ],
   "丼": [
     {
       "glyph": "｜",
-      "name_id": "tiang / garis tegak"
+      "name_id": "tiang / garis tegak",
+      "reading_kana": "たてぼう"
     },
     {
       "glyph": "ノ",
-      "name_id": "goresan miring"
+      "name_id": "goresan miring",
+      "reading_kana": "の"
     },
     {
       "glyph": "二",
-      "name_id": "dua"
+      "name_id": "dua",
+      "reading_kana": "に"
     },
     {
       "glyph": "丶",
-      "name_id": "titik / tetes"
+      "name_id": "titik / tetes",
+      "reading_kana": "てん"
     }
   ],
   "韓": [
     {
       "glyph": "十",
-      "name_id": "sepuluh / salib"
+      "name_id": "sepuluh / salib",
+      "reading_kana": "じゅう"
     },
     {
       "glyph": "日",
-      "name_id": "matahari / hari"
+      "name_id": "matahari / hari",
+      "reading_kana": "ひ"
     },
     {
       "glyph": "韋",
-      "name_id": "kulit / keliling"
+      "name_id": "kulit / keliling",
+      "reading_kana": "なめしがわ"
     },
     {
       "glyph": "口",
-      "name_id": "mulut"
+      "name_id": "mulut",
+      "reading_kana": "くち"
     }
   ],
   "公": [
     {
       "glyph": "ハ",
-      "name_id": "delapan / sirip"
+      "name_id": "delapan / sirip",
+      "reading_kana": "はち"
     },
     {
       "glyph": "厶",
-      "name_id": "pribadi / siku"
+      "name_id": "pribadi / siku",
+      "reading_kana": "む"
     }
   ]
 }

@@ -1,5 +1,8 @@
 use crate::card::{Card, CardState, Kind, QType, ReviewEvent, SessionKind};
-use crate::furigana::{blank_term_preserving_furigana, strip_furigana};
+use crate::furigana::{blank_term_preserving_furigana, clean_id_for_tts, strip_furigana};
+use crate::particles::{
+    ParticleItem, builtin_n5_particles, try_extract_unambiguous_particle_cloze,
+};
 use crate::prng::Prng;
 use crate::romaji_ime::check_reading_answer;
 use crate::srs::{SrsMode, derive_state_with_mode, local_day_index};
@@ -50,6 +53,8 @@ pub struct DrillQuestion {
     pub is_retry: bool,
     #[serde(default)]
     pub cloze_translation: Option<String>,
+    #[serde(default)]
+    pub grammar_tip: Option<String>,
     #[serde(default)]
     pub allow_typing: bool,
 }
@@ -430,7 +435,7 @@ fn option_label(card: &Card, qtype: QType) -> String {
         QType::KanjiToReading | QType::KanjiInWordReading | QType::TermToReading => {
             card.reading_kana.clone()
         }
-        QType::MarkKnown | QType::UnmarkKnown => card.term.clone(),
+        QType::MarkKnown | QType::UnmarkKnown | QType::ParticleCloze => card.term.clone(),
     }
 }
 
@@ -456,6 +461,65 @@ fn build_question(target: &Card, all_cards: &[Card], prng: &mut Prng) -> Option<
     build_question_for_stage(target, all_cards, 0, false, prng)
 }
 
+fn build_particle_question_from_item(
+    card_guid: String,
+    item: &ParticleItem,
+    is_retry: bool,
+    prng: &mut Prng,
+) -> Option<DrillQuestion> {
+    let answer = item.particle.trim().to_string();
+    if answer.is_empty() {
+        return None;
+    }
+    let mut seen = HashSet::new();
+    seen.insert(answer.clone());
+    let mut options = vec![DrillOption {
+        label: answer.clone(),
+        is_correct: true,
+    }];
+    for d in &item.distractors {
+        let lbl = d.trim().to_string();
+        if !lbl.is_empty() && seen.insert(lbl.clone()) {
+            options.push(DrillOption {
+                label: lbl,
+                is_correct: false,
+            });
+        }
+    }
+    for fallback in ["を", "に", "で", "と", "の", "も", "か"] {
+        if options.len() >= 4 {
+            break;
+        }
+        // Never pair へ and に together
+        if (answer == "へ" && fallback == "に") || (answer == "に" && fallback == "へ") {
+            continue;
+        }
+        if seen.insert(fallback.to_string()) {
+            options.push(DrillOption {
+                label: fallback.to_string(),
+                is_correct: false,
+            });
+        }
+    }
+    if options.len() < 4 {
+        return None;
+    }
+    options.truncate(4);
+    prng.shuffle(&mut options);
+    Some(DrillQuestion {
+        card_guid,
+        qtype: QType::ParticleCloze,
+        prompt: item.sentence_furigana.clone(),
+        prompt_sub: "Pilih partikel yang tepat".to_string(),
+        answer,
+        options,
+        is_retry,
+        cloze_translation: (!item.translation_id.is_empty()).then(|| item.translation_id.clone()),
+        grammar_tip: (!item.tip_id.is_empty()).then(|| item.tip_id.clone()),
+        allow_typing: false,
+    })
+}
+
 fn build_question_for_stage(
     target: &Card,
     all_cards: &[Card],
@@ -463,6 +527,22 @@ fn build_question_for_stage(
     typing_mode: bool,
     prng: &mut Prng,
 ) -> Option<DrillQuestion> {
+    // Stage 2+ Kotoba: ~25% chance to test contextual N5 particle cloze when unambiguous (v0.9.0)
+    if stage >= 2
+        && target.kind == Kind::Kotoba
+        && prng.gen_range(4) == 0
+        && let Some(ref ex_jp) = target.example_jp
+        && let Some(p_item) = try_extract_unambiguous_particle_cloze(
+            &target.guid,
+            ex_jp,
+            target.example_id.as_deref(),
+        )
+        && let Some(pq) =
+            build_particle_question_from_item(target.guid.clone(), &p_item, false, prng)
+    {
+        return Some(pq);
+    }
+
     let qtype = if stage >= 2 && can_build_cloze(target) && prng.gen_range(2) == 0 {
         QType::ClozeSentence
     } else if stage >= 2
@@ -578,6 +658,7 @@ fn build_question_with_qtype(
                     options,
                     is_retry: false,
                     cloze_translation: None,
+                    grammar_tip: None,
                     allow_typing: false,
                 });
             }
@@ -634,7 +715,7 @@ fn build_question_with_qtype(
             },
             "Dengarkan suara · Pilih arti yang tepat".to_string(),
         ),
-        QType::MarkKnown | QType::UnmarkKnown => return None,
+        QType::MarkKnown | QType::UnmarkKnown | QType::ParticleCloze => return None,
     };
 
     // Candidate distractors: same kind, prefer same script/group (kana) or same JLPT level
@@ -739,6 +820,7 @@ fn build_question_with_qtype(
         options,
         is_retry: false,
         cloze_translation,
+        grammar_tip: None,
         allow_typing: false,
     })
 }
@@ -941,7 +1023,7 @@ pub fn build_free_practice_session(
         if is_known_suspended(&st) {
             continue;
         }
-        if !evs.is_empty() {
+        if st.stage > 0 {
             learned.push(card);
         } else {
             others.push(card);
@@ -1434,7 +1516,7 @@ pub fn build_listening_session(
         if is_known_suspended(&st) {
             continue;
         }
-        if !evs.is_empty() {
+        if st.stage > 0 {
             learned.push(c);
         } else {
             others.push(c);
@@ -1460,6 +1542,195 @@ pub fn build_listening_session(
             questions.push(q);
         }
     }
+    if questions.is_empty() {
+        return None;
+    }
+
+    Some(SessionState {
+        session_id,
+        kind: SessionKind::Kotoba,
+        started_at: now_ms,
+        questions,
+        current_index: 0,
+        correct_count: 0,
+        wrong_guids: Vec::new(),
+        finished: false,
+    })
+}
+
+/// Playlist source for Commute / Audio Shadowing Mode (v0.9.0).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CommuteSource {
+    Learned,
+    Lesson(String),
+    Leech,
+}
+
+/// One hands-free audio shadowing item sent to `CommuteAudioService` (v0.9.0).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CommuteTrack {
+    pub guid: String,
+    pub term: String,
+    pub reading_kana: String,
+    /// Exact kana sent to `ja-JP` TTS (guarantees accurate reading for homographs like 一日 -> ついたち).
+    pub jp_tts: String,
+    pub meaning_display: String,
+    pub id_tts: String,
+    pub example_jp: Option<String>,
+    pub example_id: Option<String>,
+}
+
+/// Creates a lightweight `shadowing` event (`srs_counted = 0`) after >= 5 completed cards in
+/// Commute Mode so daily streak & smart reminder auto-skip work without altering SRS intervals (v0.9.0).
+pub fn make_shadowing_streak_event(card_guid: String, now_ms: i64) -> ReviewEvent {
+    ReviewEvent {
+        card_guid,
+        ts: now_ms,
+        correct: 1,
+        qtype: "shadowing".to_string(),
+        hinted: 0,
+        srs_counted: 0,
+        session_id: format!("commute_{now_ms}"),
+    }
+}
+
+/// Builds a deterministic Kotoba playlist for Commute / Audio Shadowing Mode (v0.9.0).
+/// Always skips cards permanently marked known (`is_known_suspended`).
+/// - `Learned`: cards with `stage > 0` (falls back to first 20 active N5 Kotoba if none learned yet).
+/// - `Lesson(name)`: all active Kotoba in that lesson (including new Stage 0 cards for morning preview).
+/// - `Leech`: all leech Kotoba cards.
+pub fn build_commute_playlist(
+    cards: &[Card],
+    reviews: &[ReviewEvent],
+    source: &CommuteSource,
+    now_ms: i64,
+    srs_mode: SrsMode,
+    shuffle: bool,
+    seed: u64,
+) -> Vec<CommuteTrack> {
+    let by_card = group_reviews_by_card(reviews);
+    let mut selected: Vec<(&Card, u8)> = Vec::new();
+    let mut fallback_n5: Vec<&Card> = Vec::new();
+
+    for c in cards {
+        if c.kind != Kind::Kotoba {
+            continue;
+        }
+        let evs = by_card
+            .get(c.guid.as_str())
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        let st = derive_state_with_mode(evs, now_ms, srs_mode);
+        if is_known_suspended(&st) {
+            continue;
+        }
+        match source {
+            CommuteSource::Learned => {
+                if st.stage > 0 {
+                    selected.push((c, st.stage));
+                } else if c.jlpt_display == "N5" && fallback_n5.len() < 20 {
+                    fallback_n5.push(c);
+                }
+            }
+            CommuteSource::Lesson(les) => {
+                let matches_les = if les == "OpenJLPT N5" {
+                    c.source_name.as_deref() == Some("OpenJLPT") && c.jlpt_display == "N5"
+                } else if les == "OpenJLPT N4" {
+                    c.source_name.as_deref() == Some("OpenJLPT") && c.jlpt_display == "N4"
+                } else {
+                    c.tags.iter().any(|t| t == les)
+                };
+                if matches_les {
+                    selected.push((c, st.stage));
+                }
+            }
+            CommuteSource::Leech => {
+                if st.is_leech {
+                    selected.push((c, st.stage));
+                }
+            }
+        }
+    }
+
+    if selected.is_empty() && matches!(source, CommuteSource::Learned) {
+        for c in fallback_n5 {
+            selected.push((c, 0));
+        }
+    }
+
+    if shuffle {
+        let mut prng = Prng::new(seed);
+        prng.shuffle(&mut selected);
+    } else if matches!(source, CommuteSource::Learned) {
+        // Prioritize learning cards (lower stage first) so active study words get repeated most
+        selected.sort_by_key(|(c, stage)| (*stage, c.guid.as_str()));
+    }
+
+    selected
+        .into_iter()
+        .map(|(c, _)| {
+            let jp_tts = if !c.reading_kana.trim().is_empty() {
+                c.reading_kana.trim().to_string()
+            } else {
+                c.term.trim().to_string()
+            };
+            let meaning_display = c.display_meaning().to_string();
+            let id_tts = clean_id_for_tts(&meaning_display);
+            let example_jp = c
+                .example_jp
+                .as_deref()
+                .map(strip_furigana)
+                .filter(|s| !s.trim().is_empty());
+            let example_id = c
+                .example_id
+                .as_deref()
+                .map(clean_id_for_tts)
+                .filter(|s| !s.trim().is_empty());
+            CommuteTrack {
+                guid: c.guid.clone(),
+                term: c.term.clone(),
+                reading_kana: c.reading_kana.clone(),
+                jp_tts,
+                meaning_display,
+                id_tts,
+                example_jp,
+                example_id,
+            }
+        })
+        .collect()
+}
+
+/// Builds a focused JLPT N5 Particle Cloze drill session combining curated built-in N5 questions
+/// and any AI-generated custom particle questions stored locally (v0.9.0).
+pub fn build_particle_drill_session(
+    custom_items: &[ParticleItem],
+    now_ms: i64,
+    session_size: usize,
+    seed: u64,
+    session_id: String,
+) -> Option<SessionState> {
+    let mut pool = Vec::new();
+    // Put custom AI items first so newly generated practice questions get prioritized, then built-ins
+    pool.extend_from_slice(custom_items);
+    pool.extend(builtin_n5_particles());
+    if pool.is_empty() {
+        return None;
+    }
+
+    let mut prng = Prng::new(seed);
+    prng.shuffle(&mut pool);
+
+    let limit = session_size.max(1);
+    let mut questions = Vec::with_capacity(limit.min(pool.len()));
+    for item in pool.into_iter().take(limit) {
+        let guid = format!("kotodama:particle:{}", item.id);
+        // Mark `is_retry = true` (`srs_counted = 0`) so particle drills count toward daily streak
+        // without creating phantom vocabulary cards in SRS!
+        if let Some(q) = build_particle_question_from_item(guid, &item, true, &mut prng) {
+            questions.push(q);
+        }
+    }
+
     if questions.is_empty() {
         return None;
     }

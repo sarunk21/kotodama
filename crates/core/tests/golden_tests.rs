@@ -967,3 +967,115 @@ fn golden_v082_mark_known_full_stage5_excluded_everywhere_and_quota_safe() {
     assert!(prune_session_known_cards(&mut sess, &newly_known));
     assert!(sess.questions.iter().all(|q| q.card_guid != first_q_guid));
 }
+
+#[test]
+fn golden_v090_smart_anti_manja_commute_playlist_and_shadowing_streak() {
+    use kotodama_core::drill::{
+        CommuteSource, build_commute_playlist, has_studied_today, make_mark_known_event,
+        make_shadowing_streak_event,
+    };
+    use kotodama_core::furigana::{clean_id_for_tts, should_hide_furigana_for_base};
+    use kotodama_core::srs::{SrsMode, derive_state_with_mode};
+    use std::collections::HashSet;
+
+    // 1. Smart Anti-Manja furigana hides reading ONLY when ALL Kanji in base are mastered
+    let mut mastered: HashSet<char> = HashSet::new();
+    mastered.insert('学');
+    assert!(should_hide_furigana_for_base("学", &mastered));
+    assert!(!should_hide_furigana_for_base("学生", &mastered));
+    mastered.insert('生');
+    assert!(should_hide_furigana_for_base("学生", &mastered));
+    assert!(!should_hide_furigana_for_base("ひらがな", &mastered));
+
+    // 2. Indonesian TTS normalization preserves disambiguating context without reading punctuation
+    assert_eq!(clean_id_for_tts("panas (cuaca)"), "panas, cuaca");
+    assert_eq!(clean_id_for_tts("makan / menyantap"), "makan, menyantap");
+    assert_eq!(
+        clean_id_for_tts("ada; memiliki (benda mati)"),
+        "ada, memiliki, benda mati"
+    );
+
+    // 3. Commute playlist skips mark_known cards, uses reading_kana for jp_tts, and strips furigana
+    let preview = parse_anki_csv(SAMPLE_ANKI_CSV, "NTJ").expect("parse sample");
+    let kotoba = preview.cards;
+    assert!(kotoba.len() >= 2);
+    let t0 = 1_796_000_000_000_i64;
+    let revs = vec![
+        make_mark_known_event(kotoba[0].guid.clone(), t0),
+        ev(&kotoba[1].guid, t0 + 1_000, 1, 1, "s1"),
+    ];
+
+    let learned_pl = build_commute_playlist(
+        &kotoba,
+        &revs,
+        &CommuteSource::Learned,
+        t0 + 2_000,
+        SrsMode::Classic,
+        false,
+        42,
+    );
+    assert_eq!(learned_pl.len(), 1);
+    assert_eq!(learned_pl[0].guid, kotoba[1].guid);
+    assert_eq!(learned_pl[0].jp_tts, kotoba[1].reading_kana.trim());
+
+    // 4. Shadowing streak event counts toward has_studied_today & streak, but never alters SRS stage
+    let sh_ev = make_shadowing_streak_event(kotoba[1].guid.clone(), t0 + 5_000);
+    assert_eq!(sh_ev.srs_counted, 0);
+    assert!(has_studied_today(
+        std::slice::from_ref(&sh_ev),
+        t0 + 6_000,
+        420
+    ));
+    let st_only_sh =
+        derive_state_with_mode(std::slice::from_ref(&sh_ev), t0 + 6_000, SrsMode::Classic);
+    assert_eq!(st_only_sh.stage, 0);
+}
+
+#[test]
+fn golden_v090_kanji_component_readings_and_particle_cloze_unambiguous() {
+    use kotodama_core::card::Kind;
+    use kotodama_core::drill::build_particle_drill_session;
+    use kotodama_core::particles::builtin_n5_particles;
+    use std::collections::HashSet;
+
+    // 1. Every Kanji component in bundled content.json has a non-empty Japanese reading_kana
+    let raw =
+        std::fs::read_to_string("../../crates/app/assets/content.json").expect("read content.json");
+    let all = kotodama_core::parse_content_json(&raw).expect("parse content.json");
+    let kanji_cards: Vec<_> = all.iter().filter(|c| c.kind == Kind::Kanji).collect();
+    assert_eq!(kanji_cards.len(), 307);
+    for kc in &kanji_cards {
+        assert!(
+            !kc.components.is_empty(),
+            "Kanji {} missing components",
+            kc.term
+        );
+        for comp in &kc.components {
+            assert!(
+                !comp.reading_kana.trim().is_empty(),
+                "Component {} on Kanji {} missing reading_kana",
+                comp.glyph,
+                kc.term
+            );
+        }
+    }
+
+    // 2. All 36 built-in N5 particle questions have 4 unique options, grammar tip, and never pair へ+に
+    let builtin = builtin_n5_particles();
+    assert_eq!(builtin.len(), 36);
+    let sess = build_particle_drill_session(&[], 1_796_000_000_000, 36, 99, "part_1".into())
+        .expect("particle session");
+    assert_eq!(sess.questions.len(), 36);
+    for q in &sess.questions {
+        assert_eq!(q.options.len(), 4);
+        let uniq: HashSet<&str> = q.options.iter().map(|o| o.label.as_str()).collect();
+        assert_eq!(uniq.len(), 4);
+        assert!(q.grammar_tip.as_deref().is_some_and(|t| !t.is_empty()));
+        if q.answer == "へ" {
+            assert!(
+                !uniq.contains("に"),
+                "へ question must never include に distractor"
+            );
+        }
+    }
+}

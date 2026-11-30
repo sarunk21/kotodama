@@ -1,9 +1,77 @@
-//! Pure furigana parser for `{kanji|kana}` (OpenJLPT/Tatoeba) tokens (T3.5).
+//! Pure furigana parser for `{kanji|kana}` (OpenJLPT/Tatoeba) tokens (T3.5)
+//! plus Smart "Anti-Manja" Kanji masking & Indonesian TTS text normalization (v0.9.0).
+
+use std::collections::HashSet;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RubySegment {
     pub base: String,
     pub reading: Option<String>,
+}
+
+/// Returns true if `base` contains at least one CJK Kanji (`U+4E00..=U+9FFF`)
+/// AND every Kanji character in `base` is already in `mastered_kanji` (v0.9.0 "Anti-Manja").
+pub fn should_hide_furigana_for_base(base: &str, mastered_kanji: &HashSet<char>) -> bool {
+    let mut has_kanji = false;
+    for ch in base.chars() {
+        if ('\u{4E00}'..='\u{9FFF}').contains(&ch) {
+            has_kanji = true;
+            if !mastered_kanji.contains(&ch) {
+                return false;
+            }
+        }
+    }
+    has_kanji
+}
+
+/// Normalizes Indonesian meaning text for natural `id-ID` TTS playback in Commute Mode (v0.9.0):
+/// converts `/` and `;` to natural comma pauses, and converts parenthetical hints like
+/// `"panas (cuaca)"` into `"panas, cuaca"` without losing disambiguating context.
+pub fn clean_id_for_tts(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len() + 8);
+    let mut prev_space = false;
+    let mut prev_comma = false;
+    for ch in raw.chars() {
+        match ch {
+            '/' | ';' | '·' | ',' => {
+                while out.ends_with(' ') {
+                    out.pop();
+                }
+                if !out.is_empty() && !prev_comma {
+                    out.push(',');
+                    out.push(' ');
+                    prev_comma = true;
+                    prev_space = true;
+                }
+            }
+            '(' | '[' => {
+                while out.ends_with(' ') {
+                    out.pop();
+                }
+                if !out.is_empty() && !prev_comma {
+                    out.push(',');
+                    out.push(' ');
+                    prev_comma = true;
+                    prev_space = true;
+                }
+            }
+            ')' | ']' => {
+                prev_comma = false;
+            }
+            c if c.is_whitespace() => {
+                if !out.is_empty() && !prev_space {
+                    out.push(' ');
+                    prev_space = true;
+                }
+            }
+            c => {
+                out.push(c);
+                prev_space = false;
+                prev_comma = false;
+            }
+        }
+    }
+    out.trim().trim_end_matches(',').trim().to_string()
 }
 
 /// Parses `{base|reading}` furigana markup into structured `RubySegment`s.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Kotodama v0.5.0 Design System & 9-Screen Prototype Generator for FigCraft 0.18.1
- * 1:1 mirror of the shipped Kotodama v0.5.0 UI (crates/app/src/main.rs + i18n.rs).
+ * Kotodama v0.9.0 Design System & 9-Screen Prototype Generator for FigCraft 0.18.1
+ * 1:1 mirror of the shipped Kotodama v0.9.0 UI (crates/app/src/main.rs + i18n.rs).
  * Zero runtime dependencies. Validates WCAG 2.1 contrast + mobile safe-area layout.
  *
  * Usage:
@@ -1277,7 +1277,7 @@ screenDefs.forEach(([key, title], idx) => {
   addStatusBar(S[key], title);
 });
 
-cmd('proto.flow.add', { start: ref(S.s01), name: 'Alur Utama Kotodama v0.5.0' });
+cmd('proto.flow.add', { start: ref(S.s01), name: 'Alur Utama Kotodama v0.9.0' });
 
 const links = [];
 
@@ -1346,7 +1346,7 @@ const startCard = makeFrame({
   radius: 14,
 });
 makeText({ parent: startCard, text: 'SESI HARIAN', x: 16, y: 14, size: 10, weight: 'SemiBold', color: C['text/muted'] });
-makeText({ parent: startCard, text: 'Siap latihan 20 soal (Campur)', x: 16, y: 32, w: 318, size: 17, weight: 'Bold', color: C['text/ink'] });
+makeText({ parent: startCard, text: 'Siap latihan 15 soal (Campur)', x: 16, y: 32, w: 318, size: 17, weight: 'Bold', color: C['text/ink'] });
 makeText({ parent: startCard, text: '14 jatuh tempo + 10 baru · Offline penuh', x: 16, y: 58, w: 318, size: 12, color: C['text/muted'] });
 
 const s01StartBtn = addButton(startCard, null, { label: 'Mulai Drill (Campur)', x: 16, y: 90, w: 318, h: 50, variant: 'primary' });
@@ -1372,10 +1372,27 @@ makeRect({ parent: startCard, x: 16, y: 242, w: 318, h: 8, radius: 999, fill: C[
 makeRect({ parent: startCard, x: 16, y: 242, w: 124, h: 8, radius: 999, fill: C['accent/soft'], name: 'Progress/Learning' });
 makeRect({ parent: startCard, x: 16, y: 242, w: 72, h: 8, radius: 999, fill: C['accent/indicator'], name: 'Progress/Fill' });
 
-// 2-Column Compact Quick Actions (Dengar + Lemah, v0.8.0 declutter)
-const listenCard = makeFrame({
+// 2-Column Compact Quick Actions (Mode Motor Shadowing + Dengar, v0.9.0)
+const commuteCard = makeFrame({
   parent: S.s01,
   x: 20,
+  y: 576,
+  w: 170,
+  h: 82,
+  name: 'Beranda/QuickCommute',
+  fill: C['bg/surface'],
+  stroke: C['border/subtle'],
+  radius: 12,
+});
+trackTouchTarget('01 Beranda', 'CommuteShadowing', 20, 576, 170, 82);
+makeText({ parent: commuteCard, text: 'SHADOWING', x: 14, y: 12, size: 10, weight: 'SemiBold', color: C['accent/text'] });
+makeIcon({ parent: commuteCard, iconName: 'Icon/Volume', x: 138, y: 10, size: 16, color: C['accent/text'] });
+makeText({ parent: commuteCard, text: 'Mode Motor (Shadowing)', x: 14, y: 34, w: 142, size: 13, weight: 'Bold', lineHeight: 17, color: C['text/ink'] });
+links.push({ from: commuteCard, to: S.s02 });
+
+const listenCard = makeFrame({
+  parent: S.s01,
+  x: 200,
   y: 576,
   w: 170,
   h: 82,
@@ -1384,28 +1401,11 @@ const listenCard = makeFrame({
   stroke: C['border/subtle'],
   radius: 12,
 });
-trackTouchTarget('01 Beranda', 'ListeningDrill', 20, 576, 170, 82);
+trackTouchTarget('01 Beranda', 'ListeningDrill', 200, 576, 170, 82);
 makeText({ parent: listenCard, text: 'DENGAR', x: 14, y: 12, size: 10, weight: 'SemiBold', color: C['accent/text'] });
 makeIcon({ parent: listenCard, iconName: 'Icon/Volume', x: 138, y: 10, size: 16, color: C['accent/text'] });
 makeText({ parent: listenCard, text: 'Drill Pendengaran Kotoba', x: 14, y: 34, w: 142, size: 13, weight: 'Bold', lineHeight: 17, color: C['text/ink'] });
 links.push({ from: listenCard, to: S.s02 });
-
-const leechCard = makeFrame({
-  parent: S.s01,
-  x: 200,
-  y: 576,
-  w: 170,
-  h: 82,
-  name: 'Beranda/QuickLeech',
-  fill: C['bg/surface'],
-  stroke: C['border/subtle'],
-  radius: 12,
-});
-trackTouchTarget('01 Beranda', 'LeechDrill', 200, 576, 170, 82);
-makeText({ parent: leechCard, text: 'LEMAH', x: 14, y: 12, size: 10, weight: 'SemiBold', color: C['accent/text'] });
-makeText({ parent: leechCard, text: '4', x: 134, y: 11, w: 22, size: 11, weight: 'Bold', color: C['accent/text'], align: 'right' });
-makeText({ parent: leechCard, text: 'Latih Kartu Lemah', x: 14, y: 34, w: 142, size: 13, weight: 'Bold', lineHeight: 17, color: C['text/ink'] });
-links.push({ from: leechCard, to: S.s02 });
 
 const s01Nav = addBottomNav(S.s01, '01 Beranda', 'home');
 links.push({ from: s01Nav.browse, to: S.s05 }, { from: s01Nav.settings, to: S.s07 });
@@ -1627,13 +1627,13 @@ trackTouchTarget('05 Telusuri', 'SearchInput', 20, 112, 350, 46);
 makeIcon({ parent: searchBox, iconName: 'Icon/Search', x: 14, y: 14, size: 18, color: C['text/muted'] });
 makeText({ parent: searchBox, text: 'Cari kata, bacaan, romaji, arti…', x: 42, y: 14, w: 294, size: 14, color: C['text/muted'] });
 
-// Exact 5 filter chips from main.rs (Semua | Kana | Kanji | Kotoba | Lemah)
+// Filter chips from main.rs (Semua | Kana | Kanji | Kotoba | Partikel)
 const filterPills = [
-  ['Semua', 66, true],
-  ['Kana', 60, false],
-  ['Kanji', 60, false],
-  ['Kotoba', 70, false],
-  ['Lemah', 66, false],
+  ['Semua', 64, true],
+  ['Kana', 58, false],
+  ['Kanji', 58, false],
+  ['Kotoba', 68, false],
+  ['Partikel', 72, false],
 ];
 let fx = 20;
 filterPills.forEach(([lbl, fw, act]) => {
@@ -1733,7 +1733,7 @@ makeText({ parent: detInfo, text: 'CONTOH KALIMAT', x: 16, y: 70, size: 10, weig
 makeIcon({ parent: detInfo, iconName: 'Icon/Volume', x: 316, y: 66, size: 16, color: C['accent/text'] });
 makeText({ parent: detInfo, text: 'せんせい', x: 52, y: 88, size: 10, family: FONT_JP, color: C['accent/text'] });
 makeText({ parent: detInfo, text: '田中 先生 は やさしいです。', x: 16, y: 101, w: 318, size: 15, family: FONT_JP, color: C['text/ink'] });
-makeText({ parent: detInfo, text: 'Ketuk kalimat untuk tampilkan/sembunyikan furigana', x: 16, y: 124, w: 318, size: 10, color: C['text/muted'] });
+makeText({ parent: detInfo, text: 'Anti-Manja: Kanji hafal tanpa furigana · Ketuk untuk intip', x: 16, y: 124, w: 318, size: 10, color: C['text/muted'] });
 makeText({ parent: detInfo, text: 'Pak Guru Tanaka orangnya baik hati.', x: 16, y: 140, w: 318, size: 12, color: C['text/muted'] });
 
 // Progressive Disclosure Note & AI Card (v0.8.0 declutter)
@@ -1778,7 +1778,7 @@ links.push({ from: s06Reset, to: S.s02 });
 addAppBar(S.s07, '07 Pengaturan', {
   kicker: '設定 · PREFERENSI',
   title: 'Pengaturan',
-  rightBadge: 'v0.8.2',
+  rightBadge: 'v0.9.0',
 });
 
 makeText({ parent: S.s07, text: 'SESI HARIAN', x: 20, y: 110, size: 11, weight: 'SemiBold', color: C['text/muted'] });

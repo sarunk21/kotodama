@@ -1,7 +1,7 @@
 //! Centralized Indonesian UI strings (AGENTS.md §4b & §8).
 
 pub const APP_NAME: &str = "Kotodama";
-pub const APP_VERSION: &str = "0.8.2";
+pub const APP_VERSION: &str = "0.9.0";
 pub const HOME_KICKER: &str = "ことだま · LATIHAN HARIAN";
 pub const BROWSE_KICKER: &str = "探索 · KOLEKSI KARTU";
 pub const SETTINGS_KICKER: &str = "設定 · PREFERENSI";
@@ -58,9 +58,13 @@ pub const HOME_LISTENING_UNAVAILABLE: &str =
 pub const DRILL_LISTENING_BADGE: &str = "Dengar";
 pub const DRILL_LISTENING_BTN: &str = "Putar Suara Jepang";
 pub const SETTINGS_FURIGANA: &str = "Furigana kalimat contoh";
+pub const SETTINGS_FURI_SMART: &str = "Anti-Manja";
 pub const SETTINGS_FURI_ALWAYS: &str = "Selalu";
 pub const SETTINGS_FURI_TAP: &str = "Ketuk";
 pub const SETTINGS_FURI_OFF: &str = "Mati";
+pub const COMMUTE_KICKER: &str = "通勤 · AUDIO SHADOWING";
+pub const COMMUTE_TITLE: &str = "Mode Motor";
+pub const HOME_COMMUTE_TITLE: &str = "Mode Motor (Shadowing)";
 pub const SETTINGS_SRS_MODE: &str = "Algoritma SRS";
 pub const SETTINGS_SRS_CLASSIC: &str = "Klasik 0–5";
 pub const SETTINGS_SRS_FSRS: &str = "FSRS Adaptif";
