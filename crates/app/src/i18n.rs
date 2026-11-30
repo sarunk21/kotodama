@@ -1,7 +1,7 @@
 //! Centralized Indonesian UI strings (AGENTS.md §4b & §8).
 
 pub const APP_NAME: &str = "Kotodama";
-pub const APP_VERSION: &str = "0.8.1";
+pub const APP_VERSION: &str = "0.8.2";
 pub const HOME_KICKER: &str = "ことだま · LATIHAN HARIAN";
 pub const BROWSE_KICKER: &str = "探索 · KOLEKSI KARTU";
 pub const SETTINGS_KICKER: &str = "設定 · PREFERENSI";
@@ -30,7 +30,7 @@ pub const DETAIL_RESET_DUE_OK: &str =
     "Kartu dijadwalkan ulang — akan muncul di sesi drill berikutnya.";
 pub const DETAIL_MARK_KNOWN: &str = "Tandai Sudah Hafal";
 pub const DETAIL_UNMARK_KNOWN: &str = "Batalkan Status Hafal";
-pub const DETAIL_MARKED_OK: &str = "Kartu ditandai sudah dikuasai (Stage 3).";
+pub const DETAIL_MARKED_OK: &str = "Kartu ditandai sudah hafal penuh (5/5).";
 pub const DETAIL_UNMARKED_OK: &str = "Status hafal dibatalkan — kartu kembali ke Baru.";
 pub const SETTINGS_SECTION_NOTIF: &str = "PENGINGAT HARIAN (OFFLINE)";
 pub const SETTINGS_NOTIF_ENABLE: &str = "Aktifkan pengingat harian";

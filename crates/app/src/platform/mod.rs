@@ -545,8 +545,8 @@ pub async fn db_insert_reviews_batch(events: &[ReviewEvent]) -> Result<(), Strin
         .iter()
         .map(|ev| {
             serde_json::json!({
-                "sql": "INSERT INTO reviews (card_guid, ts, correct, qtype, hinted, srs_counted, session_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                "params": [
+                "statement": "INSERT INTO reviews (card_guid, ts, correct, qtype, hinted, srs_counted, session_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "values": [
                     ev.card_guid,
                     ev.ts,
                     ev.correct,

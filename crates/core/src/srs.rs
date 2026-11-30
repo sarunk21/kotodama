@@ -64,7 +64,7 @@ fn derive_classic(events: &[ReviewEvent], now_ms: i64) -> CardState {
             known_suspended = false;
             continue;
         } else if ev.qtype == "mark_known" && ev.correct == 1 {
-            stage = stage.max(MASTERED_STAGE);
+            stage = MAX_STAGE;
             manual_due = false;
             known_suspended = true;
         } else if ev.qtype == "reset_due" {
@@ -107,7 +107,7 @@ fn derive_classic(events: &[ReviewEvent], now_ms: i64) -> CardState {
         .take(3)
         .filter(|e| e.correct == 0 && e.qtype != "unmark_known" && e.qtype != "reset_due")
         .count();
-    let is_leech = recent_wrong >= 2 || (total_wrong >= 3 && !mastered);
+    let is_leech = !known_suspended && (recent_wrong >= 2 || (total_wrong >= 3 && !mastered));
 
     CardState {
         stage,
@@ -165,7 +165,7 @@ fn derive_fsrs(events: &[ReviewEvent], now_ms: i64) -> CardState {
             continue;
         }
         if ev.qtype == "mark_known" && ev.correct == 1 {
-            stability = stability.max(10.0);
+            stability = stability.max(30.0);
             difficulty = difficulty.min(4.0);
             manual_due = false;
             known_suspended = true;
@@ -272,7 +272,7 @@ fn derive_fsrs(events: &[ReviewEvent], now_ms: i64) -> CardState {
         .take(3)
         .filter(|e| e.correct == 0 && e.qtype != "unmark_known" && e.qtype != "reset_due")
         .count();
-    let is_leech = recent_wrong >= 2 || (total_wrong >= 3 && !mastered);
+    let is_leech = !known_suspended && (recent_wrong >= 2 || (total_wrong >= 3 && !mastered));
 
     CardState {
         stage,

@@ -338,10 +338,10 @@ fn golden_mark_known_and_leech_and_single_card_session() {
     let g0 = cards[0].guid.clone();
     let g1 = cards[1].guid.clone();
 
-    // mark_known jumps straight to MASTERED_STAGE (3)
+    // mark_known jumps straight to MAX_STAGE (5/5 full dots, v0.8.2)
     let mk = make_mark_known_event(g0.clone(), now);
     let st_mk = derive_state(&[mk], now);
-    assert_eq!(st_mk.stage, MASTERED_STAGE);
+    assert_eq!(st_mk.stage, kotodama_core::srs::MAX_STAGE);
     assert!(st_mk.mastered);
 
     // 2 consecutive wrong answers mark card as leech -> picked by build_leech_session
@@ -859,4 +859,111 @@ fn golden_v081_kanji_tts_readings_extraction() {
     );
     assert_eq!(extract_kanji_tts_readings("シ"), vec!["シ".to_string()]);
     assert!(extract_kanji_tts_readings("").is_empty());
+}
+
+#[test]
+fn golden_v082_mark_known_full_stage5_excluded_everywhere_and_quota_safe() {
+    use kotodama_core::drill::{
+        build_free_practice_session, build_leech_session_with_mode, build_subset_srs_session,
+        compute_home_summary, make_mark_known_event, prune_session_known_cards,
+    };
+    use kotodama_core::srs::{MAX_STAGE, SrsMode, derive_state_with_mode};
+    use std::collections::HashSet;
+
+    let cards = load_kana_seed().expect("load kana");
+    let t0 = 1_795_900_000_000_i64;
+    let hiragana: Vec<_> = cards
+        .iter()
+        .filter(|c| c.kana_script_tag() == Some("hiragana"))
+        .cloned()
+        .collect();
+    assert_eq!(hiragana.len(), 104);
+
+    // 1. Even a previously-leech card becomes Stage 5 (5/5), non-leech, due_at=None when marked known
+    let g0 = hiragana[0].guid.clone();
+    let seq = vec![
+        ev(&g0, t0 - 3_000, 0, 1, "s1"),
+        ev(&g0, t0 - 2_000, 0, 1, "s2"),
+        make_mark_known_event(g0.clone(), t0 - 1_000),
+    ];
+    for mode in [SrsMode::Classic, SrsMode::Fsrs] {
+        let st = derive_state_with_mode(&seq, t0, mode);
+        assert_eq!(st.stage, MAX_STAGE);
+        assert!(st.mastered && st.due_at.is_none() && !st.is_due && !st.is_leech);
+    }
+    assert!(
+        build_leech_session_with_mode(&cards, &seq, t0, 10, 1, "leech".into(), SrsMode::Classic)
+            .is_none()
+    );
+
+    // 2. Marking ALL 104 Hiragana known does NOT consume daily new quota for Katakana
+    let all_hira_known: Vec<ReviewEvent> = hiragana
+        .iter()
+        .enumerate()
+        .map(|(i, c)| make_mark_known_event(c.guid.clone(), t0 + i as i64))
+        .collect();
+    let cfg = DrillConfig {
+        session_size: 20,
+        new_per_day: 10,
+        tz_offset_minutes: 420,
+        ..DrillConfig::default()
+    };
+    let summary_all =
+        compute_home_summary(&cards, &all_hira_known, SessionKind::Kana, t0 + 500, &cfg);
+    assert_eq!(
+        summary_all.new_remaining, 10,
+        "mark_known must not exhaust daily new quota"
+    );
+
+    // 3. No Hiragana card appears in Free Practice, Subset SRS, or Daily SRS when all Hiragana are known
+    assert!(
+        build_free_practice_session(
+            &hiragana,
+            &all_hira_known,
+            SessionKind::Kana,
+            t0 + 500,
+            20,
+            11,
+            "fp".into()
+        )
+        .is_none()
+    );
+    assert!(
+        build_subset_srs_session(
+            &hiragana,
+            &cards,
+            &all_hira_known,
+            SessionKind::Kana,
+            t0 + 500,
+            20,
+            11,
+            "sub".into(),
+            SrsMode::Classic,
+            false
+        )
+        .is_none()
+    );
+    let mut sess = build_session(
+        &cards,
+        &all_hira_known,
+        SessionKind::Kana,
+        t0 + 500,
+        &cfg,
+        7,
+        "s_kana".into(),
+    )
+    .expect("Katakana should still be available");
+    let hira_guids: HashSet<String> = hiragana.iter().map(|c| c.guid.clone()).collect();
+    assert!(
+        sess.questions
+            .iter()
+            .all(|q| !hira_guids.contains(&q.card_guid))
+    );
+
+    // 4. prune_session_known_cards removes newly marked-known cards from an active session
+    let first_q_guid = sess.questions[0].card_guid.clone();
+    let mut newly_known = HashSet::new();
+    newly_known.insert(first_q_guid.clone());
+    assert!(prune_session_known_cards(&mut sess, &newly_known));
+    assert!(sess.questions.iter().all(|q| q.card_guid != first_q_guid));
 }

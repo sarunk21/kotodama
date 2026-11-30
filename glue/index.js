@@ -226,7 +226,19 @@ const db = {
     const set = JSON.parse(stmtsJson || '[]');
     if (!isNative) {
       for (const item of set) {
-        if (/INTO\s+custom_cards/i.test(item.statement) && Array.isArray(item.values) && item.values.length >= 16) {
+        if (/INTO\s+reviews/i.test(item.statement) && Array.isArray(item.values) && item.values.length >= 7) {
+          const v = item.values;
+          mem.reviews.push({
+            id: mem.reviews.length + 1,
+            card_guid: v[0],
+            ts: v[1],
+            correct: v[2],
+            qtype: v[3],
+            hinted: v[4],
+            srs_counted: v[5],
+            session_id: v[6],
+          });
+        } else if (/INTO\s+custom_cards/i.test(item.statement) && Array.isArray(item.values) && item.values.length >= 16) {
           const v = item.values;
           mem.customCards.set(v[0], {
             guid: v[0], kind: v[1], term: v[2], reading_kana: v[3], reading_romaji: v[4],

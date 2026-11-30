@@ -119,7 +119,41 @@ pub fn extract_kanji_tts_readings(reading_kana: &str) -> Vec<String> {
     out
 }
 
-/// Counts how many distinct cards had their first `srs_counted=1` review today (local day).
+/// Returns true when a card was explicitly marked known (`mark_known`) and is permanently
+/// excluded from all drills until `unmark_known` or `reset_due` (v0.8.2).
+pub fn is_known_suspended(st: &CardState) -> bool {
+    st.mastered && st.due_at.is_none()
+}
+
+/// Removes upcoming questions (`index >= current_index`) whose `card_guid` is in `known_guids`.
+/// Returns `true` if the session still has remaining questions, or `false` if it should be closed.
+pub fn prune_session_known_cards(
+    session: &mut SessionState,
+    known_guids: &HashSet<String>,
+) -> bool {
+    if known_guids.is_empty() {
+        return session.current_index < session.questions.len() && !session.finished;
+    }
+    let cur = session.current_index.min(session.questions.len());
+    let mut kept = Vec::with_capacity(session.questions.len());
+    kept.extend_from_slice(&session.questions[..cur]);
+    for q in session.questions[cur..].iter() {
+        if !known_guids.contains(&q.card_guid) {
+            kept.push(q.clone());
+        }
+    }
+    session.questions = kept;
+    if session.current_index >= session.questions.len() {
+        session.finished = true;
+        false
+    } else {
+        true
+    }
+}
+
+/// Counts how many distinct cards had their first `srs_counted=1` review today (local day),
+/// excluding manual `mark_known` / `unmark_known` / `reset_due` actions so marking known
+/// cards never exhausts the daily new-card quota (v0.8.2).
 pub fn new_cards_learned_today(
     reviews: &[ReviewEvent],
     now_ms: i64,
@@ -128,7 +162,12 @@ pub fn new_cards_learned_today(
     let today = local_day_index(now_ms, tz_offset_minutes);
     let mut first_ts: HashMap<&str, i64> = HashMap::new();
     for ev in reviews {
-        if ev.srs_counted != 1 {
+        if ev.srs_counted != 1
+            || matches!(
+                ev.qtype.as_str(),
+                "mark_known" | "unmark_known" | "reset_due"
+            )
+        {
             continue;
         }
         first_ts
@@ -894,7 +933,15 @@ pub fn build_free_practice_session(
         if !kind.matches(card.kind) {
             continue;
         }
-        if by_card.contains_key(card.guid.as_str()) {
+        let evs = by_card
+            .get(card.guid.as_str())
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        let st = derive_state_with_mode(evs, now_ms, SrsMode::Classic);
+        if is_known_suspended(&st) {
+            continue;
+        }
+        if !evs.is_empty() {
             learned.push(card);
         } else {
             others.push(card);
@@ -1379,7 +1426,15 @@ pub fn build_listening_session(
         if c.kind != Kind::Kotoba {
             continue;
         }
-        if by_card.contains_key(c.guid.as_str()) {
+        let evs = by_card
+            .get(c.guid.as_str())
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        let st = derive_state_with_mode(evs, now_ms, SrsMode::Classic);
+        if is_known_suspended(&st) {
+            continue;
+        }
+        if !evs.is_empty() {
             learned.push(c);
         } else {
             others.push(c);

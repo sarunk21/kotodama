@@ -8,8 +8,9 @@ use kotodama_core::drill::{
     DrillConfig, SessionState, advance_session, build_free_practice_session,
     build_leech_session_with_mode, build_listening_session, build_missed_review_session,
     build_session, build_subset_srs_session, compute_home_summary, extract_kanji_tts_readings,
-    group_reviews_by_card, has_studied_today, make_mark_known_event, make_reset_due_event,
-    make_unmark_known_event, submit_answer, submit_typed_answer,
+    group_reviews_by_card, has_studied_today, is_known_suspended, make_mark_known_event,
+    make_reset_due_event, make_unmark_known_event, prune_session_known_cards, submit_answer,
+    submit_typed_answer,
 };
 use kotodama_core::furigana::{parse_furigana, strip_furigana};
 use kotodama_core::romaji_ime::romaji_to_hiragana_live;
@@ -647,8 +648,25 @@ fn App() -> impl IntoView {
                         }
                         set_custom_cards.set(custom);
                     }
-                    if let Ok(sess) = platform::db_load_active_session().await {
-                        set_active_session.set(sess);
+                    if let Ok(Some(mut sess)) = platform::db_load_active_session().await {
+                        // Prune any cards already marked known from a previously saved session (v0.8.2)
+                        let revs_boot = reviews.get_untracked();
+                        let by_c = group_reviews_by_card(&revs_boot);
+                        let now_s = platform::now_ms();
+                        let known_set: HashSet<String> = by_c
+                            .iter()
+                            .filter_map(|(guid, evs)| {
+                                let st = derive_state_with_mode(evs, now_s, SrsMode::Classic);
+                                is_known_suspended(&st).then(|| (*guid).to_string())
+                            })
+                            .collect();
+                        if prune_session_known_cards(&mut sess, &known_set) {
+                            set_active_session.set(Some(sess));
+                        } else {
+                            let sid = sess.session_id.clone();
+                            set_active_session.set(None);
+                            let _ = platform::db_finish_session(&sid, now_s).await;
+                        }
                     }
                 }
                 Err(e) => {
@@ -805,6 +823,8 @@ fn App() -> impl IntoView {
             spawn_local(async move {
                 let _ = platform::db_save_session(&sess).await;
             });
+        } else {
+            set_banner_msg.set(Some(i18n::BROWSE_ALL_KNOWN_MSG.to_string()));
         }
     };
 
@@ -914,6 +934,8 @@ fn App() -> impl IntoView {
             spawn_local(async move {
                 let _ = platform::db_save_session(&sess).await;
             });
+        } else {
+            set_banner_msg.set(Some(i18n::BROWSE_ALL_KNOWN_MSG.to_string()));
         }
     };
 
@@ -1258,6 +1280,11 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
             return;
         }
         let cnt = guids.len();
+        let marked_set: HashSet<String> = if is_mark {
+            guids.iter().cloned().collect()
+        } else {
+            HashSet::new()
+        };
         let events: Vec<ReviewEvent> = guids
             .into_iter()
             .enumerate()
@@ -1271,6 +1298,23 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
             })
             .collect();
         set_reviews.update(|r| r.extend(events.clone()));
+
+        // Prune newly marked-known cards from any pending active session ("Lanjutkan Sesi", v0.8.2)
+        let session_update: Option<Result<SessionState, String>> = if is_mark {
+            active_session.get_untracked().map(|mut sess| {
+                if prune_session_known_cards(&mut sess, &marked_set) {
+                    set_active_session.set(Some(sess.clone()));
+                    Ok(sess)
+                } else {
+                    let sid = sess.session_id.clone();
+                    set_active_session.set(None);
+                    Err(sid)
+                }
+            })
+        } else {
+            None
+        };
+
         set_known_confirm.set(None);
         set_select_mode.set(false);
         set_selected_guids.set(HashSet::new());
@@ -1278,7 +1322,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
             if cnt == 1 {
                 i18n::DETAIL_MARKED_OK.to_string()
             } else {
-                format!("{cnt} kartu ditandai sudah hafal (Stage 3).")
+                format!("{cnt} kartu ditandai sudah hafal penuh (5/5).")
             }
         } else if cnt == 1 {
             i18n::DETAIL_UNMARKED_OK.to_string()
@@ -1287,7 +1331,19 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
         };
         set_banner_msg.set(Some(msg));
         spawn_local(async move {
-            let _ = platform::db_insert_reviews_batch(&events).await;
+            if let Err(e) = platform::db_insert_reviews_batch(&events).await {
+                set_banner_msg.set(Some(format!("Gagal menyimpan status hafal ke SQLite: {e}")));
+            }
+            if let Some(upd) = session_update {
+                match upd {
+                    Ok(s) => {
+                        let _ = platform::db_save_session(&s).await;
+                    }
+                    Err(sid) => {
+                        let _ = platform::db_finish_session(&sid, now).await;
+                    }
+                }
+            }
         });
     };
 
