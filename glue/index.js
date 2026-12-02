@@ -246,6 +246,9 @@ const db = {
             source_name: v[9], source_ref: v[10], example_jp: v[11], example_id: v[12],
             note: v[13], tags_json: v[14], imported_at: v[15],
           });
+        } else if (/INTO\s+user_notes/i.test(item.statement) && Array.isArray(item.values) && item.values.length >= 3) {
+          const v = item.values;
+          mem.userNotes.set(v[0], { card_guid: v[0], note: v[1], updated_at: v[2] });
         }
       }
       return JSON.stringify({ changes: set.length });
@@ -524,7 +527,7 @@ const app = {
     await App.exitApp();
   },
   async loadContent() {
-    const res = await fetch('./content.json');
+    const res = await fetch('./content.json?v=091_mn2', { cache: 'no-store' });
     if (!res.ok) throw toErr('CONTENT_LOAD', new Error(`HTTP ${res.status}`));
     return await res.text();
   },

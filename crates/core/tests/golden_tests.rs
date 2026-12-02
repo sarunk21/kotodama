@@ -1079,3 +1079,41 @@ fn golden_v090_kanji_component_readings_and_particle_cloze_unambiguous() {
         }
     }
 }
+
+#[test]
+fn golden_v091_all_307_kanji_have_offline_mnemonics() {
+    use kotodama_core::{card::Kind, parse_content_json};
+
+    let raw = include_str!("../../app/assets/content.json");
+    let cards = parse_content_json(raw).expect("content.json parses");
+    let kanji: Vec<_> = cards.iter().filter(|c| c.kind == Kind::Kanji).collect();
+    assert_eq!(kanji.len(), 307);
+    for kc in kanji {
+        let mn = kc.mnemonic_id.as_deref().unwrap_or("").trim();
+        assert!(
+            !mn.is_empty(),
+            "Kanji {} missing offline mnemonic_id",
+            kc.term
+        );
+        assert!(
+            mn.contains("Visual:") && mn.contains("Bacaan:"),
+            "Kanji {} mnemonic_id must contain Visual: and Bacaan: lines, got: {}",
+            kc.term,
+            mn
+        );
+        assert!(
+            !mn.contains("Gabungan ")
+                && !mn.contains("Perpaduan ")
+                && !mn.contains("Bentuk dasar "),
+            "Kanji {} mnemonic_id still uses robotic template: {}",
+            kc.term,
+            mn
+        );
+        assert!(
+            mn.chars().count() <= 360,
+            "Kanji {} mnemonic_id too long ({})",
+            kc.term,
+            mn.chars().count()
+        );
+    }
+}

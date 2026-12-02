@@ -37,9 +37,10 @@ Desain **Indigo Ink (`Indigo Terang` & `Indigo Gelap`)** — kontras tinggi (WCA
 - Dikelompokkan rapi menjadi **`Dasar 46`**, **`Dakuten 25`**, dan **`Yōon 33`** untuk Hiragana & Katakana, lengkap dengan header kolom vokal (`A·I·U·E·O` / `YA·YU·YO`) dan celah kosong autentik pada baris `Y/W/N`.
 - Langsung tekan **`Latih Grup Ini`** untuk melatih satu grup spesifik.
 
-### 3. 307 Kanji N5–N4 + Komponen Kanji Bersuara + Kanji Confuser
-- Diurutkan sesuai progres belajar alami (`#1 一` hingga `#307 公`), lengkap dengan **Komponen/Radikal Kanji Ber-Furigana & Bersuara (149/149 glyph)** (berbasis EDRDG KRADFILE) yang bisa diketuk untuk mendengar pelafalan Jepangnya, info Onyomi, Kunyomi, jumlah goresan, serta tautan **Kata Terkait**.
-- **Soal *Kanji dalam Kata* & Kanji Confuser:** melatih cara baca Kanji langsung di dalam kosakata nyata; saat salah memilih Kanji, muncul perbandingan 2 kolom **`KANJI TERTUKAR · BANDINGKAN`** lengkap dengan tombol opsional **`✨ Trik Bedakan (AI)`** yang bisa langsung disimpan ke *Cerita Saya*.
+### 3. 307 Kanji N5–N4 + Komponen Bersuara + 307 Mnemonik Visual & Bacaan + Contoh Kotoba
+- Diurutkan sesuai progres belajar alami (`#1 一` hingga `#307 公`), lengkap dengan **Komponen/Radikal Kanji Ber-Furigana & Bersuara (149/149 glyph)** (berbasis EDRDG KRADFILE), info Onyomi, Kunyomi, jumlah goresan, serta tautan **Kata Terkait**.
+- **307 Jembatan Keledai WaniKani-Indo (100% Offline):** setiap Kanji N5 & N4 kini memiliki kotak 2 baris **`👁️ VISUAL ARTI`** (cerita visual bentuk/komponen) + **`🔊 JEMBATAN BACAAN`** (asosiasi bunyi kata Indonesia).
+- **Soal *Kanji dalam Kata*, Kanji Confuser, & `CONTOH KOTOBA`:** saat salah memilih Kanji, muncul perbandingan 2 kolom **`KANJI TERTUKAR · BANDINGKAN`** + tombol **`✨ Trik Bedakan (AI)`**; setelah menjawab soal Kanji, tampil maks. 3 **`CONTOH KOTOBA`** pemakai Kanji tersebut yang langsung berbunyi saat diketuk.
 
 ### 4. 1.304 Kotoba Bahasa Indonesia + Furigana Anti-Manja + Partikel N5 + Impor CSV Anki
 - Seluruh 307 Kanji dan 1.304 Kotoba bawaan sudah tersedia dalam **Bahasa Indonesia** dan bekerja 100% offline.
@@ -54,14 +55,14 @@ Desain **Indigo Ink (`Indigo Terang` & `Indigo Gelap`)** — kontras tinggi (WCA
 
 ### 6. Integrasi DeepSeek AI (Opsional)
 - Masukkan API Key DeepSeek milikmu sendiri di menu **Pengaturan** (disimpan hanya secara lokal di perangkat & **tidak pernah** ikut diekspor ke berkas Backup JSON):
-  - **Generate Kartu AI per Bab:** buat 5 atau 10 kosakata baru sesuai konteks bab (dengan pratinjau sebelum disimpan untuk latihan offline).
+  - **Generate Kartu AI per Bab & Mnemonik AI Massal (Batch 15/chunk):** buat 5 atau 10 kosakata baru per bab, atau buat mnemonik gaya **`👁️ Visual Arti` + `🔊 Jembatan Bacaan`** secara massal untuk seluruh Bab Kotoba maupun Kanji N5/N4 dengan progres *live* dan penyimpanan per batch ke SQLite.
   - **Buat Cerita Mnemonik AI:** bantu menyusun draf 1 kalimat cerita pengingat di Detail Kartu.
   - **Buat Kalimat Contoh + Furigana AI:** buat kalimat contoh natural N5–N4 lengkap dengan furigana `{kanji|kana}` dan terjemahan Indonesia.
 
 ### 7. Pengingat Harian Pintar (Offline), Latihan Terpadu, & Privasi Penuh
 - **Notifikasi Pengingat Pintar (Offline Auto-Skip):** atur jam pengingat (`HH:MM`), hari aktif (`Sen–Min`), pesan pengingat sendiri, dan tombol **`Tes Notifikasi`** langsung dari Pengaturan tanpa server. Otomatis melewati jadwal hari ini bila kamu sudah mengerjakan minimal 1 soal latihan.
 - **Latihan SRS Terpadu & Progres 2-Lapis:** 1 tombol **`Latih`** di **Kotoba (per Bab)**, **Kana (per Grup)**, dan **Kanji (N5/N4/Semua)** yang selalu menambah progress SRS + bar progres 2-lapis (*Hafal* + *Sedang Dipelajari*).
-- **Mode Pilih Banyak (Material 3) & Skip Permanen Hafal:** tandai atau batalkan status hafal banyak kartu sekaligus di Grid Kana, Grid Kanji, maupun Bab Kotoba (dengan shortcut **`Belum Hafal`** & sheet konfirmasi anti kepencet). Kartu yang ditandai hafal otomatis dilewati permanen dari drill hingga dibatalkan.
+- **Mode Pilih Banyak, Tandai Semua Hafal, & Flashcard Detail Kartu:** tandai atau batalkan status hafal seluruh isi Bab Kotoba, Grup Kana, atau Level Kanji sekaligus (`✓ Tandai Semua Hafal` / `Pilih Beberapa` dengan konfirmasi anti-kepencet), serta jelajahi Detail Kartu dengan **`‹ Sebelumnya / Berikutnya ›`**, *swipe* kiri/kanan, auto-TTS, dan tombol **`✓ Hafal & Lanjut ›`**.
 - **UI Ringkas (Progressive Disclosure) & Kunci Portrait:** Beranda lebih ringkas dengan quick-tile 2-kolom, catatan & AI di Detail Kartu serta Preferensi Lanjutan di Pengaturan terlipat rapi hingga dibutuhkan, dan orientasi layar Android terkunci di Portrait.
 - **Tanpa akun & tanpa server:** seluruh progres belajar, catatan pribadi, dan kartu kustom tersimpan lokal di perangkat.
 - **Ekspor & Impor Backup JSON:** pindahkan atau gabungkan progres belajarmu kapan saja antar perangkat tanpa kehilangan riwayat.

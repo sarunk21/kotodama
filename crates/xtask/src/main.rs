@@ -107,6 +107,14 @@ fn build_content() -> Result<(), Box<dyn std::error::Error>> {
             HashMap::new()
         };
 
+    // 3d. Load offline Indonesian component-based Kanji mnemonics (v0.9.1)
+    let kanji_mnemonics: HashMap<String, String> =
+        if let Ok(raw_mn) = fs::read_to_string("content-src/seed/kanji-mnemonics.json") {
+            serde_json::from_str(&raw_mn)?
+        } else {
+            HashMap::new()
+        };
+
     // 4. Load OpenJLPT N5 + N4 vocabulary (Q-01, Q-05, Q-07)
     let mut kotoba_cards: Vec<Card> = Vec::new();
     let mut seen_kotoba_guids: HashSet<String> = HashSet::new();
@@ -182,6 +190,7 @@ fn build_content() -> Result<(), Box<dyn std::error::Error>> {
                 source_ref: Some(v.id),
                 example_jp,
                 example_id,
+                mnemonic_id: None,
                 note: None,
             });
         }
@@ -316,6 +325,13 @@ fn build_content() -> Result<(), Box<dyn std::error::Error>> {
         let kanji_guid = format!("kotodama:kanji:{ch}");
         let meaning_id = id_meanings.get(&kanji_guid).cloned();
         let components = kanji_components.get(ch).cloned().unwrap_or_default();
+        let mnemonic_id = kanji_mnemonics
+            .get(ch)
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        if mnemonic_id.is_none() {
+            return Err(format!("Kanji `{ch}` (#{order_idx}) missing offline mnemonic_id").into());
+        }
         kanji_cards.push(Card {
             guid: kanji_guid,
             kind: Kind::Kanji,
@@ -334,6 +350,7 @@ fn build_content() -> Result<(), Box<dyn std::error::Error>> {
             source_ref: Some(format!("card:{order_idx}")),
             example_jp: None,
             example_id: None,
+            mnemonic_id,
             note,
         });
     }

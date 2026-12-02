@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Kotodama v0.9.0 Design System & 9-Screen Prototype Generator for FigCraft 0.18.1
- * 1:1 mirror of the shipped Kotodama v0.9.0 UI (crates/app/src/main.rs + i18n.rs).
+ * Kotodama v0.9.1 Design System & 9-Screen Prototype Generator for FigCraft 0.18.1
+ * 1:1 mirror of the shipped Kotodama v0.9.1 UI (crates/app/src/main.rs + i18n.rs).
  * Zero runtime dependencies. Validates WCAG 2.1 contrast + mobile safe-area layout.
  *
  * Usage:
@@ -1277,7 +1277,7 @@ screenDefs.forEach(([key, title], idx) => {
   addStatusBar(S[key], title);
 });
 
-cmd('proto.flow.add', { start: ref(S.s01), name: 'Alur Utama Kotodama v0.9.0' });
+cmd('proto.flow.add', { start: ref(S.s01), name: 'Alur Utama Kotodama v0.9.1' });
 
 const links = [];
 
@@ -1531,23 +1531,7 @@ makeRect({ parent: fbCard, x: 18, y: 288, w: 314, h: 1, fill: C['border/subtle']
 makeText({ parent: fbCard, text: 'CATATAN', x: 18, y: 302, size: 10, weight: 'SemiBold', color: C['accent/text'] });
 makeText({ parent: fbCard, text: 'Dipakai untuk pelajar SMA atau mahasiswa universitas.', x: 18, y: 320, w: 314, size: 12, color: C['text/ink'] });
 
-// Compact correct option highlight below card (matches main.rs showing chosen option)
-const fbOpt = makeFrame({
-  parent: S.s03,
-  x: 20,
-  y: 574,
-  w: 350,
-  h: 56,
-  name: 'Feedback/ChosenCorrect',
-  fill: C['status/success-bg'],
-  stroke: C['status/success'],
-  radius: 12,
-});
-const fbNb = makeFrame({ parent: fbOpt, x: 14, y: 14, w: 28, h: 28, fill: C['bg/surface'], radius: 6 });
-makeText({ parent: fbNb, text: '1', x: 0, y: 6, w: 28, size: 12, weight: 'SemiBold', color: C['status/success-text'], align: 'center' });
-makeText({ parent: fbOpt, text: 'pelajar, mahasiswa', x: 54, y: 18, w: 250, size: 14, weight: 'SemiBold', color: C['status/success-text'] });
-makeIcon({ parent: fbOpt, iconName: 'Icon/CheckCircle', x: 314, y: 18, size: 20, color: C['status/success'] });
-
+// Clean feedback screen (4 leftover MCQ options hidden after answering in v0.9.1)
 const s03Next = addButton(S.s03, '03 Drill — Umpan Balik', { label: 'Lanjut', x: 20, y: 742, w: 350, h: 52, variant: 'primary' });
 links.push({ from: s03Next, to: S.s04 });
 
@@ -1609,7 +1593,7 @@ links.push({ from: s04Retry, to: S.s02 }, { from: s04Again, to: S.s02 }, { from:
 addAppBar(S.s05, '05 Telusuri', {
   kicker: '探索 · KOLEKSI KARTU',
   title: 'Telusuri',
-  rightBadge: 'Pilih',
+  rightBadge: '✓ Pilih',
 });
 
 const searchBox = makeFrame({
@@ -1696,30 +1680,50 @@ const s06Back = addAppBar(S.s06, '06 Detail Kartu', {
 });
 links.push({ from: s06Back, to: S.s05 });
 
-// Hero Card + Dengar TTS pill
-const detHero = makeFrame({
+// Prev / Next Bar (matches Detail flashcard nav in v0.9.1)
+const detNav = makeFrame({
   parent: S.s06,
   x: 20,
   y: 110,
   w: 350,
-  h: 162,
+  h: 44,
+  name: 'Detail/PrevNextBar',
+  fill: C['bg/surface'],
+  stroke: C['border/subtle'],
+  radius: 12,
+});
+trackTouchTarget('06 Detail Kartu', 'PrevCard', 26, 110, 108, 44);
+const detPrevBtn = makeFrame({ parent: detNav, x: 8, y: 5, w: 102, h: 34, fill: C['bg/canvas'], stroke: C['border/subtle'], radius: 8 });
+makeText({ parent: detPrevBtn, text: '‹ Sebelumnya', x: 0, y: 9, w: 102, size: 11, weight: 'Bold', color: C['accent/text'], align: 'center' });
+makeText({ parent: detNav, text: '2 / 16', x: 115, y: 14, w: 120, size: 12, weight: 'Bold', color: C['text/muted'], align: 'center' });
+trackTouchTarget('06 Detail Kartu', 'NextCard', 240, 110, 108, 44);
+const detNextBtn = makeFrame({ parent: detNav, x: 240, y: 5, w: 102, h: 34, fill: C['bg/canvas'], stroke: C['border/subtle'], radius: 8 });
+makeText({ parent: detNextBtn, text: 'Berikutnya ›', x: 0, y: 9, w: 102, size: 11, weight: 'Bold', color: C['accent/text'], align: 'center' });
+
+// Hero Card + Dengar TTS pill
+const detHero = makeFrame({
+  parent: S.s06,
+  x: 20,
+  y: 164,
+  w: 350,
+  h: 158,
   name: 'Detail/Hero',
   fill: C['bg/surface'],
   stroke: C['border/subtle'],
   radius: 14,
 });
 makeText({ parent: detHero, text: 'せんせい', x: 0, y: 12, w: 350, size: 14, family: FONT_JP, color: C['text/muted'], align: 'center' });
-makeText({ parent: detHero, text: '先生', x: 0, y: 32, w: 350, size: 48, weight: 'Bold', family: FONT_JP, color: C['text/ink'], align: 'center' });
-makeText({ parent: detHero, text: 'sensei', x: 0, y: 92, w: 350, size: 13, weight: 'Medium', color: C['text/muted'], align: 'center' });
-addSpeakPill(detHero, null, { x: 123, y: 116, w: 104, h: 36, label: 'Dengar' });
+makeText({ parent: detHero, text: '先生', x: 0, y: 30, w: 350, size: 46, weight: 'Bold', family: FONT_JP, color: C['text/ink'], align: 'center' });
+makeText({ parent: detHero, text: 'sensei', x: 0, y: 88, w: 350, size: 13, weight: 'Medium', color: C['text/muted'], align: 'center' });
+addSpeakPill(detHero, null, { x: 123, y: 112, w: 104, h: 36, label: 'Dengar' });
 
 // Meaning + Example (Furigana)
 const detInfo = makeFrame({
   parent: S.s06,
   x: 20,
-  y: 282,
+  y: 332,
   w: 350,
-  h: 176,
+  h: 174,
   name: 'Detail/InfoCard',
   fill: C['bg/surface'],
   stroke: C['border/subtle'],
@@ -1740,7 +1744,7 @@ makeText({ parent: detInfo, text: 'Pak Guru Tanaka orangnya baik hati.', x: 16, 
 const detNote = makeFrame({
   parent: S.s06,
   x: 20,
-  y: 472,
+  y: 516,
   w: 350,
   h: 96,
   name: 'Detail/UserNoteCard',
@@ -1761,14 +1765,24 @@ makeText({
   color: C['text/ink'],
 });
 
-// Footer CTA (matches Screen::Detail footer)
-const s06Reset = addButton(S.s06, '06 Detail Kartu', {
-  label: 'Uji Lagi di Sesi Berikutnya',
+// Footer CTA (matches Screen::Detail footer: Tandai Sudah Hafal + Hafal & Lanjut)
+addButton(S.s06, '06 Detail Kartu', {
+  label: 'Tandai Sudah Hafal',
   x: 20,
   y: 742,
-  w: 350,
+  w: 164,
   h: 50,
   variant: 'secondary',
+  fontSize: 13,
+});
+const s06Reset = addButton(S.s06, '06 Detail Kartu', {
+  label: '✓ Hafal & Lanjut ›',
+  x: 194,
+  y: 742,
+  w: 176,
+  h: 50,
+  variant: 'primary',
+  fontSize: 13,
 });
 links.push({ from: s06Reset, to: S.s02 });
 
@@ -1778,7 +1792,7 @@ links.push({ from: s06Reset, to: S.s02 });
 addAppBar(S.s07, '07 Pengaturan', {
   kicker: '設定 · PREFERENSI',
   title: 'Pengaturan',
-  rightBadge: 'v0.9.0',
+  rightBadge: 'v0.9.1',
 });
 
 makeText({ parent: S.s07, text: 'SESI HARIAN', x: 20, y: 110, size: 11, weight: 'SemiBold', color: C['text/muted'] });

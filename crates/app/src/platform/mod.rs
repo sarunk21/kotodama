@@ -316,6 +316,7 @@ pub async fn db_load_custom_cards() -> Result<Vec<Card>, String> {
                 source_ref: r.source_ref,
                 example_jp: r.example_jp,
                 example_id: r.example_id,
+                mnemonic_id: None,
                 note: r.note,
             }
         })
@@ -526,6 +527,34 @@ pub async fn db_save_user_note(card_guid: &str, note: &str, updated_at: i64) -> 
         .await
         .map(|_| ())
         .map_err(js_err_string)
+    }
+}
+
+pub async fn db_save_user_notes_batch(
+    notes: &[kotodama_core::backup::UserNote],
+) -> Result<(), String> {
+    if notes.is_empty() {
+        return Ok(());
+    }
+    let stmts: Vec<serde_json::Value> = notes
+        .iter()
+        .map(|n| {
+            serde_json::json!({
+                "statement": "INSERT OR REPLACE INTO user_notes (card_guid, note, updated_at) VALUES (?, ?, ?)",
+                "values": [n.card_guid, n.note, n.updated_at]
+            })
+        })
+        .collect();
+    let payload = serde_json::to_string(&stmts).map_err(|e| e.to_string())?;
+    raw_db::exec_batch(&payload)
+        .await
+        .map(|_| ())
+        .map_err(js_err_string)
+}
+
+pub fn scroll_content_to_top() {
+    if let Ok(Some(el)) = leptos::prelude::document().query_selector("main.content") {
+        el.set_scroll_top(0);
     }
 }
 

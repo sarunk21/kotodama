@@ -136,6 +136,8 @@ pub struct Card {
     #[serde(default)]
     pub example_id: Option<String>,
     #[serde(default)]
+    pub mnemonic_id: Option<String>,
+    #[serde(default)]
     pub note: Option<String>,
 }
 

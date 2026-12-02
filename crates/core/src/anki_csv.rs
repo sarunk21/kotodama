@@ -217,6 +217,7 @@ pub fn parse_anki_csv(input: &str, source_name: &str) -> Result<CsvImportPreview
             source_ref: Some(guid_raw.to_string()),
             example_jp,
             example_id,
+            mnemonic_id: None,
             note,
         });
     }

@@ -1,7 +1,7 @@
 //! Centralized Indonesian UI strings (AGENTS.md §4b & §8).
 
 pub const APP_NAME: &str = "Kotodama";
-pub const APP_VERSION: &str = "0.9.0";
+pub const APP_VERSION: &str = "0.9.1";
 pub const HOME_KICKER: &str = "ことだま · LATIHAN HARIAN";
 pub const BROWSE_KICKER: &str = "探索 · KOLEKSI KARTU";
 pub const SETTINGS_KICKER: &str = "設定 · PREFERENSI";
@@ -48,6 +48,8 @@ pub const SETTINGS_SECTION_ADVANCED: &str = "Preferensi Lanjutan";
 pub const DETAIL_OPEN_NOTE_AI: &str = "+ Catatan Pribadi & ✨ AI";
 pub const BROWSE_ALL_KNOWN_MSG: &str = "Semua kartu di sini sudah ditandai hafal ✓";
 pub const DETAIL_USER_NOTE_EYEBROW: &str = "CERITA SAYA (MNEMONIK PRIBADI)";
+pub const DETAIL_BUILTIN_MNEMONIC_EYEBROW: &str = "JEMBATAN KELEDAI (KOMPONEN)";
+pub const DRILL_RELATED_KOTOBA_EYEBROW: &str = "CONTOH KOTOBA";
 pub const DETAIL_USER_NOTE_PLACEHOLDER: &str =
     "Tulis 1 kalimat cerita untuk mengingat kartu ini (maks. 280 karakter)…";
 pub const DETAIL_USER_NOTE_SAVE: &str = "Simpan Cerita";
