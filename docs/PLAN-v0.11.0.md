@@ -1,6 +1,6 @@
 # PLAN v0.11.0 → v0.13.0 — Perbaikan UI, Fitur Cepat, Fitur Besar
 
-Status: **IMPLEMENTASI** (A–D, paket pribadi, terjemahan contoh, dan cek pembaruan **LULUS** di `v0.11.4`; E–H belum dikerjakan). Seluruh item disetujui Kautsar (05 Des 2026). Dikerjakan **setelah** `v0.10.0` ([PLAN-v0.10.0.md](PLAN-v0.10.0.md)) LULUS.
+Status: **IMPLEMENTASI** (A–D, paket pribadi, terjemahan contoh, dan cek pembaruan **LULUS** di `v0.11.4`, kata khusus deck LULUS di `v0.11.6`; E–H belum dikerjakan). Seluruh item disetujui Kautsar (05 Des 2026). Dikerjakan **setelah** `v0.10.0` ([PLAN-v0.10.0.md](PLAN-v0.10.0.md)) LULUS.
 
 ## Versi
 
@@ -127,6 +127,7 @@ Diperiksa 05 Des 2026 di `trunk serve` (viewport 390×844, data kosong karena we
   - [x] (`v0.11.4`) (b) Semua 1.288 contoh diterjemahkan langsung dari bahasa Jepang ke `content-src/seed/example-id.json` (draf, D-038); (a) tidak diperlukan lagi
   - [ ] Kautsar memeriksa terjemahan draf saat latihan
 - [x] (`v0.11.4`) Cek pembaruan dari GitHub Releases (D-039)
+- [x] (`v0.11.6`) Kata khusus deck + saklar `Hanya kata dari deckku` (D-040)
   - [x] (`v0.11.3`) Sementara belum terisi: sembunyikan terjemahan yang bukan Indonesia (jangan tampilkan teks Inggris)
   - [x] (`v0.11.3`) Paket pribadi dari CSV pengguna (D-037). Koreksi hitungan: **semua** 1.288 contoh kotoba bawaan berbahasa Inggris, bukan ~1.075
   - [ ] CSV NTJ tetap lokal pribadi: hanya dipakai sebagai acuan gaya, tidak di-commit/di-bundle

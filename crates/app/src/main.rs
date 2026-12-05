@@ -97,6 +97,7 @@ fn hidden_answer_view(meaning: String) -> AnyView {
 const KEY_AUTO_BACKUP: &str = "auto_backup";
 const KEY_AUTO_BACKUP_LAST: &str = "auto_backup_last_ms";
 const KEY_UPDATE_CHECK: &str = "update_check";
+const KEY_DECK_ONLY: &str = "deck_only";
 
 async fn find_update() -> Result<Option<AppUpdate>, String> {
     let json = platform::latest_release_json().await?;
@@ -373,16 +374,12 @@ fn fold_row(
 #[component]
 fn App() -> impl IntoView {
     let initial_seed: Vec<Card> = load_kana_seed().unwrap_or_default();
-    let (base_cards, set_base_cards) = signal(apply_private_pack(&initial_seed, &[]).0);
+    let (base_cards, set_base_cards) = signal(initial_seed.clone());
     let (content_cards, set_content_cards) = signal(initial_seed);
     let (private_pack, set_private_pack) = signal(Vec::<PackEntry>::new());
-    let (pack_matches, set_pack_matches) = signal(0_usize);
-    Effect::new(move |_| {
-        let (cards, matched) =
-            private_pack.with(|pack| content_cards.with(|c| apply_private_pack(c, pack)));
-        set_pack_matches.set(matched);
-        set_base_cards.set(cards);
-    });
+    // (built-in words overlaid, words added)
+    let (pack_counts, set_pack_counts) = signal((0_usize, 0_usize));
+    let (pack_shadowed, set_pack_shadowed) = signal(HashSet::<String>::new());
     let (custom_cards, set_custom_cards) = signal(Vec::<Card>::new());
     let (reviews, set_reviews) = signal(Vec::<ReviewEvent>::new());
     let (user_notes, set_user_notes) = signal(BTreeMap::<String, UserNote>::new());
@@ -390,6 +387,16 @@ fn App() -> impl IntoView {
     let (tts_jp_ok, set_tts_jp_ok) = signal(true);
     let (furi_revealed, set_furi_revealed) = signal(false);
     let (settings, set_settings) = signal(BTreeMap::<String, String>::new());
+    let deck_only =
+        Memo::new(move |_| settings.with(|map| map.get(KEY_DECK_ONLY).is_some_and(|v| v == "1")));
+    Effect::new(move |_| {
+        let only = deck_only.get();
+        let view =
+            private_pack.with(|pack| content_cards.with(|c| apply_private_pack(c, pack, only)));
+        set_pack_counts.set((view.matched, view.added));
+        set_pack_shadowed.set(view.shadowed);
+        set_base_cards.set(view.cards);
+    });
     let (selected_mode, set_selected_mode) = signal(SessionKind::Mixed);
     let (kana_filter, set_kana_filter) = signal(KanaFilter::All);
     let (level_filter, set_level_filter) = signal(JlptFilter::All);
@@ -472,7 +479,9 @@ fn App() -> impl IntoView {
     let (ai_batch_cancel, set_ai_batch_cancel) = signal(false);
     let (ai_batch_label, set_ai_batch_label) = signal(String::new());
 
-    let merge_card_lists = |base: Vec<Card>, custom: Vec<Card>| -> Vec<Card> {
+    // `shadowed`: imported copies of deck rows the pack already shows.
+    let merge_card_lists = |base: Vec<Card>, mut custom: Vec<Card>, shadowed: HashSet<String>| {
+        custom.retain(|c| !shadowed.contains(&c.guid));
         if custom.is_empty() {
             return base;
         }
@@ -490,10 +499,16 @@ fn App() -> impl IntoView {
         combined
     };
 
-    let all_cards = move || merge_card_lists(base_cards.get(), custom_cards.get());
+    let all_cards =
+        move || merge_card_lists(base_cards.get(), custom_cards.get(), pack_shadowed.get());
 
-    let all_cards_untracked =
-        move || merge_card_lists(base_cards.get_untracked(), custom_cards.get_untracked());
+    let all_cards_untracked = move || {
+        merge_card_lists(
+            base_cards.get_untracked(),
+            custom_cards.get_untracked(),
+            pack_shadowed.get_untracked(),
+        )
+    };
 
     let deepseek_key = move || {
         settings
@@ -2041,7 +2056,12 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                     }
                     match serde_json::from_str::<ExResp>(&raw) {
                         Ok(p) if !p.example_jp.trim().is_empty() => {
-                            let mut updated = card.clone();
+                            let own = custom_cards
+                                .get_untracked()
+                                .into_iter()
+                                .chain(content_cards.get_untracked())
+                                .find(|c| c.guid == card.guid);
+                            let mut updated = own.unwrap_or_else(|| card.clone());
                             updated.example_jp = Some(p.example_jp.trim().to_string());
                             updated.example_id = if p.example_id.trim().is_empty() {
                                 None
@@ -5968,11 +5988,26 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         if levels.is_empty() {
                                             i18n::PACK_NONE.to_string()
                                         } else {
-                                            i18n::pack_status(&levels.into_iter().rev().collect::<Vec<_>>().join(" dan "), pack_matches.get())
+                                            let (matched, added) = pack_counts.get();
+                                            i18n::pack_status(&levels.into_iter().rev().collect::<Vec<_>>().join(" dan "), matched, added)
                                         }
                                     })}</div>
                                     <div class="muted-sm mt-6">{i18n::PACK_NOTE}</div>
                                 </div>
+                                {move || private_pack.with(|p| !p.is_empty()).then(|| {
+                                    let on = deck_only.get();
+                                    let stale = private_pack.with(|p| p.iter().any(|e| e.card.is_none()));
+                                    view! {
+                                        {stale.then(|| view! {
+                                            <div class="setting-block"><div class="muted-sm">{i18n::PACK_REPICK}</div></div>
+                                        })}
+                                        <button class="setting-row" on:click=move |_| update_setting(KEY_DECK_ONLY, if on { "0".into() } else { "1".into() })>
+                                            <span>{i18n::PACK_DECK_ONLY}</span>
+                                            <span class=if on { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
+                                        </button>
+                                        <div class="setting-block"><div class="muted-sm">{i18n::PACK_DECK_ONLY_NOTE}</div></div>
+                                    }
+                                })}
                                 {move || private_pack.with(|p| !p.is_empty()).then(|| view! {
                                     <button class="setting-row danger-text" on:click=on_remove_pack>
                                         <span>{i18n::PACK_REMOVE}</span>

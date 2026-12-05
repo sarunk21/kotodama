@@ -69,6 +69,7 @@ Platform: **Android** (APK via Capacitor 8) dan **Web/PWA** (preview browser; pe
 | F-36 | **Paket pribadi (CSV):** arti, contoh, terjemahan, dan catatan dari berkas milik pengguna menimpa kotoba bawaan N5/N4 yang cocok; guid tetap; tersimpan di tabel `private_packs`, tidak ikut Backup JSON. Arti kata tampil di umpan balik | **LULUS** (`v0.11.3`) |
 | F-37 | **Terjemahan contoh bawaan:** 1.288 kalimat contoh kotoba diterjemahkan ke bahasa Indonesia langsung dari bahasa Jepangnya (`content-src/seed/example-id.json`), berstatus draf sampai diperiksa | **LULUS** (`v0.11.4`) |
 | F-38 | **Cek pembaruan:** saat dibuka (bisa dimatikan) atau lewat tombol, aplikasi membandingkan rilis terbaru GitHub dengan versinya; bila lebih baru, tombol unduh membuka APK di browser. Pemasangan dikonfirmasi pengguna | **LULUS** (`v0.11.4`) |
+| F-39 | **Kata dari deck:** kata paket pribadi yang tidak ada di daftar bawaan ditambahkan sebagai kartu (guid sama dengan impor CSV); ejaan kana digabung ke kata bawaan bila artinya sejalan; salinan hasil impor CSV tidak tampil ganda; saklar `Hanya kata dari deckku` menyembunyikan kotoba bawaan di luar deck untuk level yang terpasang. Kartu paket tidak masuk Backup JSON | **LULUS** (`v0.11.6`) |
 | F-15 | PWA persisten + offline penuh di browser desktop/mobile | **M5 (Berikutnya)** |
 | B-10 | Ekspansi konten JLPT N3+ | **Backlog** |
 

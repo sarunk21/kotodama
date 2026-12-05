@@ -1367,8 +1367,10 @@ fn golden_v0113_private_pack_overlays_builtin_words() {
 
     let content = kotodama_core::parse_content_json(include_str!("../../app/assets/content.json"))
         .expect("content");
-    let (plain, none) = apply_private_pack(&content, &[]);
-    assert_eq!(none, 0);
+    let plain = apply_private_pack(&content, &[], true);
+    assert_eq!((plain.matched, plain.added), (0, 0));
+    assert_eq!(plain.cards.len(), content.len(), "no pack, nothing hidden");
+    let plain = plain.cards;
     assert!(
         plain
             .iter()
@@ -1377,8 +1379,10 @@ fn golden_v0113_private_pack_overlays_builtin_words() {
         "every bundled example has an Indonesian translation"
     );
 
-    let (packed, matched) = apply_private_pack(&content, &entries);
-    assert_eq!(matched, 1);
+    let view = apply_private_pack(&content, &entries, false);
+    assert_eq!((view.matched, view.added), (1, 0));
+    assert!(view.shadowed.contains("kotodama:kotoba:t:1"));
+    let packed = view.cards;
     assert_eq!(packed.len(), content.len());
     let (before, after) = content
         .iter()
@@ -1388,4 +1392,84 @@ fn golden_v0113_private_pack_overlays_builtin_words() {
     assert_eq!(before.guid, after.guid);
     assert_eq!(after.display_meaning(), "kamus uji");
     assert_eq!(after.example_id.as_deref(), Some("Membeli kamus."));
+}
+
+#[test]
+fn golden_v0116_pack_adds_deck_words_and_filters_to_the_deck() {
+    use kotodama_core::backup::export_backup;
+    use kotodama_core::card::Kind;
+    use kotodama_core::pack::{PACK_SOURCE, apply_private_pack, parse_pack_csv};
+    let header = "#separator:Comma\n#columns:Front,Back,Tags,Deck,GUID\n";
+    let row = |word: &str, reading: &str, meaning: &str, level: &str, guid: &str| {
+        format!(
+            "\"<div>{word}</div><div>{reading}</div><div>x</div>\",\"<div>{meaning}</div>\",TEST::{level},Test::{level},{guid}\n"
+        )
+    };
+    // A made-up word so it cannot match the bundled list; repeated across both levels.
+    let n5 = [
+        header.to_string(),
+        row("辞書", "じしょ", "kamus uji", "N5", "t:1"),
+        row("ぬぺぽ", "ぬぺぽ", "satu", "N5", "t:2"),
+    ]
+    .concat();
+    let n4 = [
+        header.to_string(),
+        row("ぬぺぽ", "ぬぺぽ", "dua", "N4", "t:3"),
+    ]
+    .concat();
+    let mut pack = parse_pack_csv(&n4).expect("n4").1;
+    pack.extend(parse_pack_csv(&n5).expect("n5").1);
+
+    // Kana spelling of a built-in kanji word: merged only when the meanings agree.
+    let kana = |meaning: &str| {
+        let csv = [
+            header.to_string(),
+            row("ねこ", "ねこ", meaning, "N5", "t:9"),
+        ]
+        .concat();
+        parse_pack_csv(&csv).expect("kana").1
+    };
+
+    let content = kotodama_core::parse_content_json(include_str!("../../app/assets/content.json"))
+        .expect("content");
+    let same = apply_private_pack(&content, &kana("kucing uji"), false);
+    assert_eq!((same.matched, same.added), (1, 0));
+    let other = apply_private_pack(&content, &kana("zzz"), false);
+    assert_eq!((other.matched, other.added), (0, 1));
+    let all = apply_private_pack(&content, &pack, false);
+    assert_eq!((all.matched, all.added), (1, 1));
+    assert_eq!(all.cards.len(), content.len() + 1);
+    let extra = all.cards.last().expect("extra");
+    assert_eq!(
+        extra.guid, "kotodama:kotoba:t:2",
+        "same guid as a CSV import"
+    );
+    assert_eq!(extra.display_meaning(), "satu; dua");
+    assert_eq!(extra.source_name.as_deref(), Some(PACK_SOURCE));
+    assert!(all.shadowed.contains("kotodama:kotoba:t:3"));
+    assert!(!all.shadowed.contains(&extra.guid));
+
+    let deck = apply_private_pack(&content, &pack, true);
+    let words: Vec<&str> = deck
+        .cards
+        .iter()
+        .filter(|c| c.kind == Kind::Kotoba)
+        .map(|c| c.term.as_str())
+        .collect();
+    assert_eq!(words, ["辞書", "ぬぺぽ"]);
+    let others = |cards: &[kotodama_core::card::Card]| {
+        cards.iter().filter(|c| c.kind != Kind::Kotoba).count()
+    };
+    assert_eq!(others(&deck.cards), others(&content), "kana and kanji stay");
+
+    let json = export_backup(
+        String::new(),
+        String::new(),
+        Default::default(),
+        Vec::new(),
+        Vec::new(),
+        vec![extra.clone()],
+    )
+    .expect("backup");
+    assert!(!json.contains("ぬぺぽ"), "pack words stay out of backups");
 }

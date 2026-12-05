@@ -1,4 +1,5 @@
 use crate::card::{Card, CoreError, ReviewEvent};
+use crate::pack::PACK_SOURCE;
 use crate::srs::local_day_index;
 use crate::stats::civil_from_days;
 use serde::{Deserialize, Serialize};
@@ -42,9 +43,11 @@ pub fn export_backup(
     mut settings: BTreeMap<String, String>,
     reviews: Vec<ReviewEvent>,
     user_notes: Vec<UserNote>,
-    custom_cards: Vec<Card>,
+    mut custom_cards: Vec<Card>,
 ) -> Result<String, CoreError> {
     settings.remove(SECRET_SETTING);
+    // A pack word edited on this device is still pack content.
+    custom_cards.retain(|c| c.source_name.as_deref() != Some(PACK_SOURCE));
     let payload = BackupV1 {
         format: BACKUP_FORMAT.to_string(),
         version: BACKUP_VERSION,

@@ -3,7 +3,7 @@
 use std::fmt::Display;
 
 pub const APP_NAME: &str = "Kotodama";
-pub const APP_VERSION: &str = "0.11.4";
+pub const APP_VERSION: &str = "0.11.6";
 pub const HOME_KICKER: &str = "ことだま · LATIHAN HARIAN";
 pub const BROWSE_KICKER: &str = "探索 · KOLEKSI KARTU";
 pub const SETTINGS_KICKER: &str = "設定 · PREFERENSI";
@@ -754,12 +754,19 @@ pub const COMMUTE_QUIZ_HIDDEN: &str = "Apa bahasa Jepangnya?";
 pub const PACK_INSTALL: &str = "Pasang paket pribadi (CSV)";
 pub const PACK_PICK: &str = "Pilih .csv";
 pub const PACK_REMOVE: &str = "Hapus paket pribadi";
-pub const PACK_NOTE: &str = "Arti dan contoh dari berkasmu menimpa kartu bawaan. Hanya tersimpan di HP ini dan tidak ikut backup. Pilih satu berkas per level (N5, N4).";
+pub const PACK_NOTE: &str = "Arti dan contoh dari berkasmu menimpa kartu bawaan, dan kata yang belum ada ditambahkan. Hanya tersimpan di HP ini dan tidak ikut backup. Pilih satu berkas per level (N5, N4).";
+pub const PACK_DECK_ONLY: &str = "Hanya kata dari deckku";
+pub const PACK_DECK_ONLY_NOTE: &str = "Kotoba bawaan yang tidak ada di deck disembunyikan, hanya untuk level yang berkasnya terpasang. Progresnya tidak dihapus.";
+pub const PACK_REPICK: &str = "Pilih ulang berkas CSV agar kata khusus deckmu ikut ditambahkan.";
 pub const PACK_NONE: &str = "Belum ada paket terpasang.";
 pub const PACK_REMOVED: &str = "Paket dihapus. Kartu kembali ke data bawaan.";
 
-pub fn pack_status(levels: &str, cards: usize) -> String {
-    format!("Terpasang: {levels} · {} kartu diperbarui", fmt_num(cards))
+pub fn pack_status(levels: &str, updated: usize, added: usize) -> String {
+    format!(
+        "Terpasang: {levels} · {} kartu diperbarui · {} kata tambahan",
+        fmt_num(updated),
+        fmt_num(added)
+    )
 }
 
 pub fn pack_installed(level: &str, words: usize) -> String {

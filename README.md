@@ -66,7 +66,7 @@ Versi yang bisa diklik ada di [`design/prototype/index.html`](design/prototype/i
 ### Data milikmu
 
 - Impor kartu dari ekspor CSV Anki ([format yang didukung](docs/CSV-IMPORT.md)).
-- Paket pribadi: berkas CSV milikmu bisa menimpa arti dan contoh kata bawaan N5 dan N4, hanya di HP-mu.
+- Paket pribadi: berkas CSV milikmu menimpa arti dan contoh kata bawaan N5 dan N4 serta menambahkan kata yang belum ada, hanya di HP-mu. Latihan bisa dibatasi ke kata dari berkasmu saja.
 - Backup ke berkas JSON berisi riwayat latihan, catatan, pengaturan, serta kartu hasil impor dan AI. Impor menggabungkannya dengan data yang sudah ada.
 - Cek pembaruan dari halaman rilis GitHub, lalu unduh APK barunya lewat browser.
 - Backup otomatis mingguan ke folder Dokumen/Kotodama, tiga berkas terakhir disimpan.
