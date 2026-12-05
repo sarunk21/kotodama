@@ -13,8 +13,11 @@ Status saat ini:
 | M4 | Hardening, performa, ukuran, rilis bertanda tangan | **LULUS** (28 Nov 2026, `v0.5.0`) |
 | Post-M4 (`v0.6.0`–`v0.9.1`) | FSRS, Active Recall, Notif 14-hari, Mode Motor, Partikel N5, 307 Mnemonik WaniKani-Indo | **LULUS** (29 Nov – 02 Des 2026, `v0.9.1`) |
 | `v0.10.0` | Beranda satu-CTA + tab Progres (D-033, `docs/PLAN-v0.10.0.md`) | **LULUS** (05 Des 2026, `v0.10.1`) |
-| `v0.11.0` | Backup otomatis, batalkan jawaban, akurasi partikel, dikte, perbaikan UI (`docs/PLAN-v0.11.0.md`) | `v0.11.4` **LULUS** (backup otomatis, status belajar, akurasi partikel, terjemahan contoh, cek pembaruan); batalkan jawaban, dikte, perbaikan UI belum |
-| `v0.12.0`–`v0.13.0` | Konjugasi & pola N5; Mode Baca + Simulasi JLPT | Rencana |
+| `v0.11.0`–`v0.11.6` | Backup otomatis, status belajar, kanji di kata, akurasi partikel, target JLPT, pasangan tertukar, Mode Motor tanya-jawab, paket pribadi CSV, terjemahan contoh, cek pembaruan, kata dari deck (rincian di bagian *Rilis `v0.11.x`* bawah) | **LULUS** (`v0.11.6`, 05 Des 2026) |
+| `v0.11.7` | Batalkan jawaban di Drill (D-041) + tes regresi contoh tidak pantas | Kode selesai di branch `claude/epic-fermi-mm0w1z`, **menunggu tes HP + `LULUS`** |
+| `v0.11.8` | Perbaikan UI per layar (F) + aturan konsistensi UI (G) + sinkron FigCraft | Rencana (butuh `trunk` untuk cek visual) |
+| `v0.11.9` | Dikte (H) | Rencana |
+| `v0.12.0`–`v0.13.0` | Konjugasi & pola N5; Mode Baca + Simulasi JLPT | Rencana. Mesin konjugasi (`crates/core/src/conjugation.rs`) sudah ada di branch `v0.11.7`; belum dipakai UI |
 | M5 | PWA persisten + offline | MENUNGGU / BERIKUTNYA |
 
 Bukti per checkpoint ditulis di `docs/CHECKPOINT-Mx.md` (format di `AGENTS.md` §7). Fakta terverifikasi ditulis di `docs/VERIFIED.md`.
@@ -201,6 +204,20 @@ Checkpoint: CP5.1 data web bertahan setelah browser ditutup; CP5.2 offline penuh
 - **`v0.7.0`–`v0.8.2`:** Pengingat Harian Offline 14-hari (*Smart Auto-Skip*), *Unified Subset SRS*, *Multi-Select CAB*, Progressive Disclosure UI, Portrait lock, & perbaikan persistensi `mark_known`.
 - **`v0.9.0`:** Native Android **Mode Motor** (`CommuteAudioService` + `MediaSession` + Dual TTS `ja-JP`/`id-ID` + Pemilih Suara), Furigana Pintar (*Anti-Manja*), 149 Komponen Kanji Bersuara, Kanji Confuser, & 36 Soal Partikel N5.
 - **`v0.9.1`:** **307 Mnemonik Kanji Offline Gaya WaniKani-Indo** (`👁️ Visual Arti` + `🔊 Jembatan Bacaan`), `✓ Tandai Semua Hafal` + *Multi-Select*, Navigasi Flashcard Detail (`‹ Sebelumnya / Berikutnya ›` + Swipe + `✓ Hafal & Lanjut ›`), Batch AI Generator (15/chunk), & `CONTOH KOTOBA` pada soal Kanji (**22/22 golden tests hijau**).
+
+---
+
+## Rilis `v0.11.x` yang Sudah Lulus (`v0.11.0` → `v0.11.6`)
+
+Bukti per rilis ada di `docs/VERIFIED.md` (tabel tanggal 05 Des 2026). Semua rilis ini tanpa perubahan skema SQLite kecuali `v0.11.3`.
+
+- **`v0.11.0`:** status belajar di Detail Kartu (tahap, jadwal ulang, peluang ingat FSRS), chip `Kanji di kata ini`, akurasi per partikel di Progres + `Latih partikel terlemah` (F-29..F-31).
+- **`v0.11.1`:** backup otomatis mingguan ke `Dokumen/Kotodama` (D-036), target tanggal JLPT, latihan pasangan tertukar, Mode Motor tanya-jawab (F-32..F-35).
+- **`v0.11.2`:** tanggal target JLPT terpisah untuk N5 dan N4.
+- **`v0.11.3`:** paket pribadi dari CSV pengguna (migrasi `003_private_pack.sql`, D-037), arti di umpan balik, importir menolak N1–N3 (F-36).
+- **`v0.11.4`:** 1.288 contoh kotoba berbahasa Indonesia (draf, D-038) dan cek pembaruan GitHub (D-039) (F-37, F-38). Kautsar menyatakan LULUS.
+- **`v0.11.5`:** dibatalkan, tidak pernah dipasang (umpan balik salah sudah sesuai SPEC).
+- **`v0.11.6`:** kata khusus deck dan saklar `Hanya kata dari deckku` (D-040, F-39). Kautsar menyatakan LULUS.
 
 ---
 

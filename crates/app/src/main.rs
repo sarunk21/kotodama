@@ -2788,13 +2788,14 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
         });
     };
 
-    let build_backup_json = move || {
+    // Backups carry the raw log (void markers included, D-041), not the filtered in-memory list.
+    let build_backup_json = move |raw: Vec<ReviewEvent>| {
         let notes: Vec<UserNote> = user_notes.get_untracked().into_values().collect();
         export_backup(
             platform::now_iso_utc(),
             i18n::APP_VERSION.to_string(),
             settings.get_untracked(),
-            reviews.get_untracked(),
+            raw,
             notes,
             custom_cards.get_untracked(),
         )
@@ -2813,10 +2814,13 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
         if !manual && !(enabled && auto_backup_due(last, now)) {
             return;
         }
-        match build_backup_json() {
-            Ok(json) => {
-                let name = auto_backup_file_name(now, platform::tz_offset_minutes());
-                spawn_local(async move {
+        spawn_local(async move {
+            let raw = platform::db_load_reviews()
+                .await
+                .unwrap_or_else(|_| reviews.get_untracked());
+            match build_backup_json(raw) {
+                Ok(json) => {
+                    let name = auto_backup_file_name(now, platform::tz_offset_minutes());
                     match platform::files_save_auto_backup(&name, &json).await {
                         Ok(names) => {
                             for old in auto_backups_to_delete(&names, AUTO_BACKUP_KEEP) {
@@ -2827,10 +2831,10 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                         }
                         Err(e) => set_banner_msg.set(Some(i18n::err_auto_backup(&e))),
                     }
-                });
+                }
+                Err(e) => set_banner_msg.set(Some(i18n::err_backup_json(&e))),
             }
-            Err(e) => set_banner_msg.set(Some(i18n::err_backup_json(&e))),
-        }
+        });
     };
 
     Effect::new(move |_| {
@@ -2839,17 +2843,22 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
         }
     });
 
-    let on_export_backup = move |_| match build_backup_json() {
-        Ok(json) => {
-            let fname = format!("kotodama-backup-{}.json", platform::now_ms());
-            spawn_local(async move {
-                match platform::files_save_text(&fname, &json).await {
-                    Ok(_) => set_banner_msg.set(Some(i18n::SETTINGS_EXPORT_OK.to_string())),
-                    Err(e) => set_banner_msg.set(Some(i18n::err_export(&e))),
+    let on_export_backup = move |_| {
+        spawn_local(async move {
+            let raw = platform::db_load_reviews()
+                .await
+                .unwrap_or_else(|_| reviews.get_untracked());
+            match build_backup_json(raw) {
+                Ok(json) => {
+                    let fname = format!("kotodama-backup-{}.json", platform::now_ms());
+                    match platform::files_save_text(&fname, &json).await {
+                        Ok(_) => set_banner_msg.set(Some(i18n::SETTINGS_EXPORT_OK.to_string())),
+                        Err(e) => set_banner_msg.set(Some(i18n::err_export(&e))),
+                    }
                 }
-            });
-        }
-        Err(e) => set_banner_msg.set(Some(i18n::err_backup_json(&e))),
+                Err(e) => set_banner_msg.set(Some(i18n::err_backup_json(&e))),
+            }
+        });
     };
 
     let on_import_backup = move |_| {

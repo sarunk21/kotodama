@@ -1,16 +1,19 @@
 # PLAN v0.11.0 → v0.13.0 — Perbaikan UI, Fitur Cepat, Fitur Besar
 
-Status: **IMPLEMENTASI** (05 Des malam: E selesai di kode; F, G, H **belum** dikerjakan karena `trunk` tidak ada di container cloud sehingga UI tidak bisa diperiksa visual; v0.12 baru mesin konjugasi di core) (A–D, paket pribadi, terjemahan contoh, dan cek pembaruan **LULUS** di `v0.11.4`, kata khusus deck LULUS di `v0.11.6`; E–H belum dikerjakan). Seluruh item disetujui Kautsar (05 Des 2026). Dikerjakan **setelah** `v0.10.0` ([PLAN-v0.10.0.md](PLAN-v0.10.0.md)) LULUS.
+Status (audit 05 Des 2026): **IMPLEMENTASI**. A–D, paket pribadi, terjemahan contoh, cek pembaruan, dan kata dari deck **LULUS** sampai `v0.11.6`. E (batalkan jawaban) selesai di kode, menunggu tes HP + `LULUS` (`v0.11.7`). F, G, H **belum dikerjakan**: container cloud tidak punya `trunk`, sehingga UI tidak bisa diperiksa visual. Mesin konjugasi `v0.12` sudah ada di core. Seluruh item disetujui Kautsar (05 Des 2026). Dikerjakan **setelah** `v0.10.0` ([PLAN-v0.10.0.md](PLAN-v0.10.0.md)) LULUS.
 
 ## Versi
 
 | Rilis | `versionName` | `versionCode` (D-013: `minor*1000 + patch`) |
 |---|---|---|
-| Fitur cepat + keamanan data | `0.11.0` | `11000` |
+| Fitur cepat + keamanan data (A–D, paket pribadi, deck) | `0.11.0`–`0.11.6` | `11000`–`11006` (**LULUS**) |
+| Batalkan jawaban (E) + konten | `0.11.7` | `11007` |
+| Perbaikan UI (F) + konsistensi UI (G) | `0.11.8` | `11008` |
+| Dikte (H) | `0.11.9` | `11009` |
 | Konjugasi & pola N5 | `0.12.0` | `12000` |
 | Mode Baca + Simulasi JLPT | `0.13.0` | `13000` |
 
-Perbaikan setelah build sudah dikirim ke HP menaikkan patch (mis. `0.11.1` → `11001`).
+Perbaikan setelah build sudah dikirim ke HP menaikkan patch (mis. `0.11.1` → `11001`). Pemecahan rilis (audit 05 Des): satu rilis = satu tema yang bisa diuji di HP dalam satu sesi; F+G menyentuh hampir semua layar sehingga dipisah dari E dan H.
 
 Aturan sama: centang `[x]` hanya bila selesai **dan** ada bukti. Jangan commit/tag/push sebelum `LULUS` (AGENTS §1). Tiap rilis wajib lewat Fase Verifikasi di bawah.
 
@@ -42,12 +45,18 @@ Catatan web (05 Des): stage + "N review · N salah" **sudah ada**, tetapi di kar
 
 Bukti (05 Des 2026): golden test `golden_v0110_particle_accuracy_kanji_in_word_and_dates`; web 390×844: status "Belum pernah dilatih" / "Jadwal ulang: besok" / "Tidak dijadwalkan ulang", chip kanji 44 px lalu Back ke kotoba, kartu Partikel dan latihan partikel terlemah. FigCraft disinkronkan di Fase Verifikasi.
 
-### E. Batalkan jawaban di Drill
+### E. Batalkan jawaban di Drill (`v0.11.7`)
 - [x] Keputusan desain: event penanda `void:<ts_target>` (D-041); baris lama tidak dihapus
 - [x] Tombol "Batalkan jawaban" hanya di layar umpan balik, sebelum `Lanjut` (memulihkan snapshot sesi + soal ulang yang ditambahkan). Belum diuji di HP
 - [x] Tes: `golden_v0117_void_marker_neutralizes_answer_in_srs_streak_and_merge` (SRS, streak, merge backup lama)
+- [x] Uji browser (`trunk serve`, Playwright 390×844, 05 Des malam): batal pada jawaban salah → soal sama, penghitung kembali `1 / 11` → `1 / 10`; batal pada jawaban benar → soal sama; 4 jawaban dibatalkan + 1 dijawab benar → Beranda "1 hari", "9 baru" (hanya 1 yang dihitung); hanya dibatalkan → "0 hari", "10 baru"; tombol hanya muncul di layar umpan balik
+- [x] **Bug ditemukan & diperbaiki lewat uji ini:** ekspor Backup JSON (manual dan otomatis) memakai daftar yang sudah disaring `effective_reviews`, sehingga penanda `void:` hilang dari berkas (melanggar D-041). Kini keduanya memuat log mentah dari `db_load_reviews` (diuji: backup berisi 5 review + 4 penanda; impor ke sesi kosong menghasilkan "1 hari / 9 baru" yang sama; backup tanpa penanda tetap terbaca)
+- [x] あそこ (web): contoh "あそこに駅があります。 / Di sana ada stasiun."
+- [ ] Tes HP + `LULUS` Kautsar: persistensi setelah tutup aplikasi (web hanya in-memory, D-011) dan ekspor/impor di SQLite asli
 
-### F. Perbaikan UI (dari audit, 05 Des 2026)
+### F. Perbaikan UI (dari audit, 05 Des 2026) — rilis `v0.11.8`
+
+> Prasyarat: `trunk serve` + Playwright 390×844 untuk cek visual tiap layar; sinkron FigCraft 1:1 (skill `kotodama-figcraft-sync`, AGENTS §2). Sebelum mulai, putuskan pemecahan `main.rs` (lihat Backlog).
 - [ ] **Detail Kartu (06/13):** footer satu aksi "✓ Hafal & Lanjut ›"; "Tandai Sudah Hafal" ke menu ⋯; badge app bar diganti stage; ruang kosong diisi status SRS (B)
 - [ ] **Bab Kotoba (11):** "Latih Bab Ini" satu-satunya tombol utama; Tandai Semua Hafal / Pilih Beberapa / Mnemonik AI ke menu ⋯; tombol kembali di app bar
 - [ ] **Panduan Partikel (12):** daftar ringkas, contoh kalimat terbuka saat diketuk
@@ -55,21 +64,26 @@ Bukti (05 Des 2026): golden test `golden_v0110_particle_accuracy_kanji_in_word_a
 - [ ] **Pengaturan (07):** kelompok Belajar · Audio · Pengingat · Data & Backup · AI · Tentang; jadwal pengingat tersimpan otomatis (hapus "Simpan Jadwal")
 - [ ] **Telusuri (05):** baris ~60 px (kata + bacaan · arti dalam 2 baris, titik SRS di kanan); pil filter bisa digulir horizontal
 - [ ] Emoji di label UI (👁️ 🔊 ✨ 🎧) diganti ikon SVG set `svg.ic`
-- [ ] Temuan dari pemeriksaan versi web (lihat bagian **Temuan Web** di bawah)
+- [x] ~~**Beranda (01):** ruang kosong ~60 px~~ — sudah tidak ada: cek `trunk serve` 390×844 (05 Des malam), kartu "Hari ini" langsung di bawah app bar
+- [ ] **Drill (02/03):** penghitung soal ulang jangan mengubah penyebut diam-diam: tampil "1 / 10 · +1 ulang" (dari W-3)
+- [ ] **Umpan balik Kana:** tambah kana mirip (mis. あ/お), seperti Kanji Confuser (dari W-3; opsional)
+- [ ] **Detail Kanji:** bagian CATATAN jangan mengulang bacaan & goresan yang sudah di hero (dari W-4)
+- [ ] **Telusuri (05):** legenda 3 kotak kecil di "0/307 hafal" diberi label atau dihapus (dari W-4)
+- [ ] Temuan lain dari pemeriksaan versi web dipetakan di bagian **Temuan Web** di bawah (sudah dilebur ke F/G, tidak ada yang tertinggal)
 
 ---
 
-### G. Aturan konsistensi UI (dipakai semua layar)
+### G. Aturan konsistensi UI (dipakai semua layar) — rilis `v0.11.8`
 - [ ] Satu tombol utama per layar; aksi massal & AI masuk menu ⋯ (Bab, Kanji, Detail)
 - [ ] Tombol kembali selalu di app bar (bukan pil "← Semua Pelajaran")
-- [ ] Footer Detail sama di semua jalur masuk (Telusuri, Kata Terkait, Progres)
-- [ ] Opsi jawaban Drill di zona ibu jari (didorong ke bawah layar)
+- [ ] Footer Detail sama di semua jalur masuk (Telusuri, Kata Terkait, Progres; dari W-4)
+- [ ] Opsi jawaban Drill di zona ibu jari (didorong ke bawah layar; dari W-3)
 - [ ] Angka pakai pemisah ribuan (`1.819`) lewat satu helper format
-- [ ] Ikon SVG, bukan emoji, di semua label & tombol
-- [ ] Data kosong tidak ditampilkan ("Radikal —" disembunyikan)
+- [ ] Ikon SVG, bukan emoji, di semua label & tombol (termasuk 🎧 Mode Motor di Beranda, dari W-2)
+- [ ] Data kosong tidak ditampilkan ("Radikal —" disembunyikan; dari W-4)
 - [x] ~~Font: putuskan bundel Inter **atau** desain memakai font sistem (Roboto) agar FigCraft = aplikasi~~ → dipindah ke v0.10.0 (K-11/K-12)
 
-### H. Dikte (ide tambahan, 05 Des 2026)
+### H. Dikte (ide tambahan, 05 Des 2026) — rilis `v0.11.9`
 - [ ] Soal dengar kata (TTS) lalu ketik bacaannya; pakai ulang mode `Listening` dan IME romaji → hiragana yang sudah ada
 - [ ] Keputusan: kapan muncul (stage minimal, mode `Dengar` saja atau juga `Campur`); fallback bila suara Jepang tidak tersedia
 - [ ] Tes core pemilihan tipe soal
@@ -98,7 +112,7 @@ Bukti (05 Des 2026): golden test `golden_v0110_particle_accuracy_kanji_in_word_a
 ## Backlog besar (belum dijadwalkan)
 
 - [ ] **Menulis kanji / urutan goresan:** cek lisensi KanjiVG (CC BY-SA 3.0) & dampak ukuran APK (< 10 MB) sebelum mulai
-- [ ] Pecah `crates/app/src/main.rs` per layar (6.785 baris, satu komponen `App`)
+- [ ] Pecah `crates/app/src/main.rs` per layar (7.352 baris pada audit 05 Des; komponen `App` satu closure ±7.000 baris, ±91 signal bersama). **Rekomendasi:** dilakukan sebagai langkah pertama `v0.11.8`, bertahap dan tanpa mengubah perilaku: (1) pindahkan tipe/enum/helper murni (baris 1–375) ke modul; (2) kumpulkan signal bersama ke satu struct `Ui` (semua `Copy`); (3) satu fungsi `view_<layar>(ui: Ui)` per `Screen` (Home, Progress, Browse, Detail, Drill, Summary, Settings, Commute, Csv*), mulai dari layar yang paling sering diubah F (Detail, Browse, Settings, Summary). Gerbang tiap langkah: `cargo test`, clippy host+wasm32, dan perbandingan screenshot 390×844 sebelum/sesudah identik. Langkah (3) mengubah D-033 ("main.rs tidak dipecah total"), jadi perlu persetujuan Kautsar
 - [ ] "Menit belajar per hari" di Progres (perlu `db_load_sessions`)
 
 ---
@@ -120,38 +134,38 @@ Hasil pemeriksaan manual aplikasi asli lewat build web (`trunk serve`), dibandin
 Diperiksa 05 Des 2026 di `trunk serve` (viewport 390×844, data kosong karena web memakai store in-memory D-011). Layar yang dicek: Beranda (kosong & ada sesi aktif), Drill, Umpan Balik salah/benar, dialog keluar, Telusuri (Kanji grid, Kotoba, Bab N5, Partikel), Detail Kanji, Detail Kotoba, Pengaturan, Mode Motor. **Belum dicek:** Ringkasan Sesi, Impor CSV, tema gelap, soal Kanji/Kotoba/ketik.
 
 ### W-1. Konten (prioritas tinggi)
-- [ ] **Terjemahan contoh kalimat berbahasa Inggris.** ~1.075 dari 1.288 contoh kalimat (semua kotoba, deteksi otomatis) berisi teks Inggris, mis. 三つ → "Three coffees, please." Penyebab: `crates/xtask/src/main.rs:166` mengisi `example_id` dari `e.en` Tatoeba. **Keputusan (05 Des 2026): (a) dulu, sisanya (b).**
-  - [ ] (a) Minta izin unduh ekspor Tatoeba (`sentences` bahasa `ind` + `links`, CC BY 2.0 FR); catat versi, URL, hash di `SOURCES.md`
-  - [ ] (a) Pipeline: petakan `tatoeba_id` OpenJLPT → terjemahan `ind`; bila kata punya beberapa contoh, **pilih contoh yang punya terjemahan Indonesia** (OpenJLPT menyediakan >1 contoh per kata)
-  - [ ] (a) Laporan cakupan di `content.report.md` (berapa yang terisi Indonesia, berapa sisa)
-  - [x] (`v0.11.4`) (b) Semua 1.288 contoh diterjemahkan langsung dari bahasa Jepang ke `content-src/seed/example-id.json` (draf, D-038); (a) tidak diperlukan lagi
-  - [ ] Kautsar memeriksa terjemahan draf saat latihan
+- [ ] **Terjemahan contoh kalimat berbahasa Inggris.** ~1.075 dari 1.288 contoh kalimat (semua kotoba, deteksi otomatis) berisi teks Inggris, mis. 三つ → "Three coffees, please." Penyebab: `crates/xtask/src/main.rs:166` mengisi `example_id` dari `e.en` Tatoeba. **Keputusan awal (05 Des 2026): (a) Tatoeba dulu, sisanya (b). Digantikan di `v0.11.4`: seluruh 1.288 contoh memakai (b) (D-038), jadi jalur (a) dibatalkan.**
+  - ~~(a) Minta izin unduh ekspor Tatoeba~~ — tidak diperlukan (D-038)
+  - ~~(a) Pipeline petakan `tatoeba_id` → terjemahan `ind`~~ — tidak diperlukan
+  - ~~(a) Laporan cakupan Indonesia di `content.report.md`~~ — tidak diperlukan; semua contoh sudah berbahasa Indonesia
+  - [x] (`v0.11.4`) (b) Semua 1.288 contoh diterjemahkan langsung dari bahasa Jepang ke `content-src/seed/example-id.json` (draf, D-038)
+  - [ ] Kautsar memeriksa terjemahan draf saat latihan (status draf tetap sampai diperiksa)
 - [x] (`v0.11.4`) Cek pembaruan dari GitHub Releases (D-039)
 - [x] (`v0.11.6`) Kata khusus deck + saklar `Hanya kata dari deckku` (D-040)
-  - [x] (`v0.11.3`) Sementara belum terisi: sembunyikan terjemahan yang bukan Indonesia (jangan tampilkan teks Inggris)
-  - [x] (`v0.11.3`) Paket pribadi dari CSV pengguna (D-037). Koreksi hitungan: **semua** 1.288 contoh kotoba bawaan berbahasa Inggris, bukan ~1.075
-  - [ ] CSV NTJ tetap lokal pribadi: hanya dipakai sebagai acuan gaya, tidak di-commit/di-bundle
+- [x] (`v0.11.3`) Sementara belum terisi: sembunyikan terjemahan yang bukan Indonesia (digantikan D-038 di `v0.11.4`)
+- [x] (`v0.11.3`) Paket pribadi dari CSV pengguna (D-037). Koreksi hitungan: **semua** 1.288 contoh kotoba bawaan berbahasa Inggris, bukan ~1.075
+- [x] CSV NTJ tetap lokal pribadi: `.gitignore` memuat `NTJ_*_anki_id.csv` (diperiksa 05 Des 2026); `docs/NTJ_N5_anki_id.csv` tidak ter-track
 - [x] (diverifikasi 05 Des, tes `golden_v0117_bundled_content_has_no_vulgar_example`) **Contoh kalimat tidak pantas.** あそこ memakai 「先生、アソコがかゆいんです。」 (konotasi vulgar). Perlu daftar blokir/kurasi di pipeline + tinjau ulang kalimat lain.
 - [x] ~~Label Anti-Manja "Kanji hafal tanpa furigana" tampil walau kanjinya belum hafal (三 stage 0) → hanya tampil bila memang ada furigana yang disembunyikan.~~ → dipindah ke v0.10.0 (K-11/K-12)
 
 ### W-2. Beranda
-- [ ] Konfirmasi masalah v0.10.0: sesi aktif "Soal 3 dari 11" bersaing dengan "Siap latihan 8 soal" + tombol Mulai Drill (sudah ditangani PLAN-v0.10.0).
-- [ ] Ruang kosong ~60 px antara app bar dan kotak statistik.
-- [x] ~~Angka tanpa pemisah ribuan: "1819 kartu", "0 / 1819" (seharusnya 1.819).~~ → dipindah ke v0.10.0 (K-11/K-12)
-- [ ] Ikon Mode Motor masih emoji 🎧 abu-abu, beda gaya dengan ikon speaker di sebelahnya.
+- [x] Sesi aktif bersaing dengan "Siap latihan" + Mulai Drill → ditangani `v0.10.0` (satu CTA, D-033)
+- [ ] Ruang kosong ~60 px → **F: Beranda (01)**
+- [x] ~~Pemisah ribuan~~ → v0.10.0
+- [x] Ikon Mode Motor emoji 🎧 → sudah ikon SVG (cek `trunk serve` 05 Des malam). Sisa emoji di label lain tetap di **G: ikon SVG**
 
 ### W-3. Drill & Umpan Balik
-- [ ] Penghitung bertambah saat salah ("1 / 10" → "1 / 11") karena soal ulang ditambahkan; membingungkan. Usulan: tampilkan "1 / 10 · +1 ulang".
-- [ ] 4 opsi berada di tengah layar (y 323–580), ~260 px kosong di bawah; opsi di luar zona ibu jari. Usulan: opsi didorong ke bawah.
-- [ ] Umpan balik Kana kosong (hanya glyph + romaji); bisa ditambah kana mirip (mis. あ/お) seperti Kanji Confuser.
+- [ ] Penghitung "1 / 10" → "1 / 11" → **F: Drill (02/03)**
+- [ ] Opsi di tengah layar, di luar zona ibu jari → **G: opsi di zona ibu jari**
+- [ ] Umpan balik Kana kosong → **F: Umpan balik Kana** (opsional)
 
 ### W-4. Telusuri & Detail
-- [ ] Filter ke-6 "Lemah" tersembunyi di luar layar (pil terpotong); tidak ada petunjuk bisa digulir.
-- [ ] Bab Kotoba punya **5 tombol** (Latih, Tandai Semua Hafal, Pilih Beberapa, Tambah Kartu AI, Mnemonik AI) — lebih padat dari desain; "✓ Hafal Semua (307)" di layar Kanji juga mencolok untuk aksi massal.
-- [x] ~~Koleksi Kotoba menampilkan N4 di atas N5 (urutan terbalik).~~ → dipindah ke v0.10.0 (K-11/K-12)
-- [ ] Detail Kanji: "Radikal —" tampil kosong; bagian CATATAN mengulang bacaan & goresan yang sudah ada di hero.
-- [ ] Detail Kotoba (dibuka dari Kata Terkait): footer hanya "Tandai Sudah Hafal" sebagai tombol utama, tanpa navigasi; tidak konsisten dengan footer Detail dari Telusuri.
-- [ ] Legenda 3 kotak kecil di "0/307 hafal" tidak jelas artinya.
+- [ ] Filter "Lemah" → pada 390 px keenam pil kini terlihat (cek 05 Des malam) tetapi mepet tepi; tetap **F: Telusuri (05)** (pil bisa digulir untuk layar sempit)
+- [ ] Bab Kotoba 5 tombol; "✓ Hafal Semua (307)" mencolok → **F: Bab Kotoba (11)** + **G: satu tombol utama**
+- [x] ~~N4 di atas N5~~ → v0.10.0
+- [ ] "Radikal —" kosong → **G: data kosong disembunyikan**; CATATAN mengulang hero → **F: Detail Kanji**
+- [ ] Footer Detail Kotoba dari Kata Terkait tanpa navigasi → **G: footer Detail sama di semua jalur**
+- [ ] Legenda 3 kotak kecil di "0/307 hafal" → **F: Telusuri (05)**
 
 ### W-5. Pengaturan
 - [x] ~~Teks internal bocor ke UI: "Atribusi & Lisensi (F-13)", "Bundel Konten M3 · …", "Laporkan di docs/ISSUES.md".~~ → dipindah ke v0.10.0 (K-11/K-12)
@@ -167,3 +181,13 @@ Diperiksa 05 Des 2026 di `trunk serve` (viewport 390×844, data kosong karena we
 - [ ] 11 Bab: aplikasi punya 5 tombol aksi, desain 4.
 - [x] ~~Font: desain Inter, aplikasi tidak membundel Inter (jatuh ke font sistem).~~ → dipindah ke v0.10.0 (K-11/K-12)
 - [ ] Sinkronkan ulang seluruh layar Screens setelah v0.10.0 (skill `kotodama-figcraft-sync`).
+
+---
+
+## Re-audit visual 05 Des 2026 (malam, `trunk serve` lokal di container)
+
+`trunk 0.22.2` + `wasm-bindgen-cli 0.2.130` berhasil dipasang di container lewat `cargo install` (unduhan GitHub diblokir proxy, jadi `trunk` memakai `wasm-bindgen` dari PATH). Build web: `npm ci && npx esbuild glue/index.js --bundle --minify --format=iife --outfile=crates/app/assets/glue.js`, lalu `trunk serve` di `crates/app`. Screenshot Playwright 390×844 untuk Beranda, Telusuri (Semua, Kotoba), dan Pengaturan sudah diperiksa:
+- Beranda: satu CTA, tanpa ruang kosong, ikon SVG (temuan W-2 basi).
+- Telusuri: enam pil filter semua terlihat; Kotoba menampilkan 2 koleksi (N5 di atas N4).
+- Pengaturan: sudah ada bagian lipat (Pengaturan lanjutan, AI, Data & backup); item F "Pengaturan" perlu dibaca ulang terhadap layar ini sebelum dikerjakan, bukan dikerjakan dari audit lama.
+- **Belum diperiksa:** Bab Kotoba, Detail Kartu, Panduan Partikel, Drill/umpan balik, Ringkasan Sesi, tema gelap. Item F lain tetap `[ ]` sampai layar-layar ini dibandingkan dengan kondisi sekarang.
