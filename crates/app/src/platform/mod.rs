@@ -767,6 +767,40 @@ pub struct VoiceCatalog {
     pub id: Vec<VoiceOption>,
 }
 
+/// One entry per speaker: Android lists `x-local` / `x-network` variants and a
+/// `<locale>-language` alias separately. The saved voice always stays listed.
+pub fn tidy_voices(list: &[VoiceOption], selected: &str) -> Vec<VoiceOption> {
+    fn speaker(name: &str) -> String {
+        let lower = name.to_lowercase();
+        let base = lower
+            .strip_suffix("-local")
+            .or_else(|| lower.strip_suffix("-network"));
+        base.unwrap_or(&lower).to_string()
+    }
+    let is_alias = |v: &VoiceOption| v.name.to_lowercase().ends_with("-language");
+    let has_real = list.iter().any(|v| !is_alias(v));
+    let rank = |v: &VoiceOption| (v.name == selected, v.offline);
+
+    let mut out: Vec<VoiceOption> = Vec::new();
+    for v in list {
+        if has_real && is_alias(v) && v.name != selected {
+            continue;
+        }
+        match out
+            .iter_mut()
+            .find(|o| speaker(&o.name) == speaker(&v.name))
+        {
+            Some(o) if rank(v) > rank(o) => *o = v.clone(),
+            Some(_) => {}
+            None => out.push(v.clone()),
+        }
+    }
+    for (i, v) in out.iter_mut().enumerate() {
+        v.label = crate::i18n::voice_label(i + 1, v.offline);
+    }
+    out
+}
+
 pub fn tts_set_preferred_voice_jp(voice_name: &str) {
     raw_tts::set_preferred_voice_jp(voice_name);
 }
@@ -870,4 +904,41 @@ pub async fn commute_check_offline_voices() -> OfflineVoiceStatus {
 
 pub async fn commute_open_tts_settings() {
     let _ = raw_commute::open_tts_settings().await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{VoiceOption, tidy_voices};
+
+    fn voice(name: &str, offline: bool) -> VoiceOption {
+        VoiceOption {
+            name: name.into(),
+            label: String::new(),
+            offline,
+        }
+    }
+
+    #[test]
+    fn tidy_voices_lists_each_speaker_once() {
+        let list = [
+            voice("ja-JP-language", true),
+            voice("ja-jp-x-jab-local", true),
+            voice("ja-jp-x-htm-network", false),
+            voice("ja-jp-x-jab-network", false),
+        ];
+        let names = |sel: &str| {
+            tidy_voices(&list, sel)
+                .into_iter()
+                .map(|v| v.name)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(names(""), ["ja-jp-x-jab-local", "ja-jp-x-htm-network"]);
+        assert_eq!(
+            names("ja-jp-x-jab-network"),
+            ["ja-jp-x-jab-network", "ja-jp-x-htm-network"]
+        );
+        assert!(names("ja-JP-language").contains(&"ja-JP-language".to_string()));
+        assert_eq!(tidy_voices(&list[..1], "").len(), 1);
+        assert_eq!(tidy_voices(&list, "")[1].label, "Suara 2 (Online)");
+    }
 }

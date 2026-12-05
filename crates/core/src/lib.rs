@@ -7,6 +7,7 @@ pub mod particles;
 pub mod prng;
 pub mod romaji_ime;
 pub mod srs;
+pub mod stats;
 pub mod streak;
 
 use card::{Card, CoreError};

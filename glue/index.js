@@ -527,7 +527,7 @@ const app = {
     await App.exitApp();
   },
   async loadContent() {
-    const res = await fetch('./content.json?v=091_mn2', { cache: 'no-store' });
+    const res = await fetch('./content.json?v=0100', { cache: 'no-store' });
     if (!res.ok) throw toErr('CONTENT_LOAD', new Error(`HTTP ${res.status}`));
     return await res.text();
   },

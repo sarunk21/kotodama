@@ -6,7 +6,7 @@ use crate::particles::{
 use crate::prng::Prng;
 use crate::romaji_ime::check_reading_answer;
 use crate::srs::{SrsMode, derive_state_with_mode, local_day_index};
-use crate::streak::compute_streak;
+use crate::streak::{compute_streak, is_practice};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
@@ -194,12 +194,9 @@ pub fn new_cards_learned_today(
 /// (SRS or Free Practice), excluding manual `mark_known` / `unmark_known` / `reset_due` actions (v0.8.0).
 pub fn has_studied_today(reviews: &[ReviewEvent], now_ms: i64, tz_offset_minutes: i32) -> bool {
     let today = local_day_index(now_ms, tz_offset_minutes);
-    reviews.iter().any(|ev| {
-        !matches!(
-            ev.qtype.as_str(),
-            "mark_known" | "unmark_known" | "reset_due"
-        ) && local_day_index(ev.ts, tz_offset_minutes) == today
-    })
+    reviews
+        .iter()
+        .any(|ev| is_practice(ev) && local_day_index(ev.ts, tz_offset_minutes) == today)
 }
 
 pub fn compute_home_summary(

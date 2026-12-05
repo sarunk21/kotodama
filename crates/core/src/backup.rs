@@ -1,4 +1,4 @@
-use crate::card::{CoreError, ReviewEvent};
+use crate::card::{Card, CoreError, ReviewEvent};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 
@@ -24,6 +24,9 @@ pub struct BackupV1 {
     pub reviews: Vec<ReviewEvent>,
     #[serde(default)]
     pub user_notes: Vec<UserNote>,
+    /// CSV and AI cards; absent in backups made before v0.10.0.
+    #[serde(default)]
+    pub custom_cards: Vec<Card>,
 }
 
 pub fn export_backup(
@@ -32,6 +35,7 @@ pub fn export_backup(
     settings: BTreeMap<String, String>,
     reviews: Vec<ReviewEvent>,
     user_notes: Vec<UserNote>,
+    custom_cards: Vec<Card>,
 ) -> Result<String, CoreError> {
     let payload = BackupV1 {
         format: BACKUP_FORMAT.to_string(),
@@ -41,6 +45,7 @@ pub fn export_backup(
         settings,
         reviews,
         user_notes,
+        custom_cards,
     };
     serde_json::to_string_pretty(&payload).map_err(|e| CoreError::InvalidJson(e.to_string()))
 }

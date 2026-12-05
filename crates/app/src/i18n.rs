@@ -1,14 +1,17 @@
 //! Centralized Indonesian UI strings (AGENTS.md §4b & §8).
 
+use std::fmt::Display;
+
 pub const APP_NAME: &str = "Kotodama";
-pub const APP_VERSION: &str = "0.9.1";
+pub const APP_VERSION: &str = "0.10.1";
 pub const HOME_KICKER: &str = "ことだま · LATIHAN HARIAN";
 pub const BROWSE_KICKER: &str = "探索 · KOLEKSI KARTU";
 pub const SETTINGS_KICKER: &str = "設定 · PREFERENSI";
 
-// Bottom navigation (3 tabs)
+// Bottom navigation (4 tabs)
 pub const NAV_HOME: &str = "Beranda";
 pub const NAV_BROWSE: &str = "Telusuri";
+pub const NAV_PROGRESS: &str = "Progres";
 pub const NAV_SETTINGS: &str = "Pengaturan";
 
 // Kana script sub-filter
@@ -22,43 +25,39 @@ pub const BROWSE_SEARCH_PLACEHOLDER: &str = "Cari kata, bacaan, romaji, arti…"
 pub const BROWSE_FILTER_ALL: &str = "Semua";
 pub const BROWSE_FILTER_LEECH: &str = "Lemah";
 pub const BROWSE_LOAD_MORE: &str = "Muat 50 kartu lagi";
-pub const BROWSE_EMPTY: &str = "Tidak ada kartu yang cocok dengan pencarian.";
+pub const BROWSE_EMPTY: &str = "Tidak ada kartu yang cocok. Coba kata atau arti lain.";
 pub const DETAIL_TITLE: &str = "Detail Kartu";
 pub const DETAIL_MEANING: &str = "ARTI";
-pub const DETAIL_RESET_DUE: &str = "Uji Lagi di Sesi Berikutnya";
-pub const DETAIL_RESET_DUE_OK: &str =
-    "Kartu dijadwalkan ulang — akan muncul di sesi drill berikutnya.";
-pub const DETAIL_MARK_KNOWN: &str = "Tandai Sudah Hafal";
-pub const DETAIL_UNMARK_KNOWN: &str = "Batalkan Status Hafal";
-pub const DETAIL_MARKED_OK: &str = "Kartu ditandai sudah hafal penuh (5/5).";
-pub const DETAIL_UNMARKED_OK: &str = "Status hafal dibatalkan — kartu kembali ke Baru.";
-pub const SETTINGS_SECTION_NOTIF: &str = "PENGINGAT HARIAN (OFFLINE)";
+pub const DETAIL_RESET_DUE: &str = "Ulangi di sesi berikutnya";
+pub const DETAIL_RESET_DUE_OK: &str = "Kartu akan muncul lagi di sesi berikutnya.";
+pub const DETAIL_MARK_KNOWN: &str = "Tandai hafal";
+pub const DETAIL_UNMARK_KNOWN: &str = "Batalkan hafal";
+pub const DETAIL_MARKED_OK: &str = "Kartu ditandai hafal.";
+pub const DETAIL_UNMARKED_OK: &str = "Tanda hafal dibatalkan. Kartu kembali jadi kartu baru.";
 pub const SETTINGS_NOTIF_ENABLE: &str = "Aktifkan pengingat harian";
 pub const SETTINGS_NOTIF_TIME: &str = "Jam pengingat";
 pub const SETTINGS_NOTIF_DAYS: &str = "Hari aktif";
 pub const SETTINGS_NOTIF_MSG: &str = "Pesan pengingat";
 pub const SETTINGS_NOTIF_DEFAULT_MSG: &str = "Waktunya latihan 5 menit di Kotodama!";
-pub const SETTINGS_NOTIF_SAVE: &str = "Simpan Jadwal";
-pub const SETTINGS_NOTIF_TEST: &str = "Tes Notifikasi";
-pub const SETTINGS_NOTIF_SMART_HINT: &str = "Otomatis dilewati jika kamu sudah latihan hari ini.";
-pub const SETTINGS_NOTIF_STATUS_SKIPPED: &str =
-    "Hari ini sudah latihan ✓ · Pengingat hari ini dilewati";
-pub const SETTINGS_NOTIF_STATUS_ACTIVE: &str = "Belum latihan hari ini · Pengingat aktif";
-pub const SETTINGS_SECTION_ADVANCED: &str = "Preferensi Lanjutan";
-pub const DETAIL_OPEN_NOTE_AI: &str = "+ Catatan Pribadi & ✨ AI";
-pub const BROWSE_ALL_KNOWN_MSG: &str = "Semua kartu di sini sudah ditandai hafal ✓";
-pub const DETAIL_USER_NOTE_EYEBROW: &str = "CERITA SAYA (MNEMONIK PRIBADI)";
-pub const DETAIL_BUILTIN_MNEMONIC_EYEBROW: &str = "JEMBATAN KELEDAI (KOMPONEN)";
+pub const SETTINGS_NOTIF_SAVE: &str = "Simpan jadwal";
+pub const SETTINGS_NOTIF_TEST: &str = "Tes notifikasi";
+pub const SETTINGS_NOTIF_SMART_HINT: &str = "Tidak dikirim kalau hari itu kamu sudah latihan.";
+pub const SETTINGS_NOTIF_STATUS_SKIPPED: &str = "Sudah latihan hari ini, jadi pengingat dilewati";
+pub const SETTINGS_NOTIF_STATUS_ACTIVE: &str = "Belum latihan hari ini, pengingat aktif";
+pub const SETTINGS_SECTION_ADVANCED: &str = "Pengaturan lanjutan";
+pub const DETAIL_OPEN_NOTE_AI: &str = "Catatan & bantuan AI";
+pub const BROWSE_ALL_KNOWN_MSG: &str = "Semua kartu di sini sudah hafal ✓";
+pub const DETAIL_USER_NOTE_EYEBROW: &str = "CERITA SAYA";
+pub const DETAIL_BUILTIN_MNEMONIC_EYEBROW: &str = "CARA MENGINGAT";
 pub const DRILL_RELATED_KOTOBA_EYEBROW: &str = "CONTOH KOTOBA";
 pub const DETAIL_USER_NOTE_PLACEHOLDER: &str =
-    "Tulis 1 kalimat cerita untuk mengingat kartu ini (maks. 280 karakter)…";
-pub const DETAIL_USER_NOTE_SAVE: &str = "Simpan Cerita";
-pub const DETAIL_USER_NOTE_SAVED: &str = "Cerita pribadi tersimpan di perangkat.";
-pub const HOME_LISTENING_TITLE: &str = "Drill Pendengaran Kotoba";
+    "Tulis satu kalimat cerita untuk mengingat kartu ini (maks. 280 karakter)…";
+pub const DETAIL_USER_NOTE_SAVE: &str = "Simpan cerita";
+pub const DETAIL_USER_NOTE_SAVED: &str = "Cerita tersimpan di HP.";
 pub const HOME_LISTENING_UNAVAILABLE: &str =
-    "Suara Jepang (TTS ja-JP) tidak tersedia di perangkat ini.";
+    "HP ini belum punya suara Jepang. Unduh dulu di pengaturan text-to-speech Android.";
 pub const DRILL_LISTENING_BADGE: &str = "Dengar";
-pub const DRILL_LISTENING_BTN: &str = "Putar Suara Jepang";
+pub const DRILL_LISTENING_BTN: &str = "Putar suara";
 pub const SETTINGS_FURIGANA: &str = "Furigana kalimat contoh";
 pub const SETTINGS_FURI_SMART: &str = "Anti-Manja";
 pub const SETTINGS_FURI_ALWAYS: &str = "Selalu";
@@ -66,51 +65,42 @@ pub const SETTINGS_FURI_TAP: &str = "Ketuk";
 pub const SETTINGS_FURI_OFF: &str = "Mati";
 pub const COMMUTE_KICKER: &str = "通勤 · AUDIO SHADOWING";
 pub const COMMUTE_TITLE: &str = "Mode Motor";
-pub const HOME_COMMUTE_TITLE: &str = "Mode Motor (Shadowing)";
-pub const SETTINGS_SRS_MODE: &str = "Algoritma SRS";
+pub const SETTINGS_SRS_MODE: &str = "Cara menjadwalkan ulang";
 pub const SETTINGS_SRS_CLASSIC: &str = "Klasik 0–5";
 pub const SETTINGS_SRS_FSRS: &str = "FSRS Adaptif";
-pub const SETTINGS_TYPING_MODE: &str = "Mode ketik bacaan (Stage 2+)";
+pub const SETTINGS_TYPING_MODE: &str = "Ketik bacaan (kartu tahap 2 ke atas)";
 pub const DRILL_CLOZE_BADGE: &str = "Cloze";
 pub const DRILL_TYPING_PLACEHOLDER: &str = "Ketik romaji (mis. gakusei)…";
 pub const DRILL_TYPING_HINT: &str = "Tip: ketik nn untuk ん · huruf ganda untuk っ";
-pub const DRILL_TYPING_SUBMIT: &str = "Periksa Jawaban";
-pub const DRILL_SHOW_MCQ: &str = "Tampilkan 4 Opsi";
+pub const DRILL_TYPING_SUBMIT: &str = "Periksa jawaban";
+pub const DRILL_SHOW_MCQ: &str = "Tampilkan 4 pilihan";
 pub const DETAIL_COMPONENTS_EYEBROW: &str = "KOMPONEN KANJI";
-pub const LESSON_AI_BTN: &str = "✨ Tambah Kartu AI (DeepSeek)";
-pub const LESSON_AI_SAVE: &str = "Simpan ke Bab";
-pub const LESSON_AI_SAVED_OK: &str = "Kartu AI tersimpan lokal di bab ini (siap drill offline).";
-pub const DETAIL_AI_MNEMONIC_BTN: &str = "✨ Buat Cerita AI";
-pub const DETAIL_AI_EXAMPLE_BTN: &str = "✨ Buat Kalimat + Furigana AI";
-pub const SETTINGS_AI_KEY_LBL: &str = "DeepSeek API Key (disimpan lokal saja)";
-pub const SETTINGS_AI_SAVE: &str = "Simpan Kunci";
-pub const SETTINGS_AI_TEST: &str = "Tes Koneksi";
-pub const SETTINGS_AI_CLEAR: &str = "Hapus Kunci";
-pub const SETTINGS_AI_SAVED_OK: &str = "API Key DeepSeek tersimpan lokal (tidak ikut Backup JSON).";
-pub const SETTINGS_AI_CLEARED_OK: &str = "API Key DeepSeek dihapus.";
-pub const AI_NEED_KEY: &str = "Atur DeepSeek API Key dulu di menu Pengaturan.";
+pub const LESSON_AI_BTN: &str = "Tambah kartu (AI)";
+pub const LESSON_AI_SAVE: &str = "Simpan ke bab";
+pub const LESSON_AI_SAVED_OK: &str = "Kartu tersimpan di bab ini dan bisa dilatih tanpa internet.";
+pub const DETAIL_AI_MNEMONIC_BTN: &str = "Buatkan cerita (AI)";
+pub const DETAIL_AI_EXAMPLE_BTN: &str = "Buatkan contoh kalimat (AI)";
+pub const SETTINGS_AI_KEY_LBL: &str = "API key DeepSeek (hanya disimpan di HP ini)";
+pub const SETTINGS_AI_SAVE: &str = "Simpan key";
+pub const SETTINGS_AI_TEST: &str = "Tes koneksi";
+pub const SETTINGS_AI_CLEAR: &str = "Hapus key";
+pub const SETTINGS_AI_SAVED_OK: &str = "API key tersimpan di HP. Key tidak ikut ke Backup JSON.";
+pub const SETTINGS_AI_CLEARED_OK: &str = "API key dihapus.";
+pub const AI_NEED_KEY: &str = "Isi API key DeepSeek dulu di Pengaturan.";
 
 // Leech & CSV delete
-pub const SETTINGS_DELETE_CSV: &str = "Hapus Kartu CSV Kustom";
-pub const SETTINGS_DELETE_CSV_CONFIRM: &str = "Ya, Hapus";
-pub const SETTINGS_DELETE_CSV_OK: &str = "Kartu CSV kustom dihapus. Riwayat SRS tetap aman.";
+pub const SETTINGS_DELETE_CSV: &str = "Hapus kartu dari CSV";
+pub const SETTINGS_DELETE_CSV_CONFIRM: &str = "Hapus kartu";
+pub const SETTINGS_DELETE_CSV_OK: &str = "Kartu CSV dihapus. Riwayat latihan tetap ada.";
 
 // Home screen
-pub const HOME_RESUME_EYEBROW: &str = "LANJUTKAN SESI";
-pub const HOME_STAT_DUE: &str = "Jatuh Tempo";
-pub const HOME_STAT_DUE_SUB: &str = "siap diulang";
-pub const HOME_STAT_NEW: &str = "Kartu Baru";
-pub const HOME_STAT_NEW_SUB: &str = "kuota hari ini";
-pub const HOME_STAT_STREAK: &str = "Streak";
-pub const HOME_STAT_STREAK_SUB: &str = "hari beruntun";
-pub const HOME_SESSION_EYEBROW: &str = "SESI HARIAN";
-pub const HOME_START_DRILL: &str = "Mulai Drill";
+pub const HOME_START_DRILL: &str = "Mulai latihan";
 pub const HOME_DONE_TITLE: &str = "Selesai untuk hari ini";
 pub const HOME_DONE_SUB: &str =
-    "Kuota harian sudah beres. Kamu tetap bisa tambah kartu atau latihan bebas.";
-pub const HOME_ADD_QUOTA: &str = "Tambah +10 Kartu Baru";
-pub const HOME_FREE_PRACTICE: &str = "Latihan Bebas (Tanpa SRS)";
-pub const HOME_PROGRESS_TITLE: &str = "Progres Penguasaan";
+    "Target hari ini sudah tercapai. Masih mau latihan? Tambah kartu baru atau latihan bebas.";
+pub const HOME_ADD_QUOTA: &str = "Tambah 10 kartu baru";
+pub const HOME_FREE_PRACTICE: &str = "Latihan bebas";
+pub const HOME_PROGRESS_TITLE: &str = "Penguasaan kartu";
 
 // Mode pills
 pub const MODE_MIXED: &str = "Campur";
@@ -123,76 +113,548 @@ pub const LEVEL_N4: &str = "N4";
 pub const DETAIL_RELATED_KOTOBA: &str = "KATA TERKAIT";
 
 // Drill screen
-pub const DRILL_RECALL_BTN: &str = "Ingat dulu, lalu ketuk untuk buka 4 opsi";
+pub const DRILL_RECALL_BTN: &str = "Ingat dulu, lalu ketuk untuk melihat pilihan";
 pub const DRILL_RETRY_BADGE: &str = "Ulangi";
-pub const DRILL_FREE_BADGE: &str = "Latihan Bebas";
+pub const DRILL_FREE_BADGE: &str = "Latihan bebas";
 pub const DRILL_CORRECT: &str = "Benar";
 pub const DRILL_WRONG: &str = "Belum tepat";
 pub const DRILL_NEXT: &str = "Lanjut";
-pub const DRILL_FINISH: &str = "Lihat Ringkasan";
+pub const DRILL_FINISH: &str = "Lihat ringkasan";
 pub const DRILL_CLOSE_LABEL: &str = "Simpan & kembali ke Beranda";
 pub const DRILL_SPEAK_LABEL: &str = "Dengarkan pelafalan Jepang";
 pub const DRILL_EXAMPLE_EYEBROW: &str = "CONTOH KALIMAT";
 pub const DRILL_NOTE_EYEBROW: &str = "CATATAN";
 
 // Summary screen
-pub const SUMMARY_TITLE: &str = "Ringkasan Sesi";
+pub const SUMMARY_TITLE: &str = "Ringkasan sesi";
 pub const SUMMARY_BADGE: &str = "Selesai";
-pub const SUMMARY_SAVED_NOTE: &str = "Semua jawaban tersimpan aman di perangkat";
-pub const SUMMARY_MISSED_HEADER: &str = "KARTU YANG SALAH";
-pub const SUMMARY_ALL_PERFECT: &str = "Sempurna! Tidak ada kartu yang salah di sesi ini.";
+pub const SUMMARY_MISSED_HEADER: &str = "PERLU DIULANG";
+pub const SUMMARY_ALL_PERFECT: &str = "Semua benar di sesi ini.";
 pub const SUMMARY_BACK_HOME: &str = "Kembali ke Beranda";
-pub const SUMMARY_START_AGAIN: &str = "Mulai Sesi Baru";
+pub const SUMMARY_START_AGAIN: &str = "Mulai sesi baru";
 
 // Settings screen
 pub const SETTINGS_TITLE: &str = "Pengaturan";
+pub const SETTINGS_PICK_VOICE: &str = "Pilih suara";
+pub const SETTINGS_VOICE_JP: &str = "Suara Jepang (Drill & Motor)";
+pub const SETTINGS_VOICE_ID: &str = "Suara Indonesia (Mode Motor)";
+pub const SETTINGS_VOICE_DEFAULT: &str = "Default HP";
+pub const SETTINGS_VOICE_CUSTOM: &str = "Diatur";
+pub const SETTINGS_VOICE_TEST: &str = "Tes";
+pub const SETTINGS_NOTIF_SCHEDULE: &str = "Jadwal pengingat";
+pub const SETTINGS_DATA: &str = "Data & backup";
+pub const SETTINGS_ABOUT: &str = "Tentang";
+pub const SETTINGS_FOLD_OPEN: &str = "Buka";
+pub const SETTINGS_FOLD_CLOSE: &str = "Tutup ▴";
+pub fn voice_label(n: usize, offline: bool) -> String {
+    if offline {
+        format!("Suara {n}")
+    } else {
+        format!("Suara {n} (Online)")
+    }
+}
 pub const SETTINGS_SECTION_DAILY: &str = "SESI HARIAN";
 pub const SETTINGS_NEW_PER_DAY: &str = "Kartu baru per hari";
-pub const SETTINGS_SESSION_SIZE: &str = "Ukuran sesi drill";
+pub const SETTINGS_SESSION_SIZE: &str = "Soal per sesi";
 pub const SETTINGS_THEME: &str = "Tema warna";
 pub const SETTINGS_THEME_WASHI: &str = "Indigo Terang";
 pub const SETTINGS_THEME_DUSK: &str = "Indigo Gelap";
-pub const SETTINGS_RECALL_FIRST: &str = "Ingat dulu (buka 4 opsi)";
+pub const SETTINGS_RECALL_FIRST: &str = "Sembunyikan pilihan dulu";
 pub const SETTINGS_RECALL_OFF: &str = "Mati";
 pub const SETTINGS_RECALL_TAP: &str = "Ketuk";
 pub const SETTINGS_RECALL_2S: &str = "2 dtk";
 pub const SETTINGS_RECALL_3S: &str = "3 dtk";
-pub const SETTINGS_AUTO_TTS: &str = "TTS otomatis (soal & umpan balik)";
+pub const SETTINGS_AUTO_TTS: &str = "Bacakan soal otomatis";
 pub const BROWSE_ALL_LESSONS: &str = "← Semua Pelajaran";
 pub const KANA_GROUP_BASIC: &str = "Dasar 46";
 pub const KANA_GROUP_DAKUTEN: &str = "Dakuten 25";
 pub const KANA_GROUP_YOON: &str = "Yōon 33";
 pub const EXIT_BACK_TOAST: &str = "Tekan sekali lagi untuk keluar";
-pub const SETTINGS_SECTION_CARDS: &str = "KOLEKSI KARTU (CSV)";
-pub const SETTINGS_IMPORT_CSV: &str = "Impor CSV Anki (.csv)";
-pub const SETTINGS_EXPORT_CSV: &str = "Ekspor Kartu CSV (.csv)";
-pub const SETTINGS_SECTION_BACKUP: &str = "BACKUP PROGRES (JSON)";
+pub const SETTINGS_IMPORT_CSV: &str = "Impor kartu (CSV Anki)";
+pub const SETTINGS_EXPORT_CSV: &str = "Ekspor kartu (CSV)";
 pub const SETTINGS_EXPORT_JSON: &str = "Ekspor Backup JSON";
-pub const SETTINGS_IMPORT_JSON: &str = "Impor Backup JSON (Merge)";
-pub const SETTINGS_SECTION_ABOUT: &str = "TENTANG";
+pub const SETTINGS_IMPORT_JSON: &str = "Impor Backup JSON (digabung)";
 pub const SETTINGS_STORAGE_MODE: &str = "Penyimpanan";
-pub const SETTINGS_STORAGE_OFFLINE: &str = "SQLite lokal · Offline penuh";
-pub const SETTINGS_ABOUT_CONTENT: &str = "Bundel Konten";
-pub const SETTINGS_ABOUT_CONTENT_VAL: &str = "M3 · 208 Kana · 307 Kanji · 1.304 Kotoba";
-pub const SETTINGS_ABOUT_LICENSE: &str = "Atribusi & Lisensi (F-13)";
-pub const SETTINGS_ABOUT_LICENSE_BODY: &str = "OpenJLPT (CC BY-SA 4.0) · EDRDG JMdict & KANJIDIC2 (CC BY-SA 4.0) · Kalimat contoh & furigana Tatoeba (CC BY 2.0 FR). Catatan pribadi ikut dicadangkan di Backup JSON. Temukan salah baca furigana? Laporkan di docs/ISSUES.md.";
-pub const SETTINGS_EXPORT_OK: &str = "Berkas berhasil diekspor.";
+pub const SETTINGS_STORAGE_OFFLINE: &str = "Di HP ini, tanpa internet";
+pub const SETTINGS_ABOUT_CONTENT: &str = "Isi aplikasi";
+pub const SETTINGS_ABOUT_CONTENT_VAL: &str = "208 Kana · 307 Kanji · 1.304 Kotoba";
+pub const SETTINGS_ABOUT_LICENSE: &str = "Atribusi & Lisensi";
+pub const SETTINGS_ABOUT_LICENSE_BODY: &str = "OpenJLPT (CC BY-SA 4.0) · EDRDG JMdict & KANJIDIC2 (CC BY-SA 4.0) · Kalimat contoh & furigana Tatoeba (CC BY 2.0 FR). Catatan pribadi ikut dicadangkan di Backup JSON.";
+pub const SETTINGS_EXPORT_OK: &str = "File berhasil diekspor.";
 pub const SETTINGS_IMPORT_CANCELLED: &str = "Impor dibatalkan.";
-pub const LOADING_DB: &str = "Memuat progres lokal...";
+pub const LOADING_DB: &str = "Memuat progres…";
 
 // CSV Import screens (08 & 09)
 pub const CSV_TITLE: &str = "Impor CSV Anki";
 pub const CSV_BADGE_LOCAL: &str = "Lokal";
 pub const CSV_STAT_UNIQUE: &str = "Kartu Unik";
-pub const CSV_STAT_UNIQUE_SUB: &str = "term + arti";
+pub const CSV_STAT_UNIQUE_SUB: &str = "kata + arti";
 pub const CSV_STAT_MERGED: &str = "Digabung";
-pub const CSV_STAT_MERGED_SUB: &str = "duplikat sama";
-pub const CSV_STAT_ERROR: &str = "Error";
-pub const CSV_STAT_ERROR_SUB: &str = "baris gagal";
-pub const CSV_WARN_TITLE: &str = "Pemakaian Pribadi Saja";
-pub const CSV_WARN_BODY: &str = "Pastikan berkas CSV hanya dipakai pribadi bila lisensinya belum terverifikasi. Kartu diimpor lokal tanpa menimpa progres lama.";
-pub const CSV_PREVIEW_EYEBROW: &str = "PRATINJAU PARSING";
+pub const CSV_STAT_MERGED_SUB: &str = "baris kembar";
+pub const CSV_STAT_ERROR: &str = "Gagal";
+pub const CSV_STAT_ERROR_SUB: &str = "baris ditolak";
+pub const CSV_WARN_TITLE: &str = "Hanya untuk pemakaian pribadi";
+pub const CSV_WARN_BODY: &str = "Kalau lisensi file ini belum jelas, pakai untuk dirimu sendiri. Impor tidak menimpa progres lama.";
+pub const CSV_PREVIEW_EYEBROW: &str = "PRATINJAU";
 pub const CSV_CANCEL: &str = "Batal";
-pub const CSV_DONE_TITLE: &str = "Impor Selesai";
-pub const CSV_DONE_SUB: &str = "Tersimpan lokal di SQLite. Progres belajar lama tetap utuh.";
-pub const CSV_DONE_GO_HOME: &str = "Mulai Drill di Beranda";
+pub const CSV_DONE_TITLE: &str = "Impor selesai";
+pub const CSV_DONE_SUB: &str = "Kartu tersimpan di HP. Progres lama tetap utuh.";
+pub const CSV_DONE_GO_HOME: &str = "Latihan sekarang";
+
+// Beranda (v0.10.0)
+pub const HOME_RESUME_EYEBROW_BTN: &str = "Lanjutkan sesi";
+pub const HOME_TODAY_EYEBROW: &str = "HARI INI";
+pub const HOME_START_NEW: &str = "Mulai sesi baru";
+pub const HOME_LEECH_SUB: &str = "Sering salah, latih sebelum kartu baru";
+pub const HOME_LEECH_ACTION: &str = "Latih";
+pub const HOME_QUICK_COMMUTE: &str = "Mode Motor";
+pub const HOME_QUICK_COMMUTE_SUB: &str = "tanpa layar";
+pub const HOME_QUICK_LISTEN: &str = "Dengar";
+pub const HOME_QUICK_LISTEN_SUB: &str = "audio saja";
+pub const HOME_QUICK_LISTEN_OFF: &str = "TTS tidak ada";
+pub const HOME_QUICK_FLASH: &str = "Kilat 5 soal";
+pub const HOME_QUICK_FLASH_SUB: &str = "jaga streak";
+pub const HOME_SEE_PROGRESS: &str = "Lihat progres";
+
+// Progres tab (v0.10.0)
+pub const PROGRESS_KICKER: &str = "進歩 · PROGRES";
+pub const PROGRESS_ACTIVITY: &str = "AKTIVITAS 16 MINGGU";
+pub const PROGRESS_FORECAST: &str = "JATUH TEMPO 7 HARI KE DEPAN";
+pub const PROGRESS_TODAY: &str = "Hari ini";
+pub const PROGRESS_MASTERY: &str = "HAFAL PER JENIS";
+pub const PROGRESS_RETENTION: &str = "Retensi 30 hari";
+pub const PROGRESS_NO_DATA: &str = "Belum ada data";
+pub const PROGRESS_LEECH: &str = "KARTU LEMAH";
+pub const PROGRESS_LEECH_ALL: &str = "Latih semua";
+pub const PROGRESS_EMPTY_TITLE: &str = "Belum ada progres";
+pub const PROGRESS_EMPTY_SUB: &str =
+    "Selesaikan satu sesi dulu. Setelah itu aktivitas dan jadwal ulangmu muncul di sini.";
+pub const WEEKDAYS_SHORT: [&str; 7] = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+
+pub fn streak_label(days: u32) -> String {
+    format!("{days} hari beruntun")
+}
+pub fn streak_chip(days: u32) -> String {
+    format!("{days} hari")
+}
+pub fn streak_best(days: u32, best: u32) -> String {
+    format!("{days} hari beruntun · terbaik {best}")
+}
+pub fn ready_title(ready: usize) -> String {
+    format!("{} kartu siap", fmt_num(ready))
+}
+pub fn ready_detail(due: usize, new: usize, session: usize) -> String {
+    format!(
+        "{} ulangan + {new} baru · sesi berisi {session} soal",
+        fmt_num(due)
+    )
+}
+pub fn leech_banner_title(count: usize) -> String {
+    format!("{count} kartu lemah")
+}
+pub fn leech_row_sub(wrong: u32, meaning: &str) -> String {
+    format!("salah {wrong}× · {meaning}")
+}
+pub fn leech_row_confused(wrong: u32, other: &str) -> String {
+    format!("salah {wrong}× · tertukar dengan {other}")
+}
+pub fn err_save_backup_cards(e: impl Display) -> String {
+    format!("Gagal menyimpan kartu dari backup: {e}")
+}
+pub fn mastery_summary(mastered: usize, learning: usize, total: usize) -> String {
+    format!(
+        "{} hafal · {} sedang belajar · dari {} kartu",
+        fmt_num(mastered),
+        fmt_num(learning),
+        fmt_num(total)
+    )
+}
+pub fn heat_label(active: usize, days: usize) -> String {
+    format!("{active} hari latihan dalam {days} hari terakhir")
+}
+pub fn retention_with_target(pct: u8, target: u8) -> String {
+    format!("{pct}% · target FSRS {target}%")
+}
+
+/// Formats a count with Indonesian thousands separators (`1819` -> `1.819`).
+pub fn fmt_num(n: usize) -> String {
+    let digits = n.to_string();
+    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
+    for (i, ch) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push('.');
+        }
+        out.push(ch);
+    }
+    out
+}
+
+// Screen text moved out of main.rs.
+pub const KANA_GROUP_NAME_BASIC: &str = "Dasar";
+pub const KANA_GROUP_NAME_DAKUTEN: &str = "Dakuten";
+pub const KANA_GROUP_NAME_YOON: &str = "Yōon";
+pub const LESSON_EYEBROW_OTHER: &str = "KOLEKSI KOTOBA";
+pub const MNEMONIC_TAG_VISUAL: &str = "GAMBARAN ARTI";
+pub const MNEMONIC_TAG_READING: &str = "CARA INGAT BACAAN";
+pub const PARTICLE_AI_BAD_FORMAT: &str = "Format soal dari AI tidak sesuai. Coba lagi.";
+pub const PARTICLE_AI_BAD_JSON: &str = "Gagal membaca JSON soal partikel dari DeepSeek.";
+pub const AI_EMPTY_RESPONSE: &str = "Respons AI kosong.";
+pub const AI_BATCH_BUSY: &str = "AI masih membuat cerita…";
+pub const AI_BATCH_NOTHING: &str = "Semua kartu di sini sudah memiliki Cerita Saya.";
+pub const AI_TEST_OK: &str = "Tersambung ke DeepSeek. API key aktif.";
+pub const AI_NO_VALID_CARDS: &str = "DeepSeek tidak mengembalikan kartu yang valid.";
+pub const AI_DRAFT_READY: &str = "Draf cerita siap. Cek dulu, lalu ketuk Simpan cerita.";
+pub const AI_MNEMONIC_UNREADABLE: &str = "Gagal membaca mnemonik dari DeepSeek.";
+pub const AI_EXAMPLE_SAVED: &str = "Contoh kalimat tersimpan.";
+pub const AI_EXAMPLE_UNREADABLE: &str = "Gagal membaca kalimat contoh dari DeepSeek.";
+pub const LESSON_NAME_OTHER: &str = "Koleksi Kotoba";
+pub const CAB_CANCEL_SELECT: &str = "Batal pilih";
+pub const CAB_UNMARK: &str = "Belum Hafal";
+pub const CAB_RESET_SELECTION: &str = "Reset";
+pub const CAB_SELECT_ALL: &str = "Semua";
+pub const BROWSE_SELECT: &str = "Pilih";
+pub const BROWSE_PARTICLE: &str = "Partikel";
+pub const AI_BATCH_STOP: &str = "Hentikan";
+pub const KANJI_CTA_N5: &str = "Latih kanji N5";
+pub const KANJI_CTA_N4: &str = "Latih kanji N4";
+pub const KANJI_CTA_ALL: &str = "Latih semua kanji";
+pub const KANJI_STORY_N5: &str = "Cerita AI kanji N5";
+pub const KANJI_STORY_N4: &str = "Cerita AI kanji N4";
+pub const KANJI_STORY_ALL: &str = "Cerita AI semua kanji";
+pub const KANJI_FILTER_ALL: &str = "Semua 307";
+pub const AI_STORY_REGENERATE: &str = "Buat ulang cerita AI";
+pub const PARTICLE_EYEBROW: &str = "TATA BAHASA N5 · KALIMAT RUMPANG";
+pub const PARTICLE_CTA: &str = "Latih partikel N5";
+pub const PARTICLE_AI_CLOSE: &str = "Tutup pembuat soal";
+pub const PARTICLE_AI_OPEN: &str = "Buat soal baru (AI)";
+pub const PARTICLE_AI_EYEBROW: &str = "SOAL PARTIKEL BARU (DEEPSEEK)";
+pub const PARTICLE_AI_FOCUS_PLACEHOLDER: &str = "Fokus opsional (mis. に vs で, を, waktu)…";
+pub const PARTICLE_AI_BUSY: &str = "Membuat soal AI…";
+pub const PARTICLE_AI_SUBMIT: &str = "Buat & simpan";
+pub const PARTICLE_GUIDE_EYEBROW: &str = "PANDUAN 12 PARTIKEL INTI N5";
+pub const LESSON_CTA: &str = "Latih bab ini";
+pub const LESSON_AI_CLOSE: &str = "Tutup panel AI";
+pub const LESSON_AI_EYEBROW: &str = "KARTU BARU (DEEPSEEK)";
+pub const LESSON_AI_COUNT_5: &str = "5 kartu";
+pub const LESSON_AI_COUNT_10: &str = "10 kartu";
+pub const LESSON_AI_HINT_PLACEHOLDER: &str =
+    "Arahan opsional (mis. percakapan di stasiun / restoran)";
+pub const AI_CONTACTING: &str = "Menghubungi DeepSeek…";
+pub const LESSON_AI_SUBMIT: &str = "Buat kartu";
+pub const ACTION_DELETE: &str = "Hapus";
+pub const STAGE_NEW: &str = "Baru";
+pub const STAGE_MASTERED: &str = "Dikuasai";
+pub const STAGE_LEARNING: &str = "Belajar";
+pub const DETAIL_PREV: &str = "‹ Sebelumnya";
+pub const DETAIL_NEXT: &str = "Berikutnya ›";
+pub const ACTION_LISTEN: &str = "Dengar";
+pub const DETAIL_EDIT_AI: &str = "Edit / AI";
+pub const DETAIL_CHANGE_AI: &str = "Ubah / AI";
+pub const FURIGANA_HINT_SMART: &str =
+    "Anti-Manja: furigana disembunyikan untuk kanji yang sudah hafal. Ketuk untuk mengintip.";
+pub const FURIGANA_HINT_TAP: &str = "Ketuk kalimat untuk menampilkan furigana";
+pub const ACTION_CLOSE: &str = "Tutup";
+pub const AI_STORY_BUSY: &str = "Membuat cerita AI…";
+pub const DRILL_KNOWN_NEXT: &str = "Hafal & lanjut ›";
+pub const DRILL_TARGET_KANJI: &str = "KANJI TARGET";
+pub const DRILL_PARTICLE_BADGE: &str = "Partikel N5";
+pub const DRILL_PARTICLE_NOTE: &str = "CATATAN PARTIKEL";
+pub const CONFUSER_EYEBROW: &str = "SERING TERTUKAR";
+pub const CONFUSER_YOURS: &str = "PILIHANMU";
+pub const CONFUSER_CORRECT: &str = "JAWABAN BENAR";
+pub const CONFUSER_SAVED: &str = "Trik pembeda disimpan ke Cerita Saya.";
+pub const CONFUSER_SAVE: &str = "Simpan ke Cerita Saya";
+pub const CONFUSER_AI_BUSY: &str = "Membuat trik pembeda AI…";
+pub const CONFUSER_AI: &str = "Cara membedakan (AI)";
+pub const QUIT_TITLE: &str = "Keluar dari latihan?";
+pub const QUIT_BODY: &str = "Jawabanmu tersimpan. Sesi ini bisa dilanjutkan dari Beranda.";
+pub const QUIT_CONTINUE: &str = "Lanjutkan latihan";
+pub const QUIT_SAVE: &str = "Simpan & keluar";
+pub const SUMMARY_DONE: &str = "Latihan selesai";
+pub const SUMMARY_FREE_NOTE: &str = "Latihan bebas tidak mengubah jadwal ulang";
+pub const SUMMARY_BACK_LESSON: &str = "Kembali ke pelajaran";
+pub const SUMMARY_BACK_BROWSE: &str = "Kembali ke Telusuri";
+pub const SUMMARY_AGAIN_LESSON: &str = "Latih bab ini lagi";
+pub const SUMMARY_AGAIN_GROUP: &str = "Latih grup ini lagi";
+pub const SUMMARY_AGAIN_PARTICLE: &str = "Latih partikel lagi";
+pub const SUMMARY_HOME: &str = "Ke Beranda";
+pub const VOICE_SAMPLE_JA: &str = "こんにちは、おはようございます。";
+pub const VOICE_SAMPLE_ID: &str = "Selamat pagi, tetap semangat belajar bahasa Jepang.";
+pub const SRS_FSRS: &str = "FSRS";
+pub const SRS_CLASSIC: &str = "Klasik";
+pub const ANSWER_TYPING: &str = "Ketik";
+pub const ANSWER_CHOICE: &str = "Pilihan";
+pub const FOLD_CLOSE: &str = "Tutup ▴";
+pub const SETTINGS_AI: &str = "AI (DeepSeek)";
+pub const FOLD_ACTIVE: &str = "Aktif ▾";
+pub const FOLD_OPTIONAL: &str = "Opsional ▾";
+pub const API_KEY_SAVED_PLACEHOLDER: &str = "•••••••• (tersimpan lokal)";
+pub const API_KEY_MISSING: &str = "Isi API key dulu.";
+pub const AI_TESTING: &str = "Menguji…";
+pub const CSV_PICK: &str = "Pilih .csv";
+pub const COMMUTE_PHASE_JP: &str = "Memutar bahasa Jepang";
+pub const COMMUTE_PHASE_PAUSE: &str = "Giliranmu menirukan";
+pub const COMMUTE_PHASE_ID: &str = "Memutar artinya";
+pub const COMMUTE_PHASE_EXAMPLE_JP: &str = "Memutar contoh kalimat";
+pub const COMMUTE_PHASE_EXAMPLE_ID: &str = "Memutar arti kalimat";
+pub const COMMUTE_PHASE_PAUSED: &str = "Dijeda";
+pub const COMMUTE_PHASE_WAITING: &str = "Menyiapkan suara…";
+pub const COMMUTE_PHASE_READY: &str = "Siap diputar";
+pub const COMMUTE_EMPTY_ACTIVE: &str = "Belum ada kartu aktif di playlist ini.";
+pub const ACTION_BACK: &str = "Kembali";
+pub const COMMUTE_DOWNLOAD_VOICE: &str = "Unduh suara";
+pub const COMMUTE_EMPTY: &str = "Belum ada kartu di playlist ini.";
+pub const ACTION_PREVIOUS: &str = "Sebelumnya";
+pub const ACTION_NEXT: &str = "Berikutnya";
+pub const COMMUTE_STOP: &str = "⏹ Stop";
+pub const COMMUTE_FROM_START: &str = "Mulai dari #1";
+pub const COMMUTE_BACKGROUND_NOTE: &str =
+    "Tetap jalan saat layar mati dan bisa dikendalikan dari intercom helm.";
+pub const COMMUTE_SOURCE: &str = "Sumber playlist";
+pub const COMMUTE_SOURCE_LEARNED: &str = "Dipelajari";
+pub const COMMUTE_SOURCE_LESSON: &str = "Per Bab";
+pub const COMMUTE_SOURCE_LEECH: &str = "Lemah";
+pub const COMMUTE_OPTIONS: &str = "Atur audio & timer";
+pub const COMMUTE_RATE_JA: &str = "Kecepatan suara Jepang";
+pub const COMMUTE_RATE_ID: &str = "Kecepatan suara Indonesia";
+pub const COMMUTE_PAUSE: &str = "Jeda untuk menirukan";
+pub const COMMUTE_PAUSE_2: &str = "2 dtk";
+pub const COMMUTE_PAUSE_2_5: &str = "2.5 dtk";
+pub const COMMUTE_PAUSE_3: &str = "3 dtk";
+pub const COMMUTE_PAUSE_4: &str = "4 dtk";
+pub const COMMUTE_REPEAT: &str = "Ulang bahasa Jepang · Timer berhenti";
+pub const COMMUTE_REPEAT_1: &str = "1x JP";
+pub const COMMUTE_REPEAT_2: &str = "2x JP";
+pub const COMMUTE_TIMER_OFF: &str = "Off";
+pub const COMMUTE_EXAMPLES: &str = "Ikut bacakan kalimat contoh";
+pub const COMMUTE_SHUFFLE: &str = "Acak urutan playlist";
+pub const COMMUTE_VOICES: &str = "Suara Jepang & Indonesia";
+pub const COMMUTE_CHANGE: &str = "Ganti ▸";
+pub const CSV_FIX_ERRORS: &str = "Perbaiki error CSV sebelum impor.";
+pub const COMMUTE_MINI_ACTIVE: &str = "Mode Motor aktif";
+pub const KNOWN_ONE_TITLE: &str = "Tandai kartu sudah hafal?";
+pub const KNOWN_ONE_BODY: &str =
+    "Kartu ini tidak akan muncul lagi di latihan. Bisa dibatalkan kapan saja.";
+pub const KNOWN_MANY_BODY: &str =
+    "Kartu yang dipilih tidak akan muncul lagi di latihan. Bisa dibatalkan kapan saja.";
+pub const UNKNOWN_ONE_TITLE: &str = "Batalkan status hafal?";
+pub const UNKNOWN_ONE_BODY: &str = "Kartu kembali jadi kartu baru dan muncul lagi di latihan.";
+pub const UNKNOWN_MANY_BODY: &str =
+    "Kartu yang dipilih kembali jadi kartu baru dan muncul lagi di latihan.";
+pub const ACTION_CANCEL: &str = "Batal";
+pub fn lesson_eyebrow(num: impl Display) -> String {
+    format!("PELAJARAN {num}")
+}
+pub fn err_open_db(e: impl Display) -> String {
+    format!("Gagal membuka database lokal: {e}")
+}
+pub fn err_save_settings(e: impl Display) -> String {
+    format!("Gagal menyimpan pengaturan: {e}")
+}
+pub fn particle_ai_saved(added: impl Display) -> String {
+    format!("{added} soal partikel AI baru tersimpan untuk latihan offline!")
+}
+pub fn ai_batch_interrupted(saved_total: impl Display, e: impl Display) -> String {
+    format!("AI berhenti di tengah jalan ({saved_total} tersimpan): {e}")
+}
+pub fn ai_batch_stopped(saved_total: impl Display) -> String {
+    format!("Dihentikan. {saved_total} cerita sudah tersimpan.")
+}
+pub fn ai_batch_saved(saved_total: impl Display) -> String {
+    format!("{saved_total} cerita baru tersimpan.")
+}
+pub fn err_ai_json(e: impl Display) -> String {
+    format!("Gagal membaca JSON DeepSeek: {e}")
+}
+pub fn err_save_ai_cards(e: impl Display) -> String {
+    format!("Gagal menyimpan kartu AI: {e}")
+}
+pub fn marked_known_count(cnt: impl Display) -> String {
+    format!("{cnt} kartu ditandai hafal.")
+}
+pub fn unmarked_known_count(cnt: impl Display) -> String {
+    format!("Tanda hafal dibatalkan untuk {cnt} kartu.")
+}
+pub fn err_save_known(e: impl Display) -> String {
+    format!("Gagal menyimpan tanda hafal: {e}")
+}
+pub fn err_csv_rejected(e: impl Display) -> String {
+    format!("CSV ditolak: {e}")
+}
+pub fn err_csv_pick(e: impl Display) -> String {
+    format!("Gagal memilih CSV: {e}")
+}
+pub fn err_csv_save(e: impl Display) -> String {
+    format!("Gagal menyimpan kartu CSV: {e}")
+}
+pub fn err_csv_export(e: impl Display) -> String {
+    format!("Ekspor CSV gagal: {e}")
+}
+pub fn err_export(e: impl Display) -> String {
+    format!("Ekspor gagal: {e}")
+}
+pub fn err_backup_json(e: impl Display) -> String {
+    format!("Gagal membuat JSON backup: {e}")
+}
+pub fn backup_merged(added_count: impl Display) -> String {
+    format!("Backup digabung: {added_count} riwayat baru.")
+}
+pub fn err_backup_rejected(e: impl Display) -> String {
+    format!("Backup ditolak: {e}")
+}
+pub fn err_file_pick(e: impl Display) -> String {
+    format!("Gagal memilih berkas: {e}")
+}
+pub fn question_count(count: impl Display) -> String {
+    format!("{count} soal")
+}
+pub fn card_count(total: impl Display) -> String {
+    format!("{total} kartu")
+}
+pub fn selected_count(count: impl Display) -> String {
+    format!("{count} dipilih")
+}
+pub fn ai_batch_progress(done: impl Display, total: impl Display) -> String {
+    format!("{done} / {total} kartu diproses (tersimpan otomatis per 15 kartu)…")
+}
+pub fn drill_group_cta(script: impl Display, group: impl Display) -> String {
+    format!("Latih {script} · {group}")
+}
+pub fn mastered_ratio(mastered: impl Display, total: impl Display) -> String {
+    format!("{mastered}/{total} hafal")
+}
+pub fn learning_extra(learning: impl Display) -> String {
+    format!("· +{learning} belajar")
+}
+pub fn mark_all_known(count: impl Display) -> String {
+    format!("Hafal semua ({count})")
+}
+pub fn unmark_all_known(count: impl Display) -> String {
+    format!("Batalkan hafal ({count})")
+}
+pub fn kanji_story_missing(count: impl Display) -> String {
+    format!("Cerita AI kanji ({count})")
+}
+pub fn particle_bank_with_ai(total: impl Display, custom: impl Display) -> String {
+    format!("{total} soal isi partikel (36 bawaan + {custom} dari AI)")
+}
+pub fn particle_bank(total: impl Display) -> String {
+    format!("{total} soal isi partikel")
+}
+pub fn particle_title(particle: impl Display, romaji: impl Display) -> String {
+    format!("Partikel {particle} ({romaji})")
+}
+pub fn learning_plus(learning: impl Display) -> String {
+    format!("+{learning} belajar")
+}
+pub fn lesson_story_label(lesson: impl Display) -> String {
+    format!("Cerita AI {lesson}")
+}
+pub fn learning_in_progress(learning: impl Display) -> String {
+    format!("{learning} sedang dipelajari")
+}
+pub fn story_missing(count: impl Display) -> String {
+    format!("Cerita AI ({count})")
+}
+pub fn preview_eyebrow(count: impl Display) -> String {
+    format!("PRATINJAU ({count} KARTU)")
+}
+pub fn save_with_count(label: impl Display, count: impl Display) -> String {
+    format!("{label} ({count} kartu)")
+}
+pub fn mark_known_count(count: impl Display) -> String {
+    format!("Tandai hafal ({count})")
+}
+pub fn unmark_known_count(count: impl Display) -> String {
+    format!("Batalkan hafal ({count})")
+}
+pub fn review_totals(reviews: impl Display, wrong: impl Display) -> String {
+    format!("{reviews}× dilatih · {wrong}× salah")
+}
+pub fn retention_line(retention: impl Display, stability: impl Display) -> String {
+    format!("Peluang masih ingat {retention}% · tahan {stability:.1} hari")
+}
+pub fn feedback_answer(answer: impl Display) -> String {
+    format!("Jawaban: {answer}")
+}
+pub fn feedback_choice(choice: impl Display) -> String {
+    format!("Pilihanmu: {choice}")
+}
+pub fn feedback_typed(typed: impl Display) -> String {
+    format!("Ketikanmu: {typed}")
+}
+pub fn score_line(correct: impl Display, total: impl Display) -> String {
+    format!("{correct} dari {total} benar")
+}
+pub fn accuracy_line(pct: impl Display) -> String {
+    format!("Akurasi {pct}%")
+}
+pub fn retry_wrong(count: impl Display) -> String {
+    format!("Ulangi {count} yang salah")
+}
+pub fn csv_card_summary(count: impl Display) -> String {
+    format!("{count} kartu CSV")
+}
+pub fn card_count_plain(count: impl Display) -> String {
+    format!("{count} kartu")
+}
+pub fn csv_delete_confirm(count: impl Display) -> String {
+    format!("Hapus {count} kartu CSV? Riwayat latihan tetap ada.")
+}
+pub fn err_commute_start(e: impl Display) -> String {
+    format!("Gagal memulai Mode Motor: {e}")
+}
+pub fn offline_voices(ja: impl Display, id: impl Display) -> String {
+    format!("Suara offline: Jepang {ja} · Indonesia {id}")
+}
+pub fn word_count(count: impl Display) -> String {
+    format!("{count} kata")
+}
+pub fn commute_heard(count: impl Display) -> String {
+    format!("Sudah didengar: {count} kartu (minimal 5 untuk menjaga streak)")
+}
+pub fn commute_resume_from(number: impl Display) -> String {
+    format!("Lanjut dari kata #{number}")
+}
+pub fn commute_options_summary(
+    ja_rate: impl Display,
+    id_rate: impl Display,
+    pause: impl Display,
+) -> String {
+    format!("{ja_rate} JP · {id_rate:.1}x ID · {pause} ▾")
+}
+pub fn csv_draft_summary(kb: impl Display, rows: impl Display, lessons: impl Display) -> String {
+    format!("{kb} KB · {rows} baris data · {lessons} pelajaran")
+}
+pub fn csv_guid(guid: impl Display) -> String {
+    format!("GUID: {guid}")
+}
+pub fn csv_import_count(count: impl Display) -> String {
+    format!("Impor {count} kartu")
+}
+pub fn csv_added(count: impl Display) -> String {
+    format!("{count} kartu ditambahkan")
+}
+pub fn known_many_title(count: impl Display) -> String {
+    format!("Tandai {count} kartu sudah hafal?")
+}
+pub fn known_many_ok(count: impl Display) -> String {
+    format!("Tandai {count} hafal")
+}
+pub fn unknown_many_title(count: impl Display) -> String {
+    format!("Batalkan status hafal {count} kartu?")
+}
+pub fn unknown_many_ok(count: impl Display) -> String {
+    format!("Batalkan {count} kartu")
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn fmt_num_groups_thousands() {
+        assert_eq!(super::fmt_num(0), "0");
+        assert_eq!(super::fmt_num(307), "307");
+        assert_eq!(super::fmt_num(1819), "1.819");
+        assert_eq!(super::fmt_num(1_234_567), "1.234.567");
+    }
+}

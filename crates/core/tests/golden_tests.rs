@@ -1,11 +1,15 @@
 use kotodama_core::anki_csv::{export_cards_csv, parse_anki_csv};
 use kotodama_core::backup::{export_backup, merge_reviews, parse_backup};
-use kotodama_core::card::{QType, ReviewEvent, SessionKind};
+use kotodama_core::card::{Kind, QType, ReviewEvent, SessionKind};
 use kotodama_core::drill::{
-    DrillConfig, advance_session, build_free_practice_session, build_session, submit_answer,
+    DrillConfig, advance_session, build_free_practice_session, build_session,
+    make_mark_known_event, submit_answer,
 };
 use kotodama_core::load_kana_seed;
-use kotodama_core::srs::{INTERVAL_DAYS, MASTERED_STAGE, MAX_STAGE, MS_PER_DAY, derive_state};
+use kotodama_core::srs::SrsMode;
+use kotodama_core::srs::{
+    INTERVAL_DAYS, MASTERED_STAGE, MAX_STAGE, MS_PER_DAY, derive_state, local_day_index,
+};
 use kotodama_core::streak::compute_streak;
 use std::collections::{BTreeMap, HashSet};
 
@@ -240,6 +244,7 @@ fn golden_backup_round_trip_and_merge_dedupe() {
         "0.2.0".into(),
         settings.clone(),
         reviews.clone(),
+        vec![],
         vec![],
     )
     .expect("export");
@@ -717,6 +722,7 @@ fn golden_v070_mark_and_unmark_known_classic_fsrs_and_backup() {
         Default::default(),
         seq,
         Vec::new(),
+        Vec::new(),
     )
     .expect("export backup");
     let parsed = parse_backup(&json).expect("parse backup");
@@ -1116,4 +1122,75 @@ fn golden_v091_all_307_kanji_have_offline_mnemonics() {
             mn.chars().count()
         );
     }
+}
+
+#[test]
+fn golden_v0100_progress_stats() {
+    use kotodama_core::stats::{compute_progress, weekday_mon0};
+    use kotodama_core::streak::best_streak;
+
+    let cards = load_kana_seed().expect("kana");
+    let tz = 7 * 60;
+    let now = 1_700_000_000_000_i64;
+    let a = cards[0].guid.as_str();
+    let b = cards[1].guid.as_str();
+
+    // Empty log: no practice, no retention, nothing scheduled.
+    let empty = compute_progress(&cards, &[], now, tz, SrsMode::Classic);
+    assert!(!empty.has_practice);
+    assert_eq!(empty.retention_pct, None);
+    assert_eq!(empty.forecast, [0; 7]);
+    assert_eq!(empty.mastery[0], (Kind::Kana, 0, 208));
+    assert_eq!(
+        empty.heat.len() % 7,
+        weekday_mon0(local_day_index(now, tz)) + 1
+    );
+
+    // Manual "mark_known" never creates streak or activity (bug fixed in v0.10.0).
+    let marked = vec![make_mark_known_event(a.to_string(), now)];
+    assert_eq!(compute_streak(&marked, now, tz), 0);
+    let st = compute_progress(&cards, &marked, now, tz, SrsMode::Classic);
+    assert!(!st.has_practice);
+    assert_eq!(st.mastery[0].1, 1);
+    assert_eq!(st.forecast, [0; 7], "marked-known cards are never due");
+
+    // Three-day run, a gap, then an older single day. Free practice (srs_counted=0) still counts.
+    let events = vec![
+        ev(b, now - 10 * MS_PER_DAY, 0, 0, "old"),
+        ev(a, now - 2 * MS_PER_DAY, 1, 1, "s1"),
+        ev(b, now - MS_PER_DAY, 0, 1, "s2"),
+        ev(b, now - MS_PER_DAY + 1_000, 0, 1, "s2"),
+        ev(a, now, 1, 1, "s3"),
+    ];
+    assert_eq!(compute_streak(&events, now, tz), 3);
+    assert_eq!(best_streak(&events, tz), 3);
+    let st = compute_progress(&cards, &events, now, tz, SrsMode::Classic);
+    assert_eq!(st.heat.last(), Some(&1));
+    assert_eq!(st.heat[st.heat.len() - 2], 2);
+    assert_eq!(st.retention_pct, Some(50));
+    assert_eq!(st.leeches, vec![(b.to_string(), 2)]);
+    // `b` is stage 1 (due in 1 day from yesterday = today); `a` is stage 2 (due in 3 days).
+    assert_eq!(st.forecast, [1, 0, 0, 1, 0, 0, 0]);
+}
+
+#[test]
+fn golden_v0100_backup_keeps_custom_cards() {
+    let cards = parse_anki_csv(SAMPLE_ANKI_CSV, "Sample N5")
+        .expect("csv")
+        .cards;
+    assert!(!cards.is_empty());
+    let json = export_backup(
+        "2026-12-05T00:00:00Z".into(),
+        "0.10.0".into(),
+        Default::default(),
+        vec![],
+        vec![],
+        cards.clone(),
+    )
+    .expect("export");
+    assert_eq!(parse_backup(&json).expect("parse").custom_cards, cards);
+
+    // A backup written before the field existed still imports.
+    let old = r#"{"format":"kotodama-backup","version":1,"exported_at":"x","app_version":"0.9.1"}"#;
+    assert!(parse_backup(old).expect("old").custom_cards.is_empty());
 }
