@@ -50,7 +50,7 @@
       min-height: 100vh;
       background: var(--stage-backdrop);
       color: var(--text-ink);
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -233,8 +233,8 @@
       height: 64px; flex: 0 0 64px;
       background: var(--bg-surface);
       border-top: 1px solid var(--border-subtle);
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      padding: 4px 12px;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 4px 8px;
     }
     .nav-tab {
       border: 0; background: transparent; color: var(--text-muted);
@@ -383,7 +383,7 @@
   <div class="proto-bar">
     <div class="proto-title">
       <span class="app-icon-mini">あ</span>
-      <span>Kotodama · Prototipe 9 Layar (390×844)</span>
+      <span>Kotodama · Prototipe 16 Layar · v0.10.1 (390×844)</span>
     </div>
     <div class="proto-controls">
       <button id="btnTheme" class="ctrl-btn" aria-pressed="false">Tema: Indigo Terang</button>
@@ -406,6 +406,7 @@
   <script>
     const ICONS = {
       home: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>',
+      progress: '<svg class="ic" viewBox="0 0 24 24"><path d="M6 20v-8M12 20V4M18 20V9M3 20h18"/></svg>',
       browse: '<svg class="ic" viewBox="0 0 24 24"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>',
       settings: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/></svg>',
       back: '<svg class="ic" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>',
@@ -446,12 +447,14 @@
       ['06', '06 Detail'],
       ['07', '07 Pengaturan'],
       ['08', '08 Impor CSV'],
-      ['09', '09 Impor Selesai'],
+      ['09', '09 Impor selesai'],
       ['10', '10 Mode Motor'],
       ['11', '11 Bab Kotoba'],
       ['12', '12 Partikel N5'],
       ['13', '13 Detail Kanji'],
       ['14', '14 Kanji Feedback'],
+      ['15', '15 Progres'],
+      ['16', '16 Telusuri Kanji'],
     ];
 
     function stageHtml(stage, lbl) {
@@ -473,6 +476,7 @@
         <nav class="bottom-nav" aria-label="Navigasi utama">
           <button class="nav-tab ${active === '01' ? 'active' : ''}" onclick="go('01')">${ICONS.home}<span>Beranda</span></button>
           <button class="nav-tab ${active === '05' ? 'active' : ''}" onclick="go('05')">${ICONS.browse}<span>Telusuri</span></button>
+          <button class="nav-tab ${active === '15' ? 'active' : ''}" onclick="go('15')">${ICONS.progress}<span>Progres</span></button>
           <button class="nav-tab ${active === '07' ? 'active' : ''}" onclick="go('07')">${ICONS.settings}<span>Pengaturan</span></button>
         </nav>
         <div class="bottom-safe nav-match"><div class="home-bar"></div></div>`;
@@ -493,43 +497,32 @@
           ${statusBar()}
           <div class="app-bar">
             <div><div class="app-kicker">ことだま · LATIHAN HARIAN</div><h1 class="app-title">Kotodama</h1></div>
-            <span class="badge">1.819 kartu</span>
+            <span class="badge" style="color:var(--accent-text);display:flex;gap:6px;align-items:center;">${ICONS.flame} 6 hari</span>
           </div>
           <div class="content">
-            <button class="card card-click" style="border-color:var(--accent-indicator);display:flex;align-items:center;justify-content:space-between;" onclick="go('02')">
-              <div>
-                <div class="eyebrow" style="color:var(--accent-text);margin-bottom:3px;">Lanjutkan Sesi</div>
-                <div style="font-size:15px;font-weight:600;">Soal 7 dari 20</div>
-              </div>
-              <span style="color:var(--accent-text)">${ICONS.chev}</span>
-            </button>
-            <div class="stats-grid">
-              <div class="stat-tile"><div class="stat-lbl">Jatuh Tempo</div><div class="stat-val accent">14</div><div class="stat-sub">siap diulang</div></div>
-              <div class="stat-tile"><div class="stat-lbl">Kartu Baru</div><div class="stat-val">10</div><div class="stat-sub">kuota hari ini</div></div>
-              <div class="stat-tile"><div class="stat-lbl">Streak</div><div class="stat-val">6 <span style="color:var(--accent-indicator)">${ICONS.flame}</span></div><div class="stat-sub">hari beruntun</div></div>
-            </div>
             <div class="card">
-              <div class="eyebrow">Sesi Harian</div>
-              <div style="font-size:17px;font-weight:700;margin-bottom:4px;">Siap latihan 20 soal (${state.mode})</div>
-              <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">14 jatuh tempo + 10 baru · Offline penuh</div>
-              <button class="btn btn-primary" onclick="go('02')">Mulai Drill (${state.mode})</button>
-              <div class="seg-group" style="margin-top:12px;">
+              <div class="eyebrow">Hari Ini</div>
+              <div style="font-size:20px;font-weight:700;">24 kartu siap</div>
+              <div style="font-size:12px;color:var(--text-muted);margin:3px 0 12px;">14 ulangan + 10 baru · sesi berisi 15 soal</div>
+              <div class="seg-group" style="margin-bottom:12px;">
                 ${['Campur', 'Kana', 'Kanji', 'Kotoba'].map((m) => `<button class="seg-btn ${state.mode === m ? 'active' : ''}" onclick="setMode('${m}')">${m}</button>`).join('')}
               </div>
+              <button class="btn btn-primary" onclick="go('02')">Lanjutkan sesi · 7 / 20</button>
+              <button class="btn" style="background:transparent;color:var(--accent-text);margin-top:6px;" onclick="go('02')">Mulai sesi baru</button>
             </div>
-            <button class="card card-click" style="border-color:var(--accent-indicator);display:flex;align-items:center;justify-content:space-between;gap:12px;" onclick="go('02')">
-              <div>
-                <div class="eyebrow" style="color:var(--accent-text);margin-bottom:3px;">Latihan Dengar (Listening)</div>
-                <div style="font-size:14px;font-weight:600;">Drill Pendengaran Kotoba</div>
-                <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Dengarkan suara Jepang lalu pilih artinya (tanpa teks soal)</div>
-              </div>
-              <span style="color:var(--accent-text);font-size:18px;">🔊</span>
+            <button class="card card-click banner-error" style="display:flex;align-items:center;gap:12px;text-align:left;" onclick="go('02')">
+              ${ICONS.warn}
+              <div style="flex:1;"><div style="font-size:14px;font-weight:700;">8 kartu lemah</div><div style="font-size:11px;">Sering salah, latih sebelum kartu baru</div></div>
+              <strong style="font-size:13px;">Latih</strong>${ICONS.chev}
             </button>
-            <div class="card">
-              <div style="font-size:13px;font-weight:600;">Progres Penguasaan</div>
-              <div style="font-size:12px;color:var(--text-muted);margin:3px 0 10px;">148 dikuasai · 1.819 kartu aktif</div>
-              <div class="progress-track"><div class="progress-fill" style="width:22%;"></div></div>
+            <div class="stats-grid">
+              ${[['Mode Motor', 'tanpa layar', '10'], ['Dengar', 'audio saja', '02'], ['Kilat 5 soal', 'jaga streak', '02']].map(([t, sub, to]) => `<button class="stat-tile" style="cursor:pointer;text-align:left;" onclick="go('${to}')"><div style="font-size:13px;font-weight:700;">${t}</div><div class="stat-sub">${sub}</div></button>`).join('')}
             </div>
+            <button class="card card-click" style="text-align:left;" onclick="go('15')">
+              <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;"><span>Penguasaan kartu</span><span style="color:var(--accent-text);">Lihat progres ›</span></div>
+              <div style="font-size:12px;color:var(--text-muted);margin:4px 0 10px;">148 hafal · 42 sedang belajar · dari 1.819 kartu</div>
+              <div class="progress-track"><div class="progress-fill" style="width:8%;"></div></div>
+            </button>
           </div>
           ${bottomNav('01')}`;
       } else if (state.screen === '02') {
@@ -617,7 +610,7 @@
       } else if (state.screen === '04') {
         root.innerHTML = `
           ${statusBar()}
-          <div class="app-bar"><h1 class="app-title">Ringkasan Sesi</h1><span class="badge">Selesai</span></div>
+          <div class="app-bar"><h1 class="app-title">Ringkasan sesi</h1><span class="badge">Selesai</span></div>
           <div class="content">
             <div class="card" style="text-align:center;padding:22px 16px;">
               <div style="color:var(--status-success);margin-bottom:6px;">${ICONS.check}</div>
@@ -637,7 +630,7 @@
           </div>
           <div class="footer-cta">
             <button class="btn btn-secondary" onclick="go('02')">Ulangi 2 Kartu Salah</button>
-            <button class="btn btn-secondary" onclick="go('02')">Mulai Sesi Baru</button>
+            <button class="btn btn-secondary" onclick="go('02')">Mulai sesi baru</button>
             <button class="btn btn-primary" onclick="go('01')">Kembali ke Beranda</button>
           </div>
           ${bottomSafeOnly()}`;
@@ -660,7 +653,7 @@
               <input type="text" placeholder="Cari kata, bacaan, romaji, arti…" value="${state.query}" oninput="setQuery(this.value)" />
             </div>
             <div class="filter-row">
-              ${['Semua', 'Kana', 'Kanji', 'Kotoba', 'Lemah'].map((f) => `<button class="chip ${state.filter === f ? 'active' : ''}" onclick="setFilter('${f}')">${f}</button>`).join('')}
+              ${['Semua', 'Kana', 'Kanji', 'Kotoba', 'Partikel', 'Lemah'].map((f) => `<button class="chip ${state.filter === f ? 'active' : ''}" onclick="${f === 'Kanji' ? "go('16')" : f === 'Partikel' ? "go('12')" : f === 'Kotoba' ? "go('11')" : `setFilter('${f}')`}">${f}</button>`).join('')}
             </div>
             <div style="display:flex;flex-direction:column;gap:10px;">
               ${filtered.map((c) => `
@@ -702,79 +695,46 @@
               <div class="divider"></div>
               <div class="eyebrow">Contoh Kalimat</div>
               <div class="jp" style="font-size:15px;line-height:1.8;">田中<ruby>先生<rt>せんせい</rt></ruby>はやさしいです。</div>
-              <div style="font-size:11px;color:var(--text-muted);">Ketuk kalimat untuk tampilkan/sembunyikan furigana</div>
+              <div style="font-size:11px;color:var(--text-muted);">Ketuk kalimat untuk menampilkan furigana</div>
               <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">Pak Guru Tanaka orangnya baik hati.</div>
               <div class="divider"></div>
-              <button class="btn btn-secondary" style="min-height:44px;font-size:13px;">✨ Buat Kalimat + Furigana AI</button>
+              <button class="btn btn-secondary" style="min-height:44px;font-size:13px;">Buatkan contoh kalimat (AI)</button>
             </div>
             <div class="card">
               <div class="eyebrow" style="color:var(--accent-text);">Cerita Saya (Mnemonik Pribadi)</div>
               <div class="field-input" style="height:auto;padding:10px 12px;color:var(--text-ink);line-height:1.45;margin-bottom:10px;">Orang yang lahir (生) lebih dulu (先) membimbing kita sebagai guru (sensei).</div>
               <div style="display:flex;gap:8px;">
-                <button class="btn btn-secondary" style="min-height:42px;font-size:12px;">✨ Buat Cerita AI</button>
-                <button class="btn btn-primary" style="min-height:42px;font-size:12px;">Simpan Cerita</button>
+                <button class="btn btn-secondary" style="min-height:42px;font-size:12px;">Buatkan cerita (AI)</button>
+                <button class="btn btn-primary" style="min-height:42px;font-size:12px;">Simpan cerita</button>
               </div>
             </div>
           </div>
-          <div class="footer-cta"><button class="btn btn-secondary" onclick="go('02')">Uji Lagi di Sesi Berikutnya</button></div>
+          <div class="footer-cta"><button class="btn btn-secondary" onclick="go('02')">Ulangi di sesi berikutnya</button></div>
           ${bottomSafeOnly()}`;
       } else if (state.screen === '07') {
         const isDusk = document.documentElement.getAttribute('data-theme') === 'dusk';
+        const seg = (items, on) => `<div class="seg-group">${items.map((v) => `<button class="seg-btn ${v === on ? 'active' : ''}">${v}</button>`).join('')}</div>`;
+        const label = (t) => `<div style="font-size:13px;font-weight:500;margin-bottom:6px;">${t}</div>`;
+        const row = (t, v, to) => `<button class="setting-row" ${to ? `onclick="go('${to}')"` : ''}><span>${t}</span><span class="setting-val">${v}</span></button>`;
+        const head = (t) => `<div class="eyebrow" style="margin:4px 0 -6px;">${t}</div>`;
         root.innerHTML = `
           ${statusBar()}
           <div class="app-bar">
             <div><div class="app-kicker">設定 · PREFERENSI</div><h1 class="app-title">Pengaturan</h1></div>
-            <span class="badge">v0.9.1</span>
+            <span class="badge">v0.10.1</span>
           </div>
           <div class="content">
-            <div class="eyebrow" style="margin-bottom:-6px;">Sesi Harian</div>
+            ${head('Sesi Harian')}
             <div class="card" style="display:flex;flex-direction:column;gap:12px;">
-              <div>
-                <div style="font-size:13px;font-weight:500;margin-bottom:6px;">Tema warna</div>
-                <div class="seg-group">
-                  <button class="seg-btn ${!isDusk ? 'active' : ''}" onclick="setTheme('washi')">Indigo Terang</button>
-                  <button class="seg-btn ${isDusk ? 'active' : ''}" onclick="setTheme('dusk')">Indigo Gelap</button>
-                </div>
+              <div>${label('Kartu baru per hari')}${seg(['5', '10', '15', '20'], '10')}</div>
+              <div>${label('Soal per sesi')}${seg(['10 soal', '15 soal', '20 soal', '30 soal'], '20 soal')}</div>
+              <div>${label('Tema warna')}<div class="seg-group">
+                <button class="seg-btn ${!isDusk ? 'active' : ''}" onclick="setTheme('washi')">Indigo Terang</button>
+                <button class="seg-btn ${isDusk ? 'active' : ''}" onclick="setTheme('dusk')">Indigo Gelap</button>
+              </div></div>
               </div>
-              <div class="divider" style="margin:0;"></div>
-              <div>
-                <div style="font-size:13px;font-weight:500;margin-bottom:6px;">Algoritma SRS</div>
-                <div class="seg-group">
-                  <button class="seg-btn">Klasik 0–5</button>
-                  <button class="seg-btn active">FSRS Adaptif</button>
-                </div>
-              </div>
-              <div class="divider" style="margin:0;"></div>
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-size:13px;font-weight:500;">Mode ketik bacaan (Stage 2+)</span>
-                <span class="switch"><span class="switch-knob"></span></span>
-              </div>
-              <div class="divider" style="margin:0;"></div>
-              <div>
-                <div style="font-size:13px;font-weight:500;margin-bottom:6px;">Furigana kalimat contoh</div>
-                <div class="seg-group">
-                  <button class="seg-btn">Selalu</button>
-                  <button class="seg-btn active">Ketuk</button>
-                  <button class="seg-btn">Mati</button>
-                </div>
-              </div>
-            </div>
-            <div class="eyebrow" style="margin:4px 0 -6px;">AI Generator (DeepSeek)</div>
-            <div class="card" style="display:flex;flex-direction:column;gap:10px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <span style="font-size:13px;font-weight:500;">DeepSeek API Key (disimpan lokal saja)</span>
-                <span class="badge">Aktif</span>
-              </div>
-              <div class="field-input">•••••••• (tersimpan lokal)</div>
-              <div style="display:flex;gap:8px;">
-                <button class="btn btn-primary" style="min-height:42px;font-size:13px;">Simpan Kunci</button>
-                <button class="btn btn-secondary" style="min-height:42px;font-size:13px;">Tes Koneksi</button>
-              </div>
-            </div>
-            <div class="eyebrow" style="margin:4px 0 -6px;">Koleksi Kartu (CSV)</div>
-            <div class="setting-group">
-              <button class="setting-row" onclick="go('08')"><span>Impor CSV Anki (.csv)</span><span class="setting-val">623 kartu ${ICONS.chev}</span></button>
-            </div>
+            <div class="setting-group">${row('Bacakan soal otomatis', 'Aktif')}${row('Pilih suara', 'Default HP ▾')}${row('Aktifkan pengingat harian', 'Mati')}</div>
+            <div class="setting-group">${row('Pengaturan lanjutan', 'Klasik · Pilihan ▾')}${row('AI (DeepSeek)', 'Opsional ▾')}${row('Data & backup', 'Buka ▾', '08')}${row('Tentang', 'Buka ▾')}</div>
           </div>
           ${bottomNav('07')}`;
       } else if (state.screen === '08') {
@@ -793,15 +753,15 @@
               <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">477 KB · 698 baris data · 47 pelajaran</div>
             </div>
             <div class="stats-grid">
-              <div class="stat-tile"><div class="stat-lbl">Kartu Unik</div><div class="stat-val">623</div><div class="stat-sub">term + arti</div></div>
-              <div class="stat-tile"><div class="stat-lbl">Digabung</div><div class="stat-val">75</div><div class="stat-sub">duplikat sama</div></div>
-              <div class="stat-tile"><div class="stat-lbl">Error</div><div class="stat-val">0</div><div class="stat-sub">baris gagal</div></div>
+              <div class="stat-tile"><div class="stat-lbl">Kartu Unik</div><div class="stat-val">623</div><div class="stat-sub">kata + arti</div></div>
+              <div class="stat-tile"><div class="stat-lbl">Digabung</div><div class="stat-val">75</div><div class="stat-sub">baris kembar</div></div>
+              <div class="stat-tile"><div class="stat-lbl">Gagal</div><div class="stat-val">0</div><div class="stat-sub">baris ditolak</div></div>
             </div>
             <div class="banner banner-error">
               ${ICONS.warn}
               <div>
-                <div style="font-size:14px;font-weight:700;margin-bottom:3px;">Pemakaian Pribadi Saja</div>
-                <div style="font-size:12px;line-height:1.5;">Pastikan berkas CSV hanya dipakai pribadi bila lisensinya belum terverifikasi. Kartu diimpor lokal tanpa menimpa progres lama.</div>
+                <div style="font-size:14px;font-weight:700;margin-bottom:3px;">Hanya untuk pemakaian pribadi</div>
+                <div style="font-size:12px;line-height:1.5;">Kalau lisensi file ini belum jelas, pakai untuk dirimu sendiri. Impor tidak menimpa progres lama.</div>
               </div>
             </div>
             <div class="card">
@@ -811,23 +771,23 @@
             </div>
           </div>
           <div class="footer-cta">
-            <button class="btn btn-primary" onclick="go('09')">Impor 623 Kartu Lokal</button>
+            <button class="btn btn-primary" onclick="go('09')">Impor 623 kartu</button>
             <button class="btn btn-secondary" onclick="go('07')">Batal</button>
           </div>
           ${bottomSafeOnly()}`;
       } else if (state.screen === '09') {
         root.innerHTML = `
           ${statusBar()}
-          <div class="app-bar"><h1 class="app-title">Impor Selesai</h1><span class="badge">Lokal</span></div>
+          <div class="app-bar"><h1 class="app-title">Impor selesai</h1><span class="badge">Lokal</span></div>
           <div class="content">
             <div class="card" style="text-align:center;padding:24px 16px;">
               <div style="color:var(--status-success);margin-bottom:8px;">${ICONS.check}</div>
-              <div style="font-size:22px;font-weight:700;">623 Kartu Ditambahkan</div>
-              <div style="font-size:13px;color:var(--text-muted);margin-top:6px;">Tersimpan lokal di SQLite. Progres belajar lama tetap utuh.</div>
+              <div style="font-size:22px;font-weight:700;">623 kartu ditambahkan</div>
+              <div style="font-size:13px;color:var(--text-muted);margin-top:6px;">Kartu tersimpan di HP. Progres lama tetap utuh.</div>
             </div>
           </div>
           <div class="footer-cta">
-            <button class="btn btn-primary" onclick="go('01')">Mulai Drill di Beranda</button>
+            <button class="btn btn-primary" onclick="go('01')">Latihan sekarang</button>
           </div>
           ${bottomSafeOnly()}`;
       } else if (state.screen === '10') {
@@ -836,68 +796,52 @@
           <div class="app-bar">
             <div class="app-bar-left">
               <button class="icon-btn" aria-label="Kembali" onclick="go('01')">${ICONS.back}</button>
-              <div>
-                <div class="eyebrow" style="margin:0;color:var(--accent-text);">🎧 AUDIO SHADOWING</div>
-                <h1 class="app-title">Mode Motor</h1>
-              </div>
+              <div><div class="app-kicker">通勤 · AUDIO SHADOWING</div><h1 class="app-title">Mode Motor</h1></div>
             </div>
-            <span class="badge">Hands-Free</span>
+            <span class="badge">20 kata</span>
           </div>
           <div class="content">
+            <div><span class="badge" style="color:var(--status-success-text);background:var(--status-success-bg);">Suara offline: Jepang ✓ · Indonesia ✓</span></div>
             <div class="card" style="text-align:center;padding:20px 16px;">
-              <div class="eyebrow" style="color:var(--accent-text);">Kartu 2 / 23 · Sedang Diputar</div>
+              <span class="badge" style="color:var(--accent-text);">Siap diputar</span>
+              <div class="jp" style="font-size:14px;color:var(--text-muted);margin-top:12px;">あじ</div>
               <div class="hero-jp" style="font-size:64px;line-height:1.25;">味</div>
-              <div class="jp" style="font-size:15px;color:var(--text-muted);margin-top:4px;">あじ · aji</div>
-              <div style="font-size:19px;font-weight:700;margin-top:4px;">rasa</div>
-              <div class="badge" style="display:inline-block;margin-top:12px;color:var(--accent-text);">● Jeda tirukan (2.0 dtk)…</div>
+              <div style="font-size:17px;font-weight:700;">rasa</div>
+              <div style="display:flex;justify-content:center;gap:16px;align-items:center;margin:16px 0 12px;">
+                <button class="pill" style="width:54px;height:54px;">⏮</button>
+                <button class="btn btn-primary" style="width:72px;height:72px;border-radius:999px;">▶</button>
+                <button class="pill" style="width:54px;height:54px;">⏭</button>
+              </div>
+              <div style="font-size:12px;color:var(--text-muted);">Tetap jalan saat layar mati dan bisa dikendalikan dari intercom helm.</div>
             </div>
-            <div style="display:grid;grid-template-columns:72px 1fr 72px;gap:10px;">
-              <button class="btn btn-secondary">⏮</button>
-              <button class="btn btn-primary">⏸ Jeda</button>
-              <button class="btn btn-secondary">⏭</button>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
-              <button class="pill active">JP 1.0x</button>
-              <button class="pill active">ID 1.2x</button>
-              <button class="pill">Timer 15m</button>
-            </div>
-            <div class="card">
-              <div class="eyebrow">Pengaturan Audio & Sumber</div>
-              <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border-subtle);"><span>Sumber Kartu</span><strong style="color:var(--accent-text);">Jatuh Tempo + Baru</strong></div>
-              <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border-subtle);"><span>Ulangi Jepang</span><span style="color:var(--text-muted);">2× · + Contoh Kalimat</span></div>
-              <div style="display:flex;justify-content:space-between;font-size:13px;padding-top:6px;"><span>Auto-Streak ≥ 5 Kartu</span><strong style="color:var(--status-success-text);">Aktif · Headset OK</strong></div>
-            </div>
-          </div>
-          <div class="footer-cta">
-            <button class="btn" style="background:var(--status-error);color:#fff;" onclick="go('01')">Hentikan Mode Motor</button>
+            <div class="card"><div style="font-size:13px;font-weight:600;margin-bottom:8px;">Sumber playlist</div><div class="seg-group"><button class="seg-btn active">Dipelajari</button><button class="seg-btn">Per Bab</button><button class="seg-btn">Lemah</button></div></div>
+            <div class="card" style="display:flex;justify-content:space-between;font-size:13px;"><strong>Atur audio & timer</strong><span style="color:var(--accent-text);">1.0x JP · 1.2x ID · 2.5d ▾</span></div>
           </div>
           ${bottomSafeOnly()}`;
       } else if (state.screen === '11') {
+        const small = 'min-height:44px;font-size:12px;';
         root.innerHTML = `
           ${statusBar()}
-          <div class="app-bar"><h1 class="app-title">Telusuri</h1><span class="badge">16 kartu</span></div>
+          <div class="app-bar"><div><div class="app-kicker">探索 · KOLEKSI KARTU</div><h1 class="app-title">Telusuri</h1></div><span class="badge">674 kartu</span></div>
           <div class="content">
             <div><button class="pill" style="padding:0 14px;color:var(--accent-text);" onclick="go('05')">← Semua Pelajaran</button></div>
             <div class="card">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-                <div><div class="eyebrow" style="margin:0;">Pelajaran 05</div><div style="font-size:16px;font-weight:700;">Salam & Kalimat Wajib</div></div>
-                <span class="badge">4/16 hafal</span>
+                <div><div class="eyebrow" style="margin:0;">Koleksi Kotoba</div><div style="font-size:16px;font-weight:700;">OpenJLPT N5</div></div>
+                <span class="badge">0/674 hafal</span>
               </div>
-              <div class="progress-track" style="margin:10px 0 12px;"><div class="progress-fill" style="width:25%;"></div></div>
-              <button class="btn btn-primary" onclick="go('02')">Latih Bab Ini</button>
-              <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:8px;margin-top:8px;">
-                <button class="btn btn-secondary" style="min-height:44px;font-size:12px;">✓ Tandai Semua Hafal</button>
-                <button class="btn btn-secondary" style="min-height:44px;font-size:12px;">Pilih Beberapa</button>
+              <div class="progress-track" style="margin:10px 0 12px;"><div class="progress-fill" style="width:0;"></div></div>
+              <button class="btn btn-primary" onclick="go('02')">Latih bab ini</button>
+              <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:8px;margin-top:8px;">
+                <button class="btn btn-secondary" style="${small}">Hafal semua (674)</button>
+                <button class="btn btn-secondary" style="${small}">Pilih Beberapa</button>
+                <button class="btn btn-secondary" style="${small}">Tambah kartu (AI)</button>
+                <button class="btn btn-secondary" style="${small}">Cerita AI (674)</button>
               </div>
-              <button class="btn btn-secondary" style="min-height:44px;font-size:12px;margin-top:8px;">✨ Buat Mnemonik AI Se-Bab</button>
             </div>
-            <div class="card card-click" onclick="go('06')">
-              <div class="jp" style="font-size:16px;font-weight:700;">ありがとうございます</div>
-              <div style="font-size:12px;color:var(--text-muted);margin:3px 0 6px;">arigatou gozaimasu · Terima kasih (sopan)</div>
-              ${stageHtml(4, 'Dikuasai')}
-            </div>
+            ${[['会う', 'あう', 'bertemu'], ['青', 'あお', 'biru']].map(([t, k, m]) => `<button class="card card-click" style="text-align:left;" onclick="go('06')"><div class="jp" style="font-size:18px;font-weight:700;">${t} <span style="font-size:12px;color:var(--text-muted);">${k}</span></div><div style="font-size:13px;margin:2px 0 6px;">${m}</div>${stageHtml(0, 'Baru')}</button>`).join('')}
           </div>
-          ${bottomNav('browse')}${bottomSafeOnly(true)}`;
+          ${bottomNav('05')}`;
       } else if (state.screen === '12') {
         root.innerHTML = `
           ${statusBar()}
@@ -906,8 +850,8 @@
             <div class="card">
               <div class="eyebrow" style="color:var(--accent-text);">Latihan Kalimat Rumpang</div>
               <div style="font-size:16px;font-weight:700;margin-bottom:10px;">36 Soal Partikel N5 Bebas Ambigu</div>
-              <button class="btn btn-primary" onclick="go('02')">Latih Partikel N5 (36 soal)</button>
-              <button class="btn btn-secondary" style="min-height:44px;font-size:12px;margin-top:8px;">✨ Buat Soal Partikel AI</button>
+              <button class="btn btn-primary" onclick="go('02')">Latih partikel N5 (36 soal)</button>
+              <button class="btn btn-secondary" style="min-height:44px;font-size:12px;margin-top:8px;">Buat soal baru (AI)</button>
             </div>
             <div class="eyebrow" style="margin:4px 0 0;">Panduan 12 Partikel Inti N5</div>
             ${[
@@ -923,7 +867,7 @@
                 <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">${id}</div>
               </div>`).join('')}
           </div>
-          ${bottomNav('browse')}${bottomSafeOnly(true)}`;
+          ${bottomNav('05')}`;
       } else if (state.screen === '13') {
         root.innerHTML = `
           ${statusBar()}
@@ -932,43 +876,42 @@
               <button class="icon-btn" aria-label="Kembali" onclick="go('05')">${ICONS.back}</button>
               <h1 class="app-title">Detail Kartu</h1>
             </div>
-            <span class="badge">N5 · #18</span>
+            <span class="badge">#1 · N5</span>
           </div>
           <div class="content">
             <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;">
               <button class="pill" style="padding:0 12px;min-height:36px;color:var(--accent-text);">‹ Sebelumnya</button>
-              <strong style="font-size:12px;color:var(--text-muted);">18 / 108</strong>
+              <strong style="font-size:12px;color:var(--text-muted);">1 / 307</strong>
               <button class="pill" style="padding:0 12px;min-height:36px;color:var(--accent-text);">Berikutnya ›</button>
             </div>
             <div class="card" style="text-align:center;">
-              <div class="hero-jp" style="font-size:50px;line-height:1.2;">休</div>
-              <div class="jp" style="font-size:13px;color:var(--text-muted);margin-top:4px;">きゅう · やす.む · istirahat, libur</div>
+              <div class="jp" style="font-size:12px;color:var(--text-muted);">ひと-、ひと.つ · イチ、イツ</div>
+              <div class="hero-jp" style="font-size:50px;line-height:1.2;">一</div>
+              <div style="font-size:12px;color:var(--text-muted);">1 goresan · Radikal 一</div>
+              <div style="margin-top:10px;"><button class="speak-pill">🔊 Dengar</button></div>
             </div>
             <div class="card">
-              <div class="eyebrow">Komponen Kanji (Ketuk untuk Bunyi)</div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                <div class="jp" style="padding:8px 10px;border-radius:10px;background:var(--bg-canvas);border:1px solid var(--border-subtle);font-size:12px;font-weight:600;">亻 にんべん · orang 🔊</div>
-                <div class="jp" style="padding:8px 10px;border-radius:10px;background:var(--bg-canvas);border:1px solid var(--border-subtle);font-size:12px;font-weight:600;">木 き · pohon 🔊</div>
-              </div>
-            </div>
-            <div class="card" style="border-color:var(--accent-indicator);">
-              <div class="eyebrow" style="color:var(--accent-text);">Jembatan Keledai (Cara Hafal)</div>
-              <div style="font-size:10px;font-weight:700;color:var(--text-muted);">👁️ VISUAL ARTI</div>
-              <div style="font-size:12px;line-height:1.45;margin:3px 0 8px;">Orang (亻) bersandar di bawah pohon (木) rindang untuk beristirahat.</div>
-              <div style="border-top:1px solid var(--border-subtle);padding-top:8px;font-size:10px;font-weight:700;color:var(--text-muted);">🔊 JEMBATAN BACAAN</div>
-              <div style="font-size:12px;line-height:1.45;margin-top:3px;">KYUU (きゅう): istirahat bikin antrean ("kyuu") kerja berhenti sejenak.</div>
+              <div class="eyebrow">Arti</div><div style="font-size:16px;font-weight:700;">satu</div>
+              <div class="divider"></div>
+              <div class="eyebrow" style="color:var(--accent-text);">Komponen Kanji</div><div class="jp" style="font-size:13px;">一 いち · satu / garis 🔊</div>
+              <div class="divider"></div>
+              <div class="eyebrow" style="color:var(--accent-text);">Jembatan Keledai (Komponen)</div>
+              <div style="font-size:12px;line-height:1.45;margin-bottom:8px;"><strong>GAMBARAN ARTI</strong><br>Sebatang jari telunjuk direntangkan lurus mendatar di udara untuk menunjukkan angka satu.</div>
+              <div class="jp" style="font-size:12px;line-height:1.45;"><strong>CARA INGAT BACAAN</strong><br>Cukup ICIP (いち · ichi) satu suap saja kuenya.</div>
+              <div class="divider"></div>
+              <div class="eyebrow" style="color:var(--accent-text);">Catatan</div><div class="jp" style="font-size:12px;">Onyomi: イチ、イツ · Kunyomi: ひと-、ひと.つ · Radikal: 一 · 1 goresan · Kartu fisik #1 (N5)</div>
             </div>
           </div>
           <div class="footer-cta" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-            <button class="btn btn-secondary" style="font-size:13px;">Tandai Sudah Hafal</button>
-            <button class="btn btn-primary" style="font-size:13px;" onclick="go('14')">✓ Hafal & Lanjut ›</button>
+            <button class="btn btn-secondary" style="font-size:13px;">Tandai hafal</button>
+            <button class="btn btn-primary" style="font-size:13px;" onclick="go('14')">Hafal & lanjut ›</button>
           </div>
           ${bottomSafeOnly()}`;
       } else if (state.screen === '14') {
         root.innerHTML = `
           ${statusBar()}
           <div class="app-bar">
-            <div class="app-bar-left"><button class="icon-btn" aria-label="Tutup" onclick="go('01')">${ICONS.close}</button><h1 class="app-title">4 / 15</h1></div>
+            <div class="app-bar-left"><button class="icon-btn" aria-label="Tutup" onclick="go('01')">${ICONS.x}</button><h1 class="app-title">4 / 15</h1></div>
             <span class="badge">Kanji</span>
           </div>
           <div class="content">
@@ -976,7 +919,7 @@
             <div class="banner banner-error">
               ${ICONS.x}
               <div>
-                <div style="font-size:14px;font-weight:700;">Salah · Jawaban: menunggu</div>
+                <div style="font-size:14px;font-weight:700;">Belum tepat · Jawaban: menunggu</div>
                 <div style="font-size:12px;">Pilihanmu: membawa</div>
               </div>
             </div>
@@ -992,7 +935,7 @@
                   <div style="font-size:11px;color:var(--status-error-text);">membawa · も.つ</div>
                 </div>
               </div>
-              <button class="btn btn-secondary" style="min-height:44px;font-size:12px;margin-top:10px;">✨ Trik Bedakan (AI)</button>
+              <button class="btn btn-secondary" style="min-height:44px;font-size:12px;margin-top:10px;">Cara membedakan (AI)</button>
             </div>
             <div class="card">
               <div class="eyebrow">Contoh Kotoba (Ketuk untuk Bunyi)</div>
@@ -1002,6 +945,33 @@
           </div>
           <div class="footer-cta"><button class="btn btn-primary" onclick="go('04')">Lanjut</button></div>
           ${bottomSafeOnly()}`;
+      } else if (state.screen === '15') {
+        const shade = ['var(--bg-surface-alt)', '#C8D8FA', '#7FA0E6', 'var(--accent-indicator)', 'var(--accent-primary)'];
+        const heat = Array.from({ length: 111 }, (_, d) => `<i style="display:block;aspect-ratio:1;border-radius:3px;background:${shade[d < 50 || (d * 7) % 9 === 0 ? 0 : 1 + ((d * 13) % 4)]};"></i>`).join('');
+        const bars = [['Hari ini', 24], ['Min', 9], ['Sen', 17], ['Sel', 5], ['Rab', 12], ['Kam', 21], ['Jum', 8]].map(([d, n]) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:10px;"><span>${n}</span><div style="width:100%;height:${n * 2}px;border-radius:4px;background:var(--accent-indicator);"></div><span style="color:var(--text-muted);">${d}</span></div>`).join('');
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar"><div><div class="app-kicker">進歩 · PROGRES</div><h1 class="app-title">Progres</h1></div></div>
+          <div class="content">
+            <div class="card"><div style="display:flex;justify-content:space-between;"><span class="eyebrow">Aktivitas 16 Minggu</span><span style="font-size:11px;color:var(--accent-text);">6 hari beruntun · terbaik 14</span></div><div style="display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,auto);grid-template-columns:repeat(16,1fr);gap:3px;">${heat}</div></div>
+            <div class="card"><div class="eyebrow">Jatuh Tempo 7 Hari ke Depan</div><div style="display:flex;gap:8px;align-items:flex-end;">${bars}</div></div>
+            <div class="card"><div class="eyebrow">Hafal per Jenis</div>${[['Kana', '172 / 208', 83], ['Kanji', '41 / 307', 13], ['Kotoba', '88 / 1.304', 7]].map(([k, v, w]) => `<div style="display:flex;justify-content:space-between;font-size:13px;margin:6px 0 4px;"><span>${k}</span><span style="color:var(--text-muted);">${v}</span></div><div class="progress-track"><div class="progress-fill" style="width:${w}%;"></div></div>`).join('')}<div class="divider"></div><div style="display:flex;justify-content:space-between;font-size:13px;"><span>Retensi 30 hari</span><span style="color:var(--accent-text);">87% · target FSRS 90%</span></div></div>
+            <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;"><span class="eyebrow" style="color:var(--status-error-text);">Kartu Lemah (8)</span><button class="pill" style="padding:0 12px;" onclick="go('02')">Latih semua</button></div>${[['待', 'salah 4× · tertukar dengan 持'], ['会社員', 'salah 3× · karyawan kantor']].map(([t, sub]) => `<button class="setting-row" onclick="go('06')"><span class="jp" style="font-size:18px;">${t}</span><span style="font-size:12px;color:var(--text-muted);">${sub}</span></button>`).join('')}</div>
+          </div>
+          ${bottomNav('15')}`;
+      } else if (state.screen === '16') {
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar"><div><div class="app-kicker">探索 · KOLEKSI KARTU</div><h1 class="app-title">Telusuri</h1></div><span class="badge">307 kartu</span></div>
+          <div class="content">
+            <div class="seg-group"><button class="seg-btn active">Semua 307</button><button class="seg-btn">N5 · 108</button><button class="seg-btn">N4 · 199</button></div>
+            <div class="card"><div style="font-size:12px;color:var(--text-muted);">0/307 hafal</div><div class="progress-track" style="margin:8px 0 12px;"><div class="progress-fill" style="width:0;"></div></div>
+              <button class="btn btn-primary" onclick="go('02')">Latih semua kanji</button>
+              <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:8px;margin-top:8px;"><button class="btn btn-secondary" style="min-height:44px;font-size:12px;">Hafal semua (307)</button><button class="btn btn-secondary" style="min-height:44px;font-size:12px;">Pilih Beberapa</button></div>
+              <button class="btn btn-secondary" style="min-height:44px;font-size:12px;margin-top:8px;">Cerita AI kanji (307)</button></div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;">${[...'一二三四五六七八九十百千万私母'].map((k, i) => `<button class="pill" style="height:60px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;" onclick="go('13')"><span class="jp" style="font-size:22px;font-weight:700;">${k}</span><span style="font-size:10px;color:var(--text-muted);">#${i + 1}</span></button>`).join('')}</div>
+          </div>
+          ${bottomNav('05')}`;
       }
     }
 

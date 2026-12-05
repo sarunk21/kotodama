@@ -1,10 +1,10 @@
-# DESIGN.md — Sistem Desain & Prototipe Kotodama (`Indigo Ink · v0.9.1`)
+# DESIGN.md — Sistem Desain & Prototipe Kotodama (`Indigo Ink · v0.10.0`)
 
 Dokumen ini mendefinisikan **bahasa visual** Kotodama serta cara menyinkronkan berkas desain native FigCraft (`0.18.1`) dan prototipe HTML interaktifnya.
 
 - Berkas desain native: [design/kotodama.figcraft](../design/kotodama.figcraft)
 - Skrip generator: [design/build-figcraft.js](../design/build-figcraft.js) (Node tanpa dependency eksternal)
-- Pratinjau PNG: [design/exports/screens/](../design/exports/screens/) (2×, 14 layar) dan [design/exports/design-system/](../design/exports/design-system/) (3 artboard)
+- Pratinjau PNG: [design/exports/screens/](../design/exports/screens/) (2×, 16 artboard) dan [design/exports/design-system/](../design/exports/design-system/) (3 artboard)
 - Prototipe interaktif browser: [design/prototype/index.html](../design/prototype/index.html) (mendukung toggle *Indigo Terang / Indigo Gelap* & *Safe Area Overlay*)
 
 ---
@@ -17,6 +17,8 @@ Dokumen ini mendefinisikan **bahasa visual** Kotodama serta cara menyinkronkan b
 4. **Umpan balik multi-modal.** Benar/salah selalu menggabungkan **ikon vektor + teks + warna**, dan setelah menjawab soal pilihan ganda, 4 tombol opsi disembunyikan agar layar umpan balik bersih.
 5. **Progressive Disclosure.** Pengaturan lanjutan, kartu AI, dan editor *Cerita Saya* terlipat rapi hingga dibutuhkan.
 6. **Performa WebView 60 fps.** Tanpa `backdrop-filter` atau bayangan berat pada daftar gulir.
+
+7. **Font sistem (D-034).** Aplikasi memakai font bawaan HP (Roboto di Android); Inter tidak dibundel. Artboard FigCraft memakai `Roboto`, teks Jepang `Yu Gothic UI`.
 
 ---
 
@@ -52,7 +54,7 @@ Seluruh pasangan teks & indikator UI diuji otomatis oleh `CONTRAST_CHECKS` di `d
 - **Top Safe Area:** `48 px` (`y: 0..48`) — hanya status bar, bebas elemen interaktif.
 - **App Bar:** `56 px` (`y: 48..104`) — tombol kembali/tutup minimal `44×44 px`.
 - **Content Safe Zone:** gutter kiri-kanan `20 px` (`contentW = 350 px`).
-- **Bottom Nav:** `64 px` (`y: 746..810`), 3 tab (*Beranda, Telusuri, Pengaturan*). Disembunyikan pada layar Drill, Mode Motor, Detail Kartu, dan Impor CSV.
+- **Bottom Nav:** `64 px` (`y: 746..810`), 4 tab (*Beranda, Telusuri, Progres, Pengaturan*). Disembunyikan pada layar Drill, Mode Motor, Detail Kartu, dan Impor CSV.
 - **Mini-Player Mode Motor:** mengambang solid `--primary` tepat di atas Bottom Nav (`bottom: 76 px`) ketika sesi audio aktif.
 - **Bottom Safe Area:** `34 px` (`y: 810..844`) — area gesture bar Android.
 
@@ -65,24 +67,26 @@ Seluruh pasangan teks & indikator UI diuji otomatis oleh `CONTRAST_CHECKS` di `d
 
 ---
 
-## 5. Katalog 14 Layar Mobile (`v0.9.1`)
+## 5. Katalog Layar Mobile (`v0.10.0`: 16 layar)
 
 | Layar | Nama | Ringkasan Komponen |
 | :--- | :--- | :--- |
-| `01` | `01 Beranda` | Kicker `ことだま`, banner *Lanjutkan Sesi*, 3 StatTile, *Sesi Harian* (`15 soal` + bar progres 2-lapis), 2 quick tile (`Mode Motor` & `Drill Pendengaran`), & **Mini-Player Mode Motor** |
+| `01` | `01 Beranda` | Chip streak di app bar, kartu *Hari Ini* (jumlah siap + rincian), pemilih mode di atas satu CTA (*Lanjutkan sesi* / *Mulai latihan*), tautan *Mulai sesi baru*, banner kartu lemah, 3 tombol cepat (`Mode Motor · Dengar · Kilat 5 soal`), kartu progres ringkas, & **Mini-Player Mode Motor** |
 | `02` | `02 Drill` | Progress bar sesi, kartu soal bersih, tombol `Dengar`, & 4 opsi pilihan ganda 1 kolom |
 | `03` | `03 Drill — Umpan Balik` | Banner Benar + speaker, kartu detail term, *Cerita Saya*, contoh kalimat `<ruby>` + CTA `Lanjut` (opsi MCQ disembunyikan) |
 | `04` | `04 Ringkasan Sesi` | Skor akhir, daftar kartu yang salah, CTA `Ulangi`, `Mulai Sesi Baru`, & `Kembali ke Beranda` |
-| `05` | `05 Telusuri` | Pencarian, 5 pil filter (`Semua · Kana · Kanji · Kotoba · Partikel`), badge `✓ Pilih`, daftar kartu + indikator SRS 5 titik |
-| `06` | `06 Detail Kartu` | Bar flashcard `‹ Sebelumnya · 2 / 16 · Berikutnya ›`, hero `<ruby>` + `Dengar`, info Anti-Manja, `Cerita Saya`, & footer `Tandai Sudah Hafal` + `✓ Hafal & Lanjut ›` |
-| `07` | `07 Pengaturan` | Badge `v0.9.1`, Tema Indigo, TTS otomatis, *Pengingat Harian (Offline)* + pil auto-skip, & accordion `Preferensi Lanjutan` / `AI Generator` |
+| `05` | `05 Telusuri` | Pencarian, 6 pil filter (`Semua · Kana · Kanji · Kotoba · Partikel · Lemah`), badge jumlah + `✓ Pilih`, daftar kartu + indikator SRS 5 titik |
+| `06` | `06 Detail Kartu` | Bar flashcard `‹ Sebelumnya / Berikutnya ›`, hero + `Dengar`, kartu `ARTI` + contoh kalimat, baris `+ Catatan Pribadi & ✨ AI`, kartu status SRS, & footer `Tandai Sudah Hafal` + `✓ Hafal & Lanjut ›` |
+| `07` | `07 Pengaturan` | Badge `v0.10.0`; grup *Sesi Harian* (kartu baru, ukuran sesi, tema), grup suara & pengingat (`Pilih suara`, `Jadwal pengingat` dilipat), grup `Preferensi Lanjutan · AI Generator · Data (CSV & Backup) · Tentang` dilipat |
 | `08` | `08 Impor CSV` | Pratinjau parsing RFC 4180 `623` kartu unik, banner peringatan pemakaian pribadi, & pratinjau GUID |
 | `09` | `09 Impor Selesai` | Konfirmasi simpan ke SQLite lokal & tombol kembali berlatih |
-| `10` | `10 Mode Motor (Shadowing)` | Hero kartu aktif (`味 · あじ · rasa`), indikator fase `Jeda tirukan…`, kontrol `⏮ / ⏸ Jeda / ⏭`, chip kecepatan `JP 1.0x` / `ID 1.2x` + `Timer`, & panel pengaturan audio |
-| `11` | `11 Telusuri — Bab Kotoba` | Header `PELAJARAN 05`, bar progres 2-lapis, CTA `Latih Bab Ini`, aksi ganda `✓ Tandai Semua Hafal` + `Pilih Beberapa`, `✨ Buat Mnemonik AI Se-Bab`, & daftar kartu bab |
+| `10` | `10 Mode Motor (Shadowing)` | Status suara offline, hero kartu + kontrol `⏮ / ▶ / ⏭`, *Sumber Playlist* (`Dipelajari / Per Bab / Lemah`), & `Atur Audio & Timer` |
+| `11` | `11 Telusuri — Bab Kotoba` | `KOLEKSI KOTOBA` + bar progres, 4 aksi (`Latih bab ini`, `Hafal semua`, `Tambah kartu (AI)`, `Cerita AI`), & daftar kartu bab |
 | `12` | `12 Telusuri — Partikel N5` | Kartu hero `Latih Partikel N5 (36 soal)` + `✨ Buat Soal Partikel AI`, serta daftar `PANDUAN 12 PARTIKEL INTI N5` bebas overflow |
-| `13` | `13 Detail Kanji` | Bar flashcard `‹ Sebelumnya / Berikutnya ›`, hero Kanji `休`, **`KOMPONEN KANJI`** ber-furigana + speaker, **`JEMBATAN KELEDAI`** 2 baris (`👁️ VISUAL ARTI` & `🔊 JEMBATAN BACAAN`), & `KATA TERKAIT` |
+| `13` | `13 Detail Kanji` | Bar flashcard, hero Kanji + goresan/radikal, kartu `ARTI` berisi `KOMPONEN KANJI`, `JEMBATAN KELEDAI` 2 baris, & `CATATAN` |
 | `14` | `14 Drill Kanji — Umpan Balik` | Banner `Salah · Pilihanmu: ...`, kartu 2 kolom **`KANJI TERTUKAR · BANDINGKAN`** (`待` vs `持` + `✨ Trik Bedakan (AI)`), **`CONTOH KOTOBA`** tap-to-speak, & CTA `Lanjut` |
+| `15` | `15 Progres` | Heatmap 16 minggu, jatuh tempo 7 hari, hafal per jenis + retensi 30 hari, & daftar kartu lemah |
+| `16` | `16 Telusuri — Kanji` | Segmen `Semua / N5 / N4`, panel aksi, & grid kanji 5 kolom |
 
 ---
 
@@ -97,3 +101,13 @@ $fc = "C:\Program Files\ArtCraft\FigCraft\figcraft-cli.exe"
 & $fc export design/kotodama.figcraft --page Screens -o design/exports/screens --format png --scale 2
 & $fc export design/kotodama.figcraft --page "Design System" -o design/exports/design-system --format png
 ```
+
+---
+
+## Panduan teks antarmuka (`v0.10.0`)
+
+- Huruf besar hanya di awal kalimat untuk judul dan tombol (`Mulai sesi baru`), kecuali label kecil huruf kapital.
+- Satu istilah untuk satu hal: *latihan* / *sesi* (bukan "drill"), *hafal*, *kartu lemah*, *cerita* (mnemonik).
+- Tombol dimulai dengan kata kerja dan menyebut hasilnya. Konfirmasi memakai nama aksinya, bukan "Ya".
+- Tanpa emoji hias dan tanpa tanda pisah panjang. Tanda `✓` hanya untuk status.
+- Pesan menjelaskan apa yang terjadi dan langkah berikutnya, tanpa istilah teknis (SQLite, parsing, stage).

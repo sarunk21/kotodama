@@ -11,7 +11,7 @@ Panduan ini ditujukan bagi pengembang yang ingin membangun ulang Kotodama dari k
 ## Perintah Build & Verifikasi (PowerShell)
 
 ```powershell
-# 1. Format, 22 Golden Tests (+ xtask tests), dan Clippy (0 warning)
+# 1. Format, tes, dan Clippy (0 warning)
 cargo fmt --check
 cargo test --workspace
 cargo clippy -p kotodama-core -p kotodama-xtask -- -D warnings

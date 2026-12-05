@@ -1,4 +1,4 @@
-# SPEC.md — Spesifikasi Produk Kotodama (`v0.9.1`)
+# SPEC.md — Spesifikasi Produk Kotodama (`v0.10.1`)
 
 Dokumen ini menjawab **APA** yang dibangun. Cara membangunnya ada di [ARCHITECTURE.md](ARCHITECTURE.md); bahasa visualnya di [DESIGN.md](DESIGN.md); urutan dan status rilis di [ROADMAP.md](ROADMAP.md).
 
@@ -29,7 +29,7 @@ Platform: **Android** (APK via Capacitor 8) dan **Web/PWA** (preview browser; pe
 
 ---
 
-## 4. Daftar Fitur Terpasang (`v0.9.1`) & Backlog
+## 4. Daftar Fitur Terpasang (`v0.10.0`) & Backlog
 
 | ID | Fitur | Status / Rilis |
 | :--- | :--- | :--- |
@@ -56,6 +56,9 @@ Platform: **Android** (APK via Capacitor 8) dan **Web/PWA** (preview browser; pe
 | F-23 | **149 Komponen Kanji Ber-Furigana & Bersuara** + **Kanji Confuser** + **`CONTOH KOTOBA`** tap-to-speak | **Terpasang** (`v0.9.0`–`v0.9.1`) |
 | F-24 | **Partikel N5:** Panduan 12 partikel inti + 36 soal `ParticleCloze` bebas ambigu | **Terpasang** (`v0.9.0`) |
 | F-25 | **Navigasi Flashcard Detail Kartu:** `‹ Sebelumnya / Berikutnya ›`, *swipe* horizontal, auto-TTS, `✓ Hafal & Lanjut ›` | **Terpasang** (`v0.9.1`) |
+| F-26 | **Tab Progres:** heatmap 16 minggu, jatuh tempo 7 hari, hafal per jenis, retensi 30 hari, daftar kartu lemah (dengan `tertukar dengan <kanji>` bila pernah salah pilih kanji, D-035) + `Latih semua` (angka dihitung dari event log `reviews`) | **Terpasang** (`v0.10.1`) |
+| F-27 | **Beranda satu-CTA** (D-033): chip streak, kartu *Hari Ini*, `Lanjutkan sesi` / `Mulai latihan`, banner kartu lemah, tombol cepat `Mode Motor · Dengar · Kilat 5 soal`, nav 4 tab | **Terpasang** (`v0.10.1`) |
+| F-28 | **Pengaturan ringkas** (suara, jadwal pengingat, CSV & Backup, Tentang dilipat) + daftar suara TTS satu baris per suara (varian `-local`/`-network` digabung, alias `-language` disembunyikan) | **Terpasang** (`v0.10.1`) |
 | F-15 | PWA persisten + offline penuh di browser desktop/mobile | **M5 (Berikutnya)** |
 | B-10 | Ekspansi konten JLPT N3+ | **Backlog** |
 
@@ -104,6 +107,7 @@ Kedua algoritma diturunkan **100% deterministik** dari event log `reviews` (`srs
 2. **FSRS Adaptif:** model *Difficulty–Stability–Retrievability* (target retensi 90%) dengan keluaran `stability_days`, `difficulty`, dan `retrievability_pct`.
 3. **Aksi Manual & Mode Motor:**
    - `qtype = "mark_known"` (`correct = 1`): mengangkat kartu ke `stage = MAX_STAGE` (`known_suspended = true`) agar tidak masuk antrean *due*, tanpa mengotori streak.
+   - Sejak `v0.10.0`, `mark_known`, `unmark_known`, dan `reset_due` tidak dihitung sebagai latihan (streak, heatmap, "sudah belajar hari ini").
    - `qtype = "unmark_known"`: mereset status kartu kembali ke `stage = 0`.
    - `qtype = "reset_due"`: menjadwalkan ulang kartu agar muncul pada sesi berikutnya (`stage = 1`, `is_due = true`).
    - `qtype = "commute_shadow"` (`srs_counted = 0`): dicatat oleh **Mode Motor** ketika total kartu selesai `>= 5` sehingga menghitung **streak** & mengaktifkan *auto-skip* pengingat harian.
@@ -124,7 +128,7 @@ Kedua algoritma diturunkan **100% deterministik** dari event log `reviews` (`srs
 
 ## 9. Backup & Privasi (`crates/core/src/backup.rs`)
 
-- Format JSON `kotodama-backup` (versi `1`) mengekspor `settings`, `reviews`, `user_notes`, dan `custom_cards`.
+- Format JSON `kotodama-backup` (versi `1`) mengekspor `settings`, `reviews`, `user_notes`, dan `custom_cards` (field `custom_cards` ada sejak `v0.10.0`; impor hanya menambah kartu yang belum ada di perangkat).
 - **Keamanan:** `deepseek_api_key` **selalu disaring keluar** saat ekspor backup.
 - Impor mendukung mode **merge** (deduplikasi `(card_guid, ts, session_id)` untuk `reviews`, `updated_at` terbaru untuk `user_notes`).
 

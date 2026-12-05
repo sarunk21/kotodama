@@ -12,6 +12,9 @@ Status saat ini:
 | M3 | Mnemonik + kalimat/furigana + listening + About lengkap | **LULUS** (28 Nov 2026, `v0.4.0`–`v0.4.3`) |
 | M4 | Hardening, performa, ukuran, rilis bertanda tangan | **LULUS** (28 Nov 2026, `v0.5.0`) |
 | Post-M4 (`v0.6.0`–`v0.9.1`) | FSRS, Active Recall, Notif 14-hari, Mode Motor, Partikel N5, 307 Mnemonik WaniKani-Indo | **LULUS** (29 Nov – 02 Des 2026, `v0.9.1`) |
+| `v0.10.0` | Beranda satu-CTA + tab Progres (D-033, `docs/PLAN-v0.10.0.md`) | **LULUS** (05 Des 2026, `v0.10.1`) |
+| `v0.11.0` | Backup otomatis, batalkan jawaban, akurasi partikel, dikte, perbaikan UI (`docs/PLAN-v0.11.0.md`) | Rencana, setelah `v0.10.0` LULUS |
+| `v0.12.0`–`v0.13.0` | Konjugasi & pola N5; Mode Baca + Simulasi JLPT | Rencana |
 | M5 | PWA persisten + offline | MENUNGGU / BERIKUTNYA |
 
 Bukti per checkpoint ditulis di `docs/CHECKPOINT-Mx.md` (format di `AGENTS.md` §7). Fakta terverifikasi ditulis di `docs/VERIFIED.md`.
