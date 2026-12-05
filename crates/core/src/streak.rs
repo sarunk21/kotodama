@@ -8,7 +8,7 @@ pub fn is_practice(ev: &ReviewEvent) -> bool {
     !matches!(
         ev.qtype.as_str(),
         "mark_known" | "unmark_known" | "reset_due"
-    )
+    ) && !crate::card::is_void_marker(ev)
 }
 
 fn practice_days(events: &[ReviewEvent], tz_offset_minutes: i32) -> BTreeSet<i64> {

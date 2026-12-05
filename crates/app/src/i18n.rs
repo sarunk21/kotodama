@@ -119,6 +119,7 @@ pub const DRILL_FREE_BADGE: &str = "Latihan bebas";
 pub const DRILL_CORRECT: &str = "Benar";
 pub const DRILL_WRONG: &str = "Belum tepat";
 pub const DRILL_NEXT: &str = "Lanjut";
+pub const DRILL_UNDO: &str = "Batalkan jawaban";
 pub const DRILL_FINISH: &str = "Lihat ringkasan";
 pub const DRILL_CLOSE_LABEL: &str = "Simpan & kembali ke Beranda";
 pub const DRILL_SPEAK_LABEL: &str = "Dengarkan pelafalan Jepang";

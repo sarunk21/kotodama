@@ -1,6 +1,6 @@
 # PLAN v0.11.0 → v0.13.0 — Perbaikan UI, Fitur Cepat, Fitur Besar
 
-Status: **IMPLEMENTASI** (A–D, paket pribadi, terjemahan contoh, dan cek pembaruan **LULUS** di `v0.11.4`, kata khusus deck LULUS di `v0.11.6`; E–H belum dikerjakan). Seluruh item disetujui Kautsar (05 Des 2026). Dikerjakan **setelah** `v0.10.0` ([PLAN-v0.10.0.md](PLAN-v0.10.0.md)) LULUS.
+Status: **IMPLEMENTASI** (05 Des malam: E selesai di kode; F, G, H **belum** dikerjakan karena `trunk` tidak ada di container cloud sehingga UI tidak bisa diperiksa visual; v0.12 baru mesin konjugasi di core) (A–D, paket pribadi, terjemahan contoh, dan cek pembaruan **LULUS** di `v0.11.4`, kata khusus deck LULUS di `v0.11.6`; E–H belum dikerjakan). Seluruh item disetujui Kautsar (05 Des 2026). Dikerjakan **setelah** `v0.10.0` ([PLAN-v0.10.0.md](PLAN-v0.10.0.md)) LULUS.
 
 ## Versi
 
@@ -43,9 +43,9 @@ Catatan web (05 Des): stage + "N review · N salah" **sudah ada**, tetapi di kar
 Bukti (05 Des 2026): golden test `golden_v0110_particle_accuracy_kanji_in_word_and_dates`; web 390×844: status "Belum pernah dilatih" / "Jadwal ulang: besok" / "Tidak dijadwalkan ulang", chip kanji 44 px lalu Back ke kotoba, kartu Partikel dan latihan partikel terlemah. FigCraft disinkronkan di Fase Verifikasi.
 
 ### E. Batalkan jawaban di Drill
-- [ ] Keputusan desain: event baru `qtype = "void"` yang menetralkan event sebelumnya **atau** hapus baris terakhir sebelum `Lanjut` (event-log harus tetap konsisten dengan backup merge)
-- [ ] Tombol "Batalkan" hanya di layar umpan balik, sebelum `Lanjut`
-- [ ] Tes: SRS, streak, dan backup merge tetap benar setelah undo
+- [x] Keputusan desain: event penanda `void:<ts_target>` (D-041); baris lama tidak dihapus
+- [x] Tombol "Batalkan jawaban" hanya di layar umpan balik, sebelum `Lanjut` (memulihkan snapshot sesi + soal ulang yang ditambahkan). Belum diuji di HP
+- [x] Tes: `golden_v0117_void_marker_neutralizes_answer_in_srs_streak_and_merge` (SRS, streak, merge backup lama)
 
 ### F. Perbaikan UI (dari audit, 05 Des 2026)
 - [ ] **Detail Kartu (06/13):** footer satu aksi "✓ Hafal & Lanjut ›"; "Tandai Sudah Hafal" ke menu ⋯; badge app bar diganti stage; ruang kosong diisi status SRS (B)
@@ -79,7 +79,7 @@ Bukti (05 Des 2026): golden test `golden_v0110_particle_accuracy_kanji_in_word_a
 ## v0.12.0 — Konjugasi & pola tata bahasa N5
 
 - [ ] Keputusan: sumber daftar kata kerja/sifat (dari kotoba OpenJLPT yang ada + aturan konjugasi milik proyek), kelompok (godan/ichidan/irregular), bentuk yang diuji (ます, て, ない, た, + い/な-adj)
-- [ ] Mesin konjugasi deterministik di `crates/core` (+ golden test untuk tiap kelompok & pengecualian 行く→行って, する, 来る)
+- [x] Mesin konjugasi deterministik di `crates/core/src/conjugation.rs` (+ `golden_v0120_conjugation_groups_and_exceptions`: tiap kelompok, 行く, する, 来る, ある, いい, 変える/帰る). Bug klasifikasi 変える terdeteksi lewat uji ke `content.json` dan sudah diperbaiki
 - [ ] Tipe soal baru (`QType`) untuk konjugasi; ketik (IME romaji) + fallback 4 opsi
 - [ ] Pola tata bahasa N5 (～たい, ～てください, ～ましょう, ～ています …) sebagai kalimat rumpang, konten asli milik proyek
 - [ ] Masuk SRS dengan guid baru (format guid lama tidak berubah)
@@ -131,7 +131,7 @@ Diperiksa 05 Des 2026 di `trunk serve` (viewport 390×844, data kosong karena we
   - [x] (`v0.11.3`) Sementara belum terisi: sembunyikan terjemahan yang bukan Indonesia (jangan tampilkan teks Inggris)
   - [x] (`v0.11.3`) Paket pribadi dari CSV pengguna (D-037). Koreksi hitungan: **semua** 1.288 contoh kotoba bawaan berbahasa Inggris, bukan ~1.075
   - [ ] CSV NTJ tetap lokal pribadi: hanya dipakai sebagai acuan gaya, tidak di-commit/di-bundle
-- [ ] **Contoh kalimat tidak pantas.** あそこ memakai 「先生、アソコがかゆいんです。」 (konotasi vulgar). Perlu daftar blokir/kurasi di pipeline + tinjau ulang kalimat lain.
+- [x] (diverifikasi 05 Des, tes `golden_v0117_bundled_content_has_no_vulgar_example`) **Contoh kalimat tidak pantas.** あそこ memakai 「先生、アソコがかゆいんです。」 (konotasi vulgar). Perlu daftar blokir/kurasi di pipeline + tinjau ulang kalimat lain.
 - [x] ~~Label Anti-Manja "Kanji hafal tanpa furigana" tampil walau kanjinya belum hafal (三 stage 0) → hanya tampil bila memang ada furigana yang disembunyikan.~~ → dipindah ke v0.10.0 (K-11/K-12)
 
 ### W-2. Beranda

@@ -8,7 +8,9 @@ use kotodama_core::backup::{
     AUTO_BACKUP_KEEP, UserNote, auto_backup_due, auto_backup_file_name, auto_backups_to_delete,
     export_backup, merge_reviews, parse_backup,
 };
-use kotodama_core::card::{Card, KanjiComponent, Kind, QType, ReviewEvent, SessionKind};
+use kotodama_core::card::{
+    Card, KanjiComponent, Kind, QType, ReviewEvent, SessionKind, effective_reviews, void_marker_for,
+};
 use kotodama_core::drill::{
     CommuteSource, CommuteTrack, DrillConfig, SessionState, advance_session,
     build_commute_playlist, build_confused_pairs_session, build_free_practice_session,
@@ -382,6 +384,8 @@ fn App() -> impl IntoView {
     let (pack_shadowed, set_pack_shadowed) = signal(HashSet::<String>::new());
     let (custom_cards, set_custom_cards) = signal(Vec::<Card>::new());
     let (reviews, set_reviews) = signal(Vec::<ReviewEvent>::new());
+    // Session before the answer on screen + the event it produced; lets "Batalkan" revert it (v0.11.7).
+    let (undo_snapshot, set_undo_snapshot) = signal(None::<(SessionState, ReviewEvent)>);
     let (user_notes, set_user_notes) = signal(BTreeMap::<String, UserNote>::new());
     let (note_draft, set_note_draft) = signal(String::new());
     let (tts_jp_ok, set_tts_jp_ok) = signal(true);
@@ -1027,7 +1031,7 @@ fn App() -> impl IntoView {
             match platform::db_open().await {
                 Ok(()) => {
                     if let Ok(revs) = platform::db_load_reviews().await {
-                        set_reviews.set(revs);
+                        set_reviews.set(effective_reviews(revs));
                     }
                     if let Ok(notes) = platform::db_load_user_notes().await {
                         let map: BTreeMap<String, UserNote> = notes
@@ -2552,10 +2556,12 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
         let now = platform::now_ms();
         let cards_vec = all_cards_untracked();
         let retry_seed = (now as u64) ^ ((sess.current_index as u64).wrapping_mul(0x517C_C1B7));
+        let before = sess.clone();
         let Some((is_correct, ev)) = submit_answer(&mut sess, idx, now, &cards_vec, retry_seed)
         else {
             return;
         };
+        set_undo_snapshot.set(Some((before, ev.clone())));
         finish_answer(sess, is_correct, ev, Some(idx), None, now, cards_vec);
     };
 
@@ -2576,14 +2582,49 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
         let now = platform::now_ms();
         let cards_vec = all_cards_untracked();
         let retry_seed = (now as u64) ^ ((sess.current_index as u64).wrapping_mul(0x517C_C1B7));
+        let before = sess.clone();
         let Some((is_correct, ev)) =
             submit_typed_answer(&mut sess, &raw, now, &cards_vec, retry_seed)
         else {
             return;
         };
+        set_undo_snapshot.set(Some((before, ev.clone())));
         let converted = kotodama_core::romaji_ime::romaji_to_hiragana_final(&raw);
         set_typed_answer.set(String::new());
         finish_answer(sess, is_correct, ev, None, Some(converted), now, cards_vec);
+    };
+
+    // Reverts the answer on the feedback screen: the event stays in the log but is neutralized
+    // by a `void:<ts>` marker, so SRS, streak, and backup merge stay consistent.
+    let on_undo_answer = move |_| {
+        let Some((before, target)) = undo_snapshot.get_untracked() else {
+            return;
+        };
+        if feedback.get_untracked().is_none() {
+            return;
+        }
+        platform::haptic_tap();
+        spawn_local(async move {
+            platform::tts_stop().await;
+        });
+        let marker = void_marker_for(&target, platform::now_ms());
+        set_undo_snapshot.set(None);
+        set_reviews.update(|r| {
+            r.retain(|e| {
+                !(e.card_guid == target.card_guid
+                    && e.ts == target.ts
+                    && e.session_id == target.session_id)
+            });
+        });
+        set_feedback.set(None);
+        set_confuser_ai_tip.set(None);
+        set_typed_answer.set(String::new());
+        set_active_session.set(Some(before.clone()));
+        schedule_recall_reveal();
+        spawn_local(async move {
+            let _ = platform::db_insert_review(&marker).await;
+            let _ = platform::db_save_session(&before).await;
+        });
     };
 
     let on_next_question = move |_| {
@@ -2817,7 +2858,11 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                 Ok(None) => set_banner_msg.set(Some(i18n::SETTINGS_IMPORT_CANCELLED.to_string())),
                 Ok(Some(text)) => match parse_backup(&text) {
                     Ok(backup) => {
-                        let existing = reviews.get_untracked();
+                        // Raw log (incl. void markers) so a voided answer is never re-inserted.
+                        let existing = match platform::db_load_reviews().await {
+                            Ok(raw) => raw,
+                            Err(_) => reviews.get_untracked(),
+                        };
                         let existing_keys: HashSet<(String, i64, String)> = existing
                             .iter()
                             .map(|r| (r.card_guid.clone(), r.ts, r.session_id.clone()))
@@ -2834,7 +2879,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                         for (k, v) in &backup.settings {
                             let _ = platform::db_set_setting(k, v).await;
                         }
-                        set_reviews.set(merged);
+                        set_reviews.set(effective_reviews(merged));
                         set_settings.update(|cur| {
                             for (k, v) in backup.settings {
                                 cur.insert(k, v);
@@ -5388,6 +5433,15 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     <button class="btn btn-primary" on:click=on_next_question>
                                         {if is_last { i18n::DRILL_FINISH } else { i18n::DRILL_NEXT }}
                                     </button>
+                                    {if undo_snapshot.get().is_some() {
+                                        view! {
+                                            <button class="btn btn-link" on:click=on_undo_answer>
+                                                {i18n::DRILL_UNDO}
+                                            </button>
+                                        }.into_any()
+                                    } else {
+                                        view! { <span></span> }.into_any()
+                                    }}
                                 </div>
                             }.into_any()
                         } else {

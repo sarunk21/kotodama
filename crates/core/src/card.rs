@@ -187,6 +187,50 @@ fn default_one() -> u8 {
     1
 }
 
+/// Prefix of the `qtype` of an undo marker event (`void:<target_ts>`), v0.11.7.
+pub const VOID_QTYPE_PREFIX: &str = "void:";
+
+/// Builds the marker that neutralizes `target` without deleting it from the append-only log.
+/// The marker's `ts` is strictly after the target so backup merge keeps both events.
+pub fn void_marker_for(target: &ReviewEvent, now_ms: i64) -> ReviewEvent {
+    ReviewEvent {
+        card_guid: target.card_guid.clone(),
+        ts: now_ms.max(target.ts.saturating_add(1)),
+        correct: 0,
+        qtype: format!("{VOID_QTYPE_PREFIX}{}", target.ts),
+        hinted: 0,
+        srs_counted: 0,
+        session_id: target.session_id.clone(),
+    }
+}
+
+pub fn is_void_marker(ev: &ReviewEvent) -> bool {
+    ev.qtype.starts_with(VOID_QTYPE_PREFIX)
+}
+
+/// Returns the events that really count: void markers and the events they neutralize are removed.
+/// A marker targets `(card_guid, target_ts, session_id)`; unparsable markers are dropped harmlessly.
+pub fn effective_reviews(events: Vec<ReviewEvent>) -> Vec<ReviewEvent> {
+    if !events.iter().any(is_void_marker) {
+        return events;
+    }
+    let voided: std::collections::HashSet<(String, i64, String)> = events
+        .iter()
+        .filter(|e| is_void_marker(e))
+        .filter_map(|e| {
+            let ts = e.qtype[VOID_QTYPE_PREFIX.len()..].parse::<i64>().ok()?;
+            Some((e.card_guid.clone(), ts, e.session_id.clone()))
+        })
+        .collect();
+    events
+        .into_iter()
+        .filter(|e| {
+            !is_void_marker(e)
+                && !voided.contains(&(e.card_guid.clone(), e.ts, e.session_id.clone()))
+        })
+        .collect()
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CardState {
     pub stage: u8,

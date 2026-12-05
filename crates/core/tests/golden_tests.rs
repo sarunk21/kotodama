@@ -1473,3 +1473,272 @@ fn golden_v0116_pack_adds_deck_words_and_filters_to_the_deck() {
     .expect("backup");
     assert!(!json.contains("ぬぺぽ"), "pack words stay out of backups");
 }
+
+#[test]
+fn golden_v0117_void_marker_neutralizes_answer_in_srs_streak_and_merge() {
+    use kotodama_core::card::{effective_reviews, is_void_marker, void_marker_for};
+
+    let day = MS_PER_DAY;
+    let t0 = 100 * day;
+    let right = ev("g1", t0, 1, 1, "s1");
+    let wrong = ev("g1", t0 + 1000, 0, 1, "s1");
+    let marker = void_marker_for(&wrong, t0 + 2000);
+    assert!(is_void_marker(&marker));
+    assert_eq!(marker.srs_counted, 0);
+    assert!(marker.ts > wrong.ts);
+
+    // Raw log keeps both events; the effective log drops the wrong answer and the marker.
+    let raw = vec![right.clone(), wrong.clone(), marker.clone()];
+    let eff = effective_reviews(raw.clone());
+    assert_eq!(eff, vec![right.clone()]);
+    let st = derive_state(&eff, t0 + 3000);
+    assert_eq!(st.stage, 1);
+    assert_eq!(st.total_wrong, 0);
+
+    // A marker alone (even for a missing target) never counts as practice.
+    assert_eq!(
+        compute_streak(std::slice::from_ref(&marker), t0 + 2000, 0),
+        0
+    );
+    // Void markers are harmless without a target and unparsable ones are dropped.
+    let mut bad = marker.clone();
+    bad.qtype = "void:abc".into();
+    assert_eq!(
+        effective_reviews(vec![right.clone(), bad]),
+        vec![right.clone()]
+    );
+
+    // Re-importing an older backup that still holds the voided event must not resurrect it.
+    let merged = merge_reviews(&raw, std::slice::from_ref(&wrong));
+    assert_eq!(effective_reviews(merged), vec![right]);
+}
+
+#[test]
+fn golden_v0117_bundled_content_has_no_vulgar_example() {
+    // W-1: あそこ once shipped with a vulgar Tatoeba sentence; the seed override must keep it out.
+    let content = include_str!("../../app/assets/content.json");
+    assert!(!content.contains("アソコ"));
+    assert!(!content.contains("かゆいんです"));
+}
+
+#[test]
+fn golden_v0120_conjugation_groups_and_exceptions() {
+    use kotodama_core::conjugation::{
+        Form, VerbClass, WordClass, classify_verb, conjugate, conjugate_verb,
+    };
+
+    // (term, reading, class, ます, て, ない, た)
+    let verbs: [(&str, &str, VerbClass, &str, &str, &str, &str); 17] = [
+        (
+            "食べる",
+            "たべる",
+            VerbClass::Ichidan,
+            "食べます",
+            "食べて",
+            "食べない",
+            "食べた",
+        ),
+        (
+            "見る",
+            "みる",
+            VerbClass::Ichidan,
+            "見ます",
+            "見て",
+            "見ない",
+            "見た",
+        ),
+        (
+            "着る",
+            "きる",
+            VerbClass::Ichidan,
+            "着ます",
+            "着て",
+            "着ない",
+            "着た",
+        ),
+        (
+            "飲む",
+            "のむ",
+            VerbClass::Godan,
+            "飲みます",
+            "飲んで",
+            "飲まない",
+            "飲んだ",
+        ),
+        (
+            "遊ぶ",
+            "あそぶ",
+            VerbClass::Godan,
+            "遊びます",
+            "遊んで",
+            "遊ばない",
+            "遊んだ",
+        ),
+        (
+            "死ぬ",
+            "しぬ",
+            VerbClass::Godan,
+            "死にます",
+            "死んで",
+            "死なない",
+            "死んだ",
+        ),
+        (
+            "書く",
+            "かく",
+            VerbClass::Godan,
+            "書きます",
+            "書いて",
+            "書かない",
+            "書いた",
+        ),
+        (
+            "泳ぐ",
+            "およぐ",
+            VerbClass::Godan,
+            "泳ぎます",
+            "泳いで",
+            "泳がない",
+            "泳いだ",
+        ),
+        (
+            "話す",
+            "はなす",
+            VerbClass::Godan,
+            "話します",
+            "話して",
+            "話さない",
+            "話した",
+        ),
+        (
+            "待つ",
+            "まつ",
+            VerbClass::Godan,
+            "待ちます",
+            "待って",
+            "待たない",
+            "待った",
+        ),
+        (
+            "会う",
+            "あう",
+            VerbClass::Godan,
+            "会います",
+            "会って",
+            "会わない",
+            "会った",
+        ),
+        (
+            "帰る",
+            "かえる",
+            VerbClass::Godan,
+            "帰ります",
+            "帰って",
+            "帰らない",
+            "帰った",
+        ),
+        (
+            "切る",
+            "きる",
+            VerbClass::Godan,
+            "切ります",
+            "切って",
+            "切らない",
+            "切った",
+        ),
+        (
+            "行く",
+            "いく",
+            VerbClass::Godan,
+            "行きます",
+            "行って",
+            "行かない",
+            "行った",
+        ),
+        (
+            "する",
+            "する",
+            VerbClass::Suru,
+            "します",
+            "して",
+            "しない",
+            "した",
+        ),
+        (
+            "勉強する",
+            "べんきょうする",
+            VerbClass::Suru,
+            "勉強します",
+            "勉強して",
+            "勉強しない",
+            "勉強した",
+        ),
+        (
+            "来る",
+            "くる",
+            VerbClass::Kuru,
+            "来ます",
+            "来て",
+            "来ない",
+            "来た",
+        ),
+    ];
+    for (term, reading, class, masu, te, nai, ta) in verbs {
+        assert_eq!(classify_verb(term, reading), Some(class), "class of {term}");
+        for (form, want) in [
+            (Form::Masu, masu),
+            (Form::Te, te),
+            (Form::Nai, nai),
+            (Form::Ta, ta),
+        ] {
+            assert_eq!(
+                conjugate_verb(term, class, form).as_deref(),
+                Some(want),
+                "{term} {form:?}"
+            );
+        }
+    }
+
+    // Kana-only spellings and the irregular negative of ある.
+    assert_eq!(
+        conjugate_verb("くる", VerbClass::Kuru, Form::Nai).as_deref(),
+        Some("こない")
+    );
+    assert_eq!(
+        conjugate_verb("くる", VerbClass::Kuru, Form::Te).as_deref(),
+        Some("きて")
+    );
+    assert_eq!(
+        conjugate_verb("ある", VerbClass::Godan, Form::Nai).as_deref(),
+        Some("ない")
+    );
+    assert_eq!(
+        conjugate_verb("いく", VerbClass::Godan, Form::Te).as_deref(),
+        Some("いって")
+    );
+    assert_eq!(classify_verb("大きい", "おおきい"), None);
+    // Same reading, different group: 変える is ichidan, 帰る is godan.
+    assert_eq!(classify_verb("変える", "かえる"), Some(VerbClass::Ichidan));
+    assert_eq!(classify_verb("帰る", "かえる"), Some(VerbClass::Godan));
+
+    // い-adjectives: いい is irregular, かわいい is not.
+    let adj = |t: &str, f: Form| conjugate(t, WordClass::IAdjective, f);
+    assert_eq!(adj("大きい", Form::Nai).as_deref(), Some("大きくない"));
+    assert_eq!(adj("高い", Form::Ta).as_deref(), Some("高かった"));
+    assert_eq!(adj("安い", Form::Te).as_deref(), Some("安くて"));
+    assert_eq!(adj("いい", Form::Nai).as_deref(), Some("よくない"));
+    assert_eq!(adj("いい", Form::Ta).as_deref(), Some("よかった"));
+    assert_eq!(
+        adj("かっこいい", Form::Nai).as_deref(),
+        Some("かっこよくない")
+    );
+    assert_eq!(adj("かわいい", Form::Nai).as_deref(), Some("かわいくない"));
+    assert_eq!(adj("高い", Form::Masu), None);
+
+    // な-adjectives.
+    let na = |t: &str, f: Form| conjugate(t, WordClass::NaAdjective, f);
+    assert_eq!(na("きれい", Form::Nai).as_deref(), Some("きれいじゃない"));
+    assert_eq!(na("静か", Form::Ta).as_deref(), Some("静かだった"));
+    assert_eq!(na("元気", Form::Te).as_deref(), Some("元気で"));
+    assert_eq!(conjugate("", WordClass::NaAdjective, Form::Te), None);
+}
