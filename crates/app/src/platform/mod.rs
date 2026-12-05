@@ -1,5 +1,6 @@
 use kotodama_core::card::{Card, Kind, ReviewEvent};
 use kotodama_core::drill::SessionState;
+use kotodama_core::pack::PackEntry;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use wasm_bindgen::prelude::*;
@@ -28,6 +29,12 @@ pub mod raw_files {
 
     #[wasm_bindgen(js_namespace = ["kd", "files"])]
     extern "C" {
+        #[wasm_bindgen(catch, js_name = saveAutoBackup)]
+        pub async fn save_auto_backup(filename: &str, text: &str) -> Result<JsValue, JsValue>;
+
+        #[wasm_bindgen(catch, js_name = deleteAutoBackup)]
+        pub async fn delete_auto_backup(filename: &str) -> Result<JsValue, JsValue>;
+
         #[wasm_bindgen(catch, js_name = saveText)]
         pub async fn save_text(filename: &str, text: &str) -> Result<JsValue, JsValue>;
 
@@ -71,6 +78,12 @@ pub mod raw_app {
 
         #[wasm_bindgen(js_name = exitApp)]
         pub fn exit_app();
+
+        #[wasm_bindgen(catch, js_name = latestRelease)]
+        pub async fn latest_release() -> Result<JsValue, JsValue>;
+
+        #[wasm_bindgen(js_name = openUrl)]
+        pub fn open_url(url: &str);
 
         #[wasm_bindgen(catch, js_name = loadContent)]
         pub async fn load_content() -> Result<JsValue, JsValue>;
@@ -116,6 +129,9 @@ pub mod raw_commute {
 
     #[wasm_bindgen(js_namespace = ["kd", "commute"])]
     extern "C" {
+        #[wasm_bindgen(catch, js_name = setQuiz)]
+        pub async fn set_quiz(on: bool, live: bool) -> Result<JsValue, JsValue>;
+
         #[wasm_bindgen(js_name = onState)]
         pub fn on_state(cb: &js_sys::Function);
 
@@ -371,6 +387,53 @@ pub async fn db_clear_custom_cards() -> Result<(), String> {
         .map_err(js_err_string)
 }
 
+#[derive(Deserialize)]
+struct PackRow {
+    entries_json: String,
+}
+
+pub async fn db_load_private_pack() -> Result<Vec<PackEntry>, String> {
+    let val = raw_db::query(
+        "SELECT entries_json FROM private_packs ORDER BY level DESC",
+        "[]",
+    )
+    .await
+    .map_err(js_err_string)?;
+    let raw = val.as_string().unwrap_or_else(|| "[]".to_string());
+    let rows: Vec<PackRow> = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+    let mut entries = Vec::new();
+    for row in rows {
+        let level: Vec<PackEntry> =
+            serde_json::from_str(&row.entries_json).map_err(|e| e.to_string())?;
+        entries.extend(level);
+    }
+    Ok(entries)
+}
+
+/// Replaces the stored entries of one level.
+pub async fn db_save_private_pack(
+    level: &str,
+    entries: &[PackEntry],
+    imported_at: i64,
+) -> Result<(), String> {
+    let json = serde_json::to_string(entries).map_err(|e| e.to_string())?;
+    let params = serde_json::json!([level, json, imported_at]).to_string();
+    raw_db::exec(
+        "INSERT OR REPLACE INTO private_packs (level, entries_json, imported_at) VALUES (?, ?, ?)",
+        &params,
+    )
+    .await
+    .map(|_| ())
+    .map_err(js_err_string)
+}
+
+pub async fn db_clear_private_pack() -> Result<(), String> {
+    raw_db::exec("DELETE FROM private_packs", "[]")
+        .await
+        .map(|_| ())
+        .map_err(js_err_string)
+}
+
 pub async fn db_load_settings() -> Result<BTreeMap<String, String>, String> {
     let val = raw_db::query("SELECT key, value FROM settings", "[]")
         .await
@@ -449,6 +512,21 @@ pub async fn files_save_text(filename: &str, text: &str) -> Result<String, Strin
         .await
         .map_err(js_err_string)?;
     Ok(val.as_string().unwrap_or_else(|| filename.to_string()))
+}
+
+/// Writes an automatic backup and returns the names of the files in the backup folder.
+pub async fn files_save_auto_backup(filename: &str, text: &str) -> Result<Vec<String>, String> {
+    let val = raw_files::save_auto_backup(filename, text)
+        .await
+        .map_err(js_err_string)?;
+    Ok(val
+        .as_string()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default())
+}
+
+pub async fn files_delete_auto_backup(filename: &str) {
+    let _ = raw_files::delete_auto_backup(filename).await;
 }
 
 pub async fn files_pick_text() -> Result<Option<String>, String> {
@@ -606,6 +684,16 @@ pub fn register_back_handler<F: Fn() + 'static>(cb: F) {
 /// Exits the Android app via `@capacitor/app`.
 pub fn exit_app() {
     raw_app::exit_app();
+}
+
+/// Raw JSON of the latest GitHub release.
+pub async fn latest_release_json() -> Result<String, String> {
+    let val = raw_app::latest_release().await.map_err(js_err_string)?;
+    Ok(val.as_string().unwrap_or_default())
+}
+
+pub fn open_url(url: &str) {
+    raw_app::open_url(url);
 }
 
 /// Fetches the static `content.json` asset (ARCHITECTURE.md §9 #5).
@@ -834,6 +922,11 @@ pub async fn commute_start(
     .await
     .map(|_| ())
     .map_err(js_err_string)
+}
+
+/// Question-and-answer order (meaning first). `live` applies it to the running playback.
+pub async fn commute_set_quiz(on: bool, live: bool) {
+    let _ = raw_commute::set_quiz(on, live).await;
 }
 
 pub async fn commute_pause() {

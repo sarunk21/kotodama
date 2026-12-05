@@ -30,8 +30,16 @@ struct OpenJlptExample {
     ja: String,
     #[serde(default)]
     furigana: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct SeedExample {
+    /// Upstream sentence the translation was written for.
+    ja: String,
+    id: String,
+    /// Own sentence (furigana markup) that replaces the upstream one.
     #[serde(default)]
-    en: Option<String>,
+    jp: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -115,6 +123,10 @@ fn build_content() -> Result<(), Box<dyn std::error::Error>> {
             HashMap::new()
         };
 
+    // 3e. Indonesian translations of the example sentences, keyed by card GUID
+    let example_seed: HashMap<String, SeedExample> =
+        serde_json::from_str(&fs::read_to_string("content-src/seed/example-id.json")?)?;
+
     // 4. Load OpenJLPT N5 + N4 vocabulary (Q-01, Q-05, Q-07)
     let mut kotoba_cards: Vec<Card> = Vec::new();
     let mut seen_kotoba_guids: HashSet<String> = HashSet::new();
@@ -155,15 +167,22 @@ fn build_content() -> Result<(), Box<dyn std::error::Error>> {
             };
             seen_kotoba_guids.insert(guid.clone());
 
-            let first_ex = v.examples.first();
-            let example_jp = first_ex.map(|e| {
-                e.furigana
-                    .as_deref()
-                    .filter(|s| !s.trim().is_empty())
-                    .unwrap_or(&e.ja)
-                    .to_string()
-            });
-            let example_id = first_ex.and_then(|e| e.en.clone());
+            let (example_jp, example_id) = match v.examples.first() {
+                None => (None, None),
+                Some(e) => {
+                    let seed = example_seed
+                        .get(&guid)
+                        .filter(|s| s.ja == e.ja && !s.id.trim().is_empty())
+                        .ok_or_else(|| format!("No current example translation for {guid}"))?;
+                    let jp = seed.jp.as_deref().unwrap_or_else(|| {
+                        e.furigana
+                            .as_deref()
+                            .filter(|s| !s.trim().is_empty())
+                            .unwrap_or(&e.ja)
+                    });
+                    (Some(jp.to_string()), Some(seed.id.clone()))
+                }
+            };
 
             let jlpt = if v.level.is_empty() {
                 lv_label.to_string()

@@ -3,12 +3,14 @@ pub mod backup;
 pub mod card;
 pub mod drill;
 pub mod furigana;
+pub mod pack;
 pub mod particles;
 pub mod prng;
 pub mod romaji_ime;
 pub mod srs;
 pub mod stats;
 pub mod streak;
+pub mod update;
 
 use card::{Card, CoreError};
 

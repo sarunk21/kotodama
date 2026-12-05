@@ -21,7 +21,7 @@ npm-debug.log*
 keystore.properties
 
 # Private user Anki CSV (Q-09: personal use only, excluded from public repo)
-docs/NTJ_N5_anki_id.csv
+NTJ_*_anki_id.csv
 
 # Raw downloaded content sources (keep seed/ & SOURCES.md)
 /content-src/*

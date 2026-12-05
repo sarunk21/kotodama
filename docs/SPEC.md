@@ -1,4 +1,4 @@
-# SPEC.md — Spesifikasi Produk Kotodama (`v0.10.1`)
+# SPEC.md — Spesifikasi Produk Kotodama (`v0.11.3`)
 
 Dokumen ini menjawab **APA** yang dibangun. Cara membangunnya ada di [ARCHITECTURE.md](ARCHITECTURE.md); bahasa visualnya di [DESIGN.md](DESIGN.md); urutan dan status rilis di [ROADMAP.md](ROADMAP.md).
 
@@ -59,6 +59,16 @@ Platform: **Android** (APK via Capacitor 8) dan **Web/PWA** (preview browser; pe
 | F-26 | **Tab Progres:** heatmap 16 minggu, jatuh tempo 7 hari, hafal per jenis, retensi 30 hari, daftar kartu lemah (dengan `tertukar dengan <kanji>` bila pernah salah pilih kanji, D-035) + `Latih semua` (angka dihitung dari event log `reviews`) | **Terpasang** (`v0.10.1`) |
 | F-27 | **Beranda satu-CTA** (D-033): chip streak, kartu *Hari Ini*, `Lanjutkan sesi` / `Mulai latihan`, banner kartu lemah, tombol cepat `Mode Motor · Dengar · Kilat 5 soal`, nav 4 tab | **Terpasang** (`v0.10.1`) |
 | F-28 | **Pengaturan ringkas** (suara, jadwal pengingat, CSV & Backup, Tentang dilipat) + daftar suara TTS satu baris per suara (varian `-local`/`-network` digabung, alias `-language` disembunyikan) | **Terpasang** (`v0.10.1`) |
+| F-29 | **Status belajar di Detail Kartu:** tahap, jadwal ulang berikutnya (tanggal lokal), jumlah latihan, peluang ingat (FSRS) | **LULUS** (`v0.11.0`) |
+| F-30 | **Kanji di kata ini:** chip tiap kanji dalam kotoba, membuka Detail Kanji dan kembali ke kotoba | **LULUS** (`v0.11.0`) |
+| F-31 | **Akurasi per partikel** di Progres (dari soal bank partikel) + latih partikel terlemah | **LULUS** (`v0.11.0`) |
+| F-32 | **Backup otomatis mingguan** setelah sesi selesai ke `Dokumen/Kotodama` (3 berkas terakhir), bisa dimatikan, ada "Backup sekarang" | **LULUS** (`v0.11.1`) |
+| F-33 | **Target tanggal JLPT** (N5, atau N4 termasuk N5): hitung mundur, kartu belum dipelajari, saran kartu baru per hari; tanggal terpisah per level (`v0.11.2`) | **LULUS** (`v0.11.1`) |
+| F-34 | **Latihan pasangan tertukar:** pilihan salah dicatat untuk kana, kanji, dan kotoba; dua kartu dilatih berurutan, saling jadi opsi, tanpa mengubah SRS | **LULUS** (`v0.11.1`) |
+| F-35 | **Mode Motor tanya-jawab:** arti dulu, jeda menjawab, lalu bahasa Jepang; jawaban disembunyikan di layar, mini player, dan notifikasi sampai dibacakan | **LULUS** (`v0.11.1`) |
+| F-36 | **Paket pribadi (CSV):** arti, contoh, terjemahan, dan catatan dari berkas milik pengguna menimpa kotoba bawaan N5/N4 yang cocok; guid tetap; tersimpan di tabel `private_packs`, tidak ikut Backup JSON. Arti kata tampil di umpan balik | **LULUS** (`v0.11.3`) |
+| F-37 | **Terjemahan contoh bawaan:** 1.288 kalimat contoh kotoba diterjemahkan ke bahasa Indonesia langsung dari bahasa Jepangnya (`content-src/seed/example-id.json`), berstatus draf sampai diperiksa | **LULUS** (`v0.11.4`) |
+| F-38 | **Cek pembaruan:** saat dibuka (bisa dimatikan) atau lewat tombol, aplikasi membandingkan rilis terbaru GitHub dengan versinya; bila lebih baru, tombol unduh membuka APK di browser. Pemasangan dikonfirmasi pengguna | **LULUS** (`v0.11.4`) |
 | F-15 | PWA persisten + offline penuh di browser desktop/mobile | **M5 (Berikutnya)** |
 | B-10 | Ekspansi konten JLPT N3+ | **Backlog** |
 

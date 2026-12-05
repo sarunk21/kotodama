@@ -58,6 +58,7 @@ public class CommuteAudioService extends Service {
     public static final String EXTRA_TIMER_MINUTES = "timerMinutes";
     public static final String EXTRA_VOICE_JP = "voiceJp";
     public static final String EXTRA_VOICE_ID = "voiceId";
+    public static final String EXTRA_QUIZ_MODE = "quizMode";
 
     private static final String CHANNEL_ID = "kotodama_commute";
     private static final int NOTIF_ID = 901;
@@ -97,6 +98,7 @@ public class CommuteAudioService extends Service {
     private int pauseMs = 2500;
     private int repeatJp = 1;
     private boolean includeExample = false;
+    private boolean quizMode = false; // meaning first, pause to answer, then Japanese
     private int timerMinutes = 0;
     private String voiceJpName = "";
     private String voiceIdName = "";
@@ -328,6 +330,7 @@ public class CommuteAudioService extends Service {
             repeatJp = intent.getIntExtra(EXTRA_REPEAT_JP, 1) >= 2 ? 2 : 1;
             includeExample = intent.getBooleanExtra(EXTRA_INCLUDE_EXAMPLE, false);
             timerMinutes = Math.max(0, intent.getIntExtra(EXTRA_TIMER_MINUTES, 0));
+            quizMode = intent.getBooleanExtra(EXTRA_QUIZ_MODE, false);
             String vJp = intent.getStringExtra(EXTRA_VOICE_JP);
             String vId = intent.getStringExtra(EXTRA_VOICE_ID);
             voiceJpName = vJp != null ? vJp : "";
@@ -379,6 +382,9 @@ public class CommuteAudioService extends Service {
             if (intent.hasExtra(EXTRA_TIMER_MINUTES)) {
                 timerMinutes = Math.max(0, intent.getIntExtra(EXTRA_TIMER_MINUTES, timerMinutes));
                 scheduleSleepTimer();
+            }
+            if (intent.hasExtra(EXTRA_QUIZ_MODE)) {
+                quizMode = intent.getBooleanExtra(EXTRA_QUIZ_MODE, quizMode);
             }
             if (intent.hasExtra(EXTRA_VOICE_JP)) {
                 String vJp = intent.getStringExtra(EXTRA_VOICE_JP);
@@ -575,7 +581,51 @@ public class CommuteAudioService extends Service {
         Track t = tracks.get(currentIndex);
         if (jpPass == 0) {
             trackStartedAtMs = SystemClock.elapsedRealtime();
+            if (quizMode) {
+                askMeaning(gen);
+                return;
+            }
         }
+        speakJapanese(gen, jpPass);
+    }
+
+    private void askMeaning(int gen) {
+        Track t = tracks.get(currentIndex);
+        currentPhase = "ask";
+        updateMediaSessionState();
+        updateNotification();
+        emitState();
+        if (ttsId != null && idReady && t.idTts != null && !t.idTts.isEmpty()) {
+            ttsId.setSpeechRate(idSpeechRate);
+            ttsId.speak(t.idTts, TextToSpeech.QUEUE_FLUSH, null, gen + ":ask");
+        } else {
+            scheduleStep(gen, 1200, () -> enterAnswerPause(gen));
+        }
+    }
+
+    private void enterAnswerPause(int gen) {
+        if (!isPlaying || gen != stepGen) return;
+        currentPhase = "answer";
+        emitState();
+        scheduleStep(gen, pauseMs, () -> speakJapanese(gen, 0));
+    }
+
+    private void afterJapanese(int gen) {
+        if (!quizMode) {
+            enterShadowPause(gen);
+            return;
+        }
+        Track t = tracks.get(currentIndex);
+        if (includeExample && t.exampleJp != null && !t.exampleJp.isEmpty()) {
+            scheduleStep(gen, 650, () -> speakExampleJp(gen));
+        } else {
+            finishCurrentTrack(gen);
+        }
+    }
+
+    private void speakJapanese(int gen, int jpPass) {
+        if (!isPlaying || gen != stepGen || tracks.isEmpty()) return;
+        Track t = tracks.get(currentIndex);
         currentPhase = "jp";
         updateMediaSessionState();
         updateNotification();
@@ -586,7 +636,7 @@ public class CommuteAudioService extends Service {
             String uid = gen + ":jp:" + jpPass;
             ttsJp.speak(t.jpTts, TextToSpeech.QUEUE_FLUSH, null, uid);
         } else {
-            scheduleStep(gen, 1200, () -> enterShadowPause(gen));
+            scheduleStep(gen, 1200, () -> afterJapanese(gen));
         }
     }
 
@@ -609,8 +659,10 @@ public class CommuteAudioService extends Service {
             if (pass + 1 < repeatJp) {
                 scheduleStep(gen, 850, () -> playCurrentTrack(pass + 1));
             } else {
-                enterShadowPause(gen);
+                afterJapanese(gen);
             }
+        } else if ("ask".equals(tag)) {
+            enterAnswerPause(gen);
         } else if ("id".equals(tag)) {
             if (includeExample && t.exampleJp != null && !t.exampleJp.isEmpty()) {
                 scheduleStep(gen, 650, () -> speakExampleJp(gen));
@@ -697,6 +749,10 @@ public class CommuteAudioService extends Service {
         mainHandler.postDelayed(pendingStepRunnable, delayMs);
     }
 
+    private boolean isAnswerHidden() {
+        return quizMode && ("ask".equals(currentPhase) || "answer".equals(currentPhase));
+    }
+
     private void updateMediaSessionState() {
         if (mediaSession == null) return;
         long actions = PlaybackState.ACTION_PLAY
@@ -718,6 +774,7 @@ public class CommuteAudioService extends Service {
             if (!t.readingKana.isEmpty() && !t.readingKana.equals(t.term)) {
                 title = t.term + " (" + t.readingKana + ")";
             }
+            if (isAnswerHidden()) title = "?";
             mediaSession.setMetadata(
                     new MediaMetadata.Builder()
                             .putString(MediaMetadata.METADATA_KEY_TITLE, title)
@@ -744,6 +801,7 @@ public class CommuteAudioService extends Service {
         if (!tracks.isEmpty()) {
             Track t = tracks.get(currentIndex);
             title = t.term + (t.readingKana.isEmpty() || t.readingKana.equals(t.term) ? "" : " · " + t.readingKana);
+            if (isAnswerHidden()) title = "?";
             text = t.meaningDisplay + "  (" + (currentIndex + 1) + "/" + tracks.size() + ")";
         }
 

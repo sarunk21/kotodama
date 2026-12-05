@@ -168,6 +168,14 @@ pub fn parse_anki_csv(input: &str, source_name: &str) -> Result<CsvImportPreview
             continue;
         }
 
+        // The app only has N5 and N4; anything higher would silently be filed as N5.
+        if ["N1", "N2", "N3"].iter().any(|lv| tags_raw.contains(lv)) {
+            errors.push(format!(
+                "Baris {line_no}: level N1 sampai N3 belum didukung."
+            ));
+            continue;
+        }
+
         let mut tags: Vec<String> = tags_raw.split_whitespace().map(str::to_string).collect();
         if !deck_raw.is_empty()
             && let Some(lesson_part) = deck_raw.rsplit("::").next()
@@ -485,7 +493,7 @@ fn parse_back_extras(divs: &[String]) -> (Option<String>, Option<String>, Option
             (None, None, (!note.is_empty()).then_some(note))
         }
         3 => {
-            let (ex_jp, _) = extract_term_and_ruby(&divs[1]);
+            let ex_jp = ruby_to_markup(&divs[1]);
             let ex_id = normalize_spaces(&strip_tags_keep_text(&divs[2]));
             (
                 (!ex_jp.is_empty()).then_some(ex_jp),
@@ -494,7 +502,7 @@ fn parse_back_extras(divs: &[String]) -> (Option<String>, Option<String>, Option
             )
         }
         _ => {
-            let (ex_jp, _) = extract_term_and_ruby(&divs[1]);
+            let ex_jp = ruby_to_markup(&divs[1]);
             let ex_id = normalize_spaces(&strip_tags_keep_text(&divs[2]));
             let note = normalize_spaces(&strip_tags_keep_text(&divs[3]));
             (
@@ -504,6 +512,27 @@ fn parse_back_extras(divs: &[String]) -> (Option<String>, Option<String>, Option
             )
         }
     }
+}
+
+/// Plain sentence with furigana kept in the app's `{base|reading}` markup.
+fn ruby_to_markup(html: &str) -> String {
+    let mut out = String::new();
+    let mut rest = html;
+    while let Some(start) = rest.find("<ruby") {
+        let Some((open, close)) = rest[start..].find('>').zip(rest[start..].find("</ruby>")) else {
+            break;
+        };
+        let (base, rt) = parse_ruby_inner(&rest[start + open + 1..start + close]);
+        out.push_str(&rest[..start]);
+        if rt.is_empty() {
+            out.push_str(&base);
+        } else {
+            out.push_str(&format!("{{{base}|{rt}}}"));
+        }
+        rest = &rest[start + close + "</ruby>".len()..];
+    }
+    out.push_str(rest);
+    normalize_spaces(&strip_tags_keep_text(&out))
 }
 
 fn strip_tags_keep_text(html: &str) -> String {

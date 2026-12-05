@@ -1069,7 +1069,7 @@ fn golden_v090_kanji_component_readings_and_particle_cloze_unambiguous() {
     // 2. All 36 built-in N5 particle questions have 4 unique options, grammar tip, and never pair へ+に
     let builtin = builtin_n5_particles();
     assert_eq!(builtin.len(), 36);
-    let sess = build_particle_drill_session(&[], 1_796_000_000_000, 36, 99, "part_1".into())
+    let sess = build_particle_drill_session(&[], None, 1_796_000_000_000, 36, 99, "part_1".into())
         .expect("particle session");
     assert_eq!(sess.questions.len(), 36);
     for q in &sess.questions {
@@ -1193,4 +1193,199 @@ fn golden_v0100_backup_keeps_custom_cards() {
     // A backup written before the field existed still imports.
     let old = r#"{"format":"kotodama-backup","version":1,"exported_at":"x","app_version":"0.9.1"}"#;
     assert!(parse_backup(old).expect("old").custom_cards.is_empty());
+}
+
+#[test]
+fn golden_v0110_particle_accuracy_kanji_in_word_and_dates() {
+    use kotodama_core::drill::build_particle_drill_session;
+    use kotodama_core::particles::builtin_n5_particles;
+    use kotodama_core::stats::{civil_from_days, kanji_in_word, particle_accuracy};
+
+    let bank = builtin_n5_particles();
+    let first = bank[0].clone();
+    let other = bank
+        .iter()
+        .find(|i| i.particle != first.particle)
+        .expect("second particle")
+        .clone();
+    let hit = |id: &str, ts: i64, ok: u8| ReviewEvent {
+        card_guid: format!("kotodama:particle:{id}"),
+        ts,
+        correct: ok,
+        qtype: "particle_cloze".into(),
+        hinted: 0,
+        srs_counted: 0,
+        session_id: "p".into(),
+    };
+    let revs = vec![
+        hit(&first.id, 1, 1),
+        hit(&other.id, 2, 0),
+        hit(&other.id, 3, 1),
+        hit("gone", 4, 0),
+    ];
+    let acc = particle_accuracy(&revs, &bank);
+    assert_eq!(acc.len(), 2);
+    assert_eq!(
+        (acc[0].particle.as_str(), acc[0].correct, acc[0].total),
+        (other.particle.as_str(), 1, 2)
+    );
+
+    let only = build_particle_drill_session(&[], Some(&other.particle), 0, 36, 1, "p2".into())
+        .expect("filtered session");
+    let ids: Vec<&str> = bank
+        .iter()
+        .filter(|i| i.particle == other.particle)
+        .map(|i| i.id.as_str())
+        .collect();
+    assert_eq!(only.questions.len(), ids.len());
+    assert!(
+        only.questions
+            .iter()
+            .all(|q| ids.iter().any(|id| q.card_guid.ends_with(id)))
+    );
+
+    let content = kotodama_core::parse_content_json(include_str!("../../app/assets/content.json"))
+        .expect("content");
+    let found: Vec<&str> = kanji_in_word("日月の日", &content)
+        .iter()
+        .map(|c| c.term.as_str())
+        .collect();
+    assert_eq!(found, ["日", "月"]);
+
+    assert_eq!(civil_from_days(0), (1970, 1, 1));
+    assert_eq!(civil_from_days(20_792), (2026, 12, 5));
+    assert_eq!(civil_from_days(11_016), (2000, 2, 29));
+}
+
+#[test]
+fn golden_v0110_auto_backup_schedule_rotation_and_secret() {
+    use kotodama_core::backup::{
+        auto_backup_due, auto_backup_file_name, auto_backups_to_delete, export_backup,
+    };
+    const DAY: i64 = 86_400_000;
+    assert!(auto_backup_due(None, 0));
+    assert!(!auto_backup_due(Some(10 * DAY), 16 * DAY));
+    assert!(auto_backup_due(Some(10 * DAY), 17 * DAY));
+    assert!(
+        auto_backup_due(Some(20 * DAY), 17 * DAY),
+        "clock moved back"
+    );
+
+    let names: Vec<String> = (1..=5)
+        .map(|d| auto_backup_file_name(20_000 * DAY + d * DAY, 420))
+        .chain([
+            "catatan.txt".to_string(),
+            "kotodama-backup-1.json".to_string(),
+        ])
+        .collect();
+    assert!(
+        names[0].starts_with("kotodama-auto-2024-10-05-"),
+        "{}",
+        names[0]
+    );
+    assert_eq!(auto_backups_to_delete(&names, 3), names[..2].to_vec());
+    assert!(auto_backups_to_delete(&names[..2], 3).is_empty());
+
+    let settings = [("deepseek_api_key", "sk-secret"), ("theme", "washi")]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+    let json = export_backup(
+        String::new(),
+        String::new(),
+        settings,
+        vec![],
+        vec![],
+        vec![],
+    )
+    .expect("export");
+    assert!(!json.contains("sk-secret") && json.contains("washi"));
+}
+
+#[test]
+fn golden_v0110_jlpt_plan_and_confused_pairs() {
+    use kotodama_core::drill::{build_confused_pairs_session, find_confused_card};
+    use kotodama_core::stats::{jlpt_plan, parse_iso_day};
+    let cards = kotodama_core::parse_content_json(include_str!("../../app/assets/content.json"))
+        .expect("content");
+
+    assert_eq!(parse_iso_day("1970-01-01"), Some(0));
+    assert_eq!(parse_iso_day("2026-12-05"), Some(20_792));
+    assert_eq!(parse_iso_day("2026-02-29"), None);
+    assert_eq!(parse_iso_day(""), None);
+
+    let now = 20_792 * 86_400_000;
+    let n5 = jlpt_plan(&cards, &[], false, now, 0, 20_802);
+    assert_eq!((n5.days_left, n5.total, n5.unstudied), (10, 990, 990));
+    assert_eq!(n5.per_day, 99);
+    assert_eq!(jlpt_plan(&cards, &[], true, now, 0, 20_802).total, 1819);
+
+    let kana = |term: &str| {
+        cards
+            .iter()
+            .find(|c| c.kind == Kind::Kana && c.term == term)
+            .expect("kana")
+    };
+    let (a, o) = (kana("ア"), kana("オ"));
+    let hit = find_confused_card(&cards, &a.guid, &a.reading_romaji, &o.reading_romaji)
+        .expect("confused");
+    assert_eq!(hit.term, "オ", "same script as the target");
+
+    let pairs = vec![(a.guid.clone(), o.guid.clone())];
+    let sess =
+        build_confused_pairs_session(&cards, &pairs, now, 10, 7, "p".to_string()).expect("session");
+    assert_eq!(sess.questions.len(), 2);
+    for (q, partner) in sess.questions.iter().zip([o, a]) {
+        assert!(q.is_retry && !q.allow_typing);
+        assert_eq!(q.options.iter().filter(|x| x.is_correct).count(), 1);
+        assert!(
+            q.options
+                .iter()
+                .any(|x| x.label == partner.reading_romaji || x.label == partner.term),
+            "{q:?}"
+        );
+    }
+}
+
+#[test]
+fn golden_v0113_private_pack_overlays_builtin_words() {
+    use kotodama_core::pack::{apply_private_pack, parse_pack_csv};
+    // Synthetic rows in the Anki export shape; no third-party deck content.
+    let csv = "#separator:Comma\n#columns:Front,Back,Tags,Deck,GUID\n\
+\"<div><ruby>辞書<rt>じしょ</rt></ruby></div><div>jisho</div>\",\"<div>kamus uji</div><div><ruby>辞書<rt>じしょ</rt></ruby>を <ruby>買<rt>か</rt></ruby>う。</div><div style=\"\"color:#826453\"\">Membeli kamus.</div>\",TEST::N5,Test::N5,t:1\n\
+\"<div>上級</div><div>じょうきゅう</div><div>joukyuu</div>\",\"<div>tingkat atas</div>\",TEST::N3,Test::N3,t:2\n";
+    let (level, entries) = parse_pack_csv(csv).expect("pack");
+    assert_eq!(
+        (level.as_str(), entries.len()),
+        ("N5", 1),
+        "N3 row rejected"
+    );
+    assert_eq!(
+        entries[0].example_jp.as_deref(),
+        Some("{辞書|じしょ}を {買|か}う。")
+    );
+
+    let content = kotodama_core::parse_content_json(include_str!("../../app/assets/content.json"))
+        .expect("content");
+    let (plain, none) = apply_private_pack(&content, &[]);
+    assert_eq!(none, 0);
+    assert!(
+        plain
+            .iter()
+            .filter(|c| c.kind == Kind::Kotoba)
+            .all(|c| c.example_jp.is_some() == c.example_id.is_some()),
+        "every bundled example has an Indonesian translation"
+    );
+
+    let (packed, matched) = apply_private_pack(&content, &entries);
+    assert_eq!(matched, 1);
+    assert_eq!(packed.len(), content.len());
+    let (before, after) = content
+        .iter()
+        .zip(&packed)
+        .find(|(c, _)| c.term == "辞書")
+        .expect("word");
+    assert_eq!(before.guid, after.guid);
+    assert_eq!(after.display_meaning(), "kamus uji");
+    assert_eq!(after.example_id.as_deref(), Some("Membeli kamus."));
 }

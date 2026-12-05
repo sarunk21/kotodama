@@ -458,6 +458,108 @@ fn build_question(target: &Card, all_cards: &[Card], prng: &mut Prng) -> Option<
     build_question_for_stage(target, all_cards, 0, false, prng)
 }
 
+/// The field of `card` that a question about `target` with this `answer` is asking for.
+fn same_field<'a>(card: &'a Card, target: &Card, answer: &str) -> Option<&'a str> {
+    if answer == target.term {
+        Some(&card.term)
+    } else if answer == target.display_meaning() {
+        Some(card.display_meaning())
+    } else if answer == target.reading_kana {
+        Some(&card.reading_kana)
+    } else if answer == target.reading_romaji {
+        Some(&card.reading_romaji)
+    } else {
+        None
+    }
+}
+
+fn is_katakana(term: &str) -> bool {
+    term.chars()
+        .next()
+        .is_some_and(|c| ('\u{30a0}'..='\u{30ff}').contains(&c))
+}
+
+/// The card the user mistook `target` for, given the wrong option they picked.
+pub fn find_confused_card<'a>(
+    cards: &'a [Card],
+    target_guid: &str,
+    answer: &str,
+    chosen_label: &str,
+) -> Option<&'a Card> {
+    let target = cards.iter().find(|c| c.guid == target_guid)?;
+    let matches = |c: &&Card| {
+        c.kind == target.kind
+            && c.guid != target.guid
+            && same_field(c, target, answer) == Some(chosen_label)
+    };
+    // Hiragana and katakana share romaji, so prefer the script of the target.
+    cards
+        .iter()
+        .filter(matches)
+        .find(|c| is_katakana(&c.term) == is_katakana(&target.term))
+        .or_else(|| cards.iter().find(matches))
+}
+
+/// Free practice over mistaken pairs: both cards back to back, each offering the other as an option.
+pub fn build_confused_pairs_session(
+    cards: &[Card],
+    pairs: &[(String, String)],
+    now_ms: i64,
+    session_size: usize,
+    seed: u64,
+    session_id: String,
+) -> Option<SessionState> {
+    let mut prng = Prng::new(seed);
+    let mut order: Vec<&(String, String)> = pairs.iter().collect();
+    prng.shuffle(&mut order);
+    let mut seen: HashSet<&str> = HashSet::new();
+    let mut questions = Vec::new();
+    for (a, b) in order {
+        if questions.len() + 2 > session_size.max(2) {
+            break;
+        }
+        let find = |g: &str| cards.iter().find(|c| c.guid == g);
+        let (Some(first), Some(second)) = (find(a), find(b)) else {
+            continue;
+        };
+        if seen.contains(a.as_str()) || seen.contains(b.as_str()) {
+            continue;
+        }
+        seen.insert(a);
+        seen.insert(b);
+        for (card, partner) in [(first, second), (second, first)] {
+            let Some(mut q) = build_question(card, cards, &mut prng) else {
+                continue;
+            };
+            if let Some(label) = same_field(partner, card, &q.answer)
+                && label != q.answer
+                && !q.options.iter().any(|o| o.label == label)
+            {
+                let wrong: Vec<usize> = (0..q.options.len())
+                    .filter(|&i| !q.options[i].is_correct)
+                    .collect();
+                if !wrong.is_empty() {
+                    let slot = wrong[(prng.next_u64() % wrong.len() as u64) as usize];
+                    q.options[slot].label = label.to_string();
+                }
+            }
+            q.is_retry = true; // practice only: srs_counted = 0
+            q.allow_typing = false;
+            questions.push(q);
+        }
+    }
+    (!questions.is_empty()).then(|| SessionState {
+        session_id,
+        kind: SessionKind::Mixed,
+        started_at: now_ms,
+        questions,
+        current_index: 0,
+        correct_count: 0,
+        wrong_guids: Vec::new(),
+        finished: false,
+    })
+}
+
 fn build_particle_question_from_item(
     card_guid: String,
     item: &ParticleItem,
@@ -1701,6 +1803,7 @@ pub fn build_commute_playlist(
 /// and any AI-generated custom particle questions stored locally (v0.9.0).
 pub fn build_particle_drill_session(
     custom_items: &[ParticleItem],
+    only_particle: Option<&str>,
     now_ms: i64,
     session_size: usize,
     seed: u64,
@@ -1710,6 +1813,9 @@ pub fn build_particle_drill_session(
     // Put custom AI items first so newly generated practice questions get prioritized, then built-ins
     pool.extend_from_slice(custom_items);
     pool.extend(builtin_n5_particles());
+    if let Some(p) = only_particle {
+        pool.retain(|item| item.particle == p);
+    }
     if pool.is_empty() {
         return None;
     }

@@ -3,7 +3,7 @@
 use std::fmt::Display;
 
 pub const APP_NAME: &str = "Kotodama";
-pub const APP_VERSION: &str = "0.10.1";
+pub const APP_VERSION: &str = "0.11.4";
 pub const HOME_KICKER: &str = "ことだま · LATIHAN HARIAN";
 pub const BROWSE_KICKER: &str = "探索 · KOLEKSI KARTU";
 pub const SETTINGS_KICKER: &str = "設定 · PREFERENSI";
@@ -260,6 +260,30 @@ pub fn leech_row_confused(wrong: u32, other: &str) -> String {
 }
 pub fn err_save_backup_cards(e: impl Display) -> String {
     format!("Gagal menyimpan kartu dari backup: {e}")
+}
+pub const DETAIL_STATUS: &str = "STATUS BELAJAR";
+pub const DETAIL_NEVER_PRACTICED: &str = "Belum pernah dilatih";
+pub const DETAIL_NOT_SCHEDULED: &str = "Sudah hafal. Tidak dijadwalkan ulang.";
+pub const DETAIL_KANJI_IN_WORD: &str = "KANJI DI KATA INI";
+pub const MONTHS_SHORT: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+];
+pub const PROGRESS_PARTICLES: &str = "PARTIKEL";
+pub const PROGRESS_PARTICLE_WEAKEST: &str = "Latih terlemah";
+/// `ahead` is the number of local days until the review; zero or less means today.
+pub fn next_review(ahead: i64, weekday: &str, day: u32, month: &str) -> String {
+    match ahead {
+        ..=0 => "Jadwal ulang: hari ini".to_string(),
+        1 => format!("Jadwal ulang: besok ({weekday}, {day} {month})"),
+        n => format!("Jadwal ulang: {n} hari lagi ({weekday}, {day} {month})"),
+    }
+}
+pub fn particle_name(particle: &str) -> String {
+    format!("Partikel {particle}")
+}
+pub fn particle_score(correct: u32, total: u32) -> String {
+    let pct = (correct * 100 + total / 2).checked_div(total).unwrap_or(0);
+    format!("{correct} dari {total} benar · {pct}%")
 }
 pub fn mastery_summary(mastered: usize, learning: usize, total: usize) -> String {
     format!(
@@ -646,6 +670,104 @@ pub fn unknown_many_title(count: impl Display) -> String {
 }
 pub fn unknown_many_ok(count: impl Display) -> String {
     format!("Batalkan {count} kartu")
+}
+
+// Automatic weekly backup (v0.11.0).
+pub const AUTO_BACKUP_TOGGLE: &str = "Backup otomatis mingguan";
+pub const AUTO_BACKUP_NOW: &str = "Backup sekarang";
+pub const AUTO_BACKUP_NOTE: &str =
+    "Tersimpan di folder Dokumen/Kotodama, 3 berkas terakhir. API key tidak ikut.";
+pub const AUTO_BACKUP_NEVER: &str = "Belum pernah backup otomatis.";
+pub const AUTO_BACKUP_OK: &str = "Backup tersimpan di Dokumen/Kotodama.";
+
+pub const UPDATE_TOGGLE: &str = "Cek pembaruan saat dibuka";
+pub const UPDATE_NOTE: &str =
+    "Aplikasi menanyakan rilis terbaru ke GitHub. Tidak ada data latihan yang dikirim.";
+pub const UPDATE_CHECK_NOW: &str = "Cek pembaruan sekarang";
+pub const UPDATE_DOWNLOAD: &str = "Unduh pembaruan";
+pub const UPDATE_HOW: &str =
+    "APK diunduh lewat browser. Buka berkasnya, lalu pilih Pasang. Progres tetap tersimpan.";
+pub const UPDATE_NONE: &str = "Belum ada versi yang lebih baru.";
+pub const UPDATE_FAILED: &str = "Gagal mengecek pembaruan. Periksa internet, lalu coba lagi.";
+pub fn update_available(version: &str) -> String {
+    format!("Versi {version} sudah tersedia")
+}
+
+pub fn auto_backup_last(day: u32, month: &str, year: i64) -> String {
+    format!("Backup terakhir: {day} {month} {year}")
+}
+
+pub fn err_auto_backup(e: impl Display) -> String {
+    format!("Backup otomatis gagal: {e}. Coba Ekspor backup secara manual.")
+}
+
+// JLPT target date (v0.11.0).
+pub const JLPT_EYEBROW: &str = "TARGET UJIAN JLPT";
+pub fn jlpt_date_label(level: &str) -> String {
+    format!("Tanggal ujian {level}")
+}
+pub const JLPT_PICK_HINT: &str =
+    "Isi tanggal ujian untuk melihat hitung mundur dan laju kartu baru.";
+pub const JLPT_CLEAR: &str = "Hapus target";
+
+pub fn jlpt_countdown(days: i64) -> String {
+    match days {
+        0 => "Hari ujian".to_string(),
+        d if d < 0 => "Tanggal ujian sudah lewat".to_string(),
+        d => format!("{d} hari lagi"),
+    }
+}
+
+pub fn jlpt_remaining(unstudied: usize, total: usize) -> String {
+    format!(
+        "{} dari {} kartu belum dipelajari",
+        fmt_num(unstudied),
+        fmt_num(total)
+    )
+}
+
+pub fn jlpt_pace(per_day: usize, current: usize) -> String {
+    format!(
+        "Perlu sekitar {} kartu baru per hari. Pengaturanmu sekarang {}.",
+        fmt_num(per_day),
+        fmt_num(current)
+    )
+}
+
+pub const JLPT_ALL_SEEN: &str = "Semua kartu di level ini sudah pernah dipelajari.";
+
+// Mistaken pairs (v0.11.0).
+pub const PROGRESS_PAIRS: &str = "SERING TERTUKAR";
+pub const PROGRESS_PAIRS_START: &str = "Latih pasangan";
+
+pub fn confused_pair(card: &str, other: &str) -> String {
+    format!("{card} dikira {other}")
+}
+
+// Motor mode question and answer (v0.11.0).
+pub const COMMUTE_QUIZ: &str = "Tanya jawab (arti dulu)";
+pub const COMMUTE_PHASE_ASK: &str = "Memutar pertanyaan";
+pub const COMMUTE_PHASE_ANSWER: &str = "Giliranmu menjawab";
+pub const COMMUTE_QUIZ_HIDDEN: &str = "Apa bahasa Jepangnya?";
+
+// Private study pack (v0.11.3).
+pub const PACK_INSTALL: &str = "Pasang paket pribadi (CSV)";
+pub const PACK_PICK: &str = "Pilih .csv";
+pub const PACK_REMOVE: &str = "Hapus paket pribadi";
+pub const PACK_NOTE: &str = "Arti dan contoh dari berkasmu menimpa kartu bawaan. Hanya tersimpan di HP ini dan tidak ikut backup. Pilih satu berkas per level (N5, N4).";
+pub const PACK_NONE: &str = "Belum ada paket terpasang.";
+pub const PACK_REMOVED: &str = "Paket dihapus. Kartu kembali ke data bawaan.";
+
+pub fn pack_status(levels: &str, cards: usize) -> String {
+    format!("Terpasang: {levels} · {} kartu diperbarui", fmt_num(cards))
+}
+
+pub fn pack_installed(level: &str, words: usize) -> String {
+    format!("Paket {level} terpasang ({} kata).", fmt_num(words))
+}
+
+pub fn err_pack(e: impl Display) -> String {
+    format!("Paket gagal dipasang: {e}")
 }
 
 #[cfg(test)]

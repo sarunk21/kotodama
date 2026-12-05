@@ -1,6 +1,6 @@
 # PLAN v0.11.0 → v0.13.0 — Perbaikan UI, Fitur Cepat, Fitur Besar
 
-Status: **PERENCANAAN**. Seluruh item disetujui Kautsar (05 Des 2026). Dikerjakan **setelah** `v0.10.0` ([PLAN-v0.10.0.md](PLAN-v0.10.0.md)) LULUS.
+Status: **IMPLEMENTASI** (A–D, paket pribadi, terjemahan contoh, dan cek pembaruan **LULUS** di `v0.11.4`; E–H belum dikerjakan). Seluruh item disetujui Kautsar (05 Des 2026). Dikerjakan **setelah** `v0.10.0` ([PLAN-v0.10.0.md](PLAN-v0.10.0.md)) LULUS.
 
 ## Versi
 
@@ -19,26 +19,28 @@ Aturan sama: centang `[x]` hanya bila selesai **dan** ada bukti. Jangan commit/t
 ## v0.11.0 — Fitur cepat + keamanan data (tanpa migrasi SQLite)
 
 ### A. Backup otomatis berkala
-- [ ] Keputusan: frekuensi (usulan: mingguan + setelah sesi pertama tiap hari Minggu), lokasi folder, jumlah file disimpan (usulan: 3 terakhir)
-- [ ] Verifikasi API `kd.files` untuk menulis tanpa dialog di Android (catat di `VERIFIED.md`); jangan mengarang nama method
-- [ ] Logika rotasi file (hapus yang lebih lama dari 3 terakhir)
-- [ ] Pengaturan: toggle + "Backup terakhir: <tanggal>" + tombol "Backup sekarang"
-- [ ] `deepseek_api_key` tetap disaring (backup.rs sudah melakukan ini, tambah tes regresi)
+- [x] Keputusan (05 Des 2026): mingguan, dibuat setelah sesi selesai, di `Dokumen/Kotodama`, 3 berkas terakhir
+- [x] API tulis tanpa dialog: `Filesystem.writeFile`/`readdir`/`deleteFile` dengan `Directory.Documents` (README `@capacitor/filesystem` 8.1.6); Android ≤10 butuh izin penyimpanan. Penulisan di HP belum diuji
+- [x] Logika rotasi berkas (`auto_backups_to_delete`, hanya berkas `kotodama-auto-*`)
+- [x] Pengaturan: toggle + "Backup terakhir: <tanggal>" + tombol "Backup sekarang"
+- [x] `deepseek_api_key` disaring di `export_backup` (core) + tes regresi
 
 ### B. Status SRS di Detail Kartu
 Catatan web (05 Des): stage + "N review · N salah" **sudah ada**, tetapi di kartu paling bawah. Yang kurang: jadwal ulang & posisi.
-- [ ] Pindahkan status ke dekat hero; tambahkan jadwal ulang berikutnya (`due_at` → tanggal lokal)
-- [ ] Kartu baru → "Belum pernah dilatih"; kartu ditandai hafal → "Ditandai hafal"
-- [ ] Mode FSRS: tambahkan retrievability (`retrievability_pct`)
+- [x] Pindahkan status ke dekat hero; tambahkan jadwal ulang berikutnya (`due_at` → tanggal lokal)
+- [x] Kartu baru → "Belum pernah dilatih"; kartu ditandai hafal → "Dikuasai" + "Sudah hafal. Tidak dijadwalkan ulang."
+- [x] Mode FSRS: tambahkan retrievability (`retrievability_pct`)
 
 ### C. "Kanji di kata ini" di Detail Kotoba
-- [ ] Fungsi core: kanji yang ada di `term` ∩ kartu kanji di konten (+ tes)
-- [ ] Chip per kanji (glyph + arti + stage), ketuk → Detail Kanji lewat `detail_stack` (Back kembali ke kotoba)
+- [x] Fungsi core: kanji yang ada di `term` ∩ kartu kanji di konten (+ tes)
+- [x] Chip per kanji (glyph + arti + stage), ketuk → Detail Kanji lewat `detail_stack` (Back kembali ke kotoba)
 
 ### D. Akurasi per partikel (tab Progres)
-- [ ] Fungsi core: akurasi per partikel dari event `kotodama:particle:*` (+ tes)
-- [ ] Kartu "Partikel" di tab Progres: per partikel % benar + jumlah soal; partikel terlemah di atas
-- [ ] Tombol "Latih partikel terlemah" (sesi partikel yang difilter)
+- [x] Fungsi core: akurasi per partikel dari event `kotodama:particle:*` (+ tes)
+- [x] Kartu "Partikel" di tab Progres: per partikel % benar + jumlah soal; partikel terlemah di atas
+- [x] Tombol "Latih partikel terlemah" (sesi partikel yang difilter)
+
+Bukti (05 Des 2026): golden test `golden_v0110_particle_accuracy_kanji_in_word_and_dates`; web 390×844: status "Belum pernah dilatih" / "Jadwal ulang: besok" / "Tidak dijadwalkan ulang", chip kanji 44 px lalu Back ke kotoba, kartu Partikel dan latihan partikel terlemah. FigCraft disinkronkan di Fase Verifikasi.
 
 ### E. Batalkan jawaban di Drill
 - [ ] Keputusan desain: event baru `qtype = "void"` yang menetralkan event sebelumnya **atau** hapus baris terakhir sebelum `Lanjut` (event-log harus tetap konsisten dengan backup merge)
@@ -89,9 +91,9 @@ Catatan web (05 Des): stage + "N review · N salah" **sudah ada**, tetapi di kar
 
 ## Ide tambahan, versi belum ditentukan (05 Des 2026)
 
-- [ ] **Target tanggal JLPT:** hitung mundur + saran kartu baru per hari dari sisa kartu yang belum dipelajari
-- [ ] **Latihan pasangan tertukar:** turunkan "pilih X, jawabannya Y" lalu latih berdampingan. Perlu keputusan cara menyimpan pilihan yang salah tanpa merusak kompatibilitas backup
-- [ ] **Mode Motor tanya-jawab:** arti diputar dulu, jeda untuk menjawab, baru bahasa Jepang (perubahan `CommuteAudioService`)
+- [x] (`v0.11.1`) **Target tanggal JLPT:** hitung mundur + saran kartu baru per hari dari sisa kartu yang belum dipelajari
+- [x] (`v0.11.1`, memakai kunci `confused:<guid>` yang sudah ada) **Latihan pasangan tertukar:** turunkan "pilih X, jawabannya Y" lalu latih berdampingan. Perlu keputusan cara menyimpan pilihan yang salah tanpa merusak kompatibilitas backup
+- [x] (`v0.11.1`) **Mode Motor tanya-jawab:** arti diputar dulu, jeda untuk menjawab, baru bahasa Jepang (perubahan `CommuteAudioService`)
 
 ## Backlog besar (belum dijadwalkan)
 
@@ -122,8 +124,11 @@ Diperiksa 05 Des 2026 di `trunk serve` (viewport 390×844, data kosong karena we
   - [ ] (a) Minta izin unduh ekspor Tatoeba (`sentences` bahasa `ind` + `links`, CC BY 2.0 FR); catat versi, URL, hash di `SOURCES.md`
   - [ ] (a) Pipeline: petakan `tatoeba_id` OpenJLPT → terjemahan `ind`; bila kata punya beberapa contoh, **pilih contoh yang punya terjemahan Indonesia** (OpenJLPT menyediakan >1 contoh per kata)
   - [ ] (a) Laporan cakupan di `content.report.md` (berapa yang terisi Indonesia, berapa sisa)
-  - [ ] (b) Sisa kalimat: terjemahan via DeepSeek BYOK atas permintaan Kautsar, gaya bahasa santai "kamu" mengikuti contoh CSV NTJ pribadi; hasil disimpan sebagai seed milik proyek (`content-src/seed/example-id.json`) dengan status `draft` sampai dikurasi
-  - [ ] Sementara belum terisi: sembunyikan terjemahan yang bukan Indonesia (jangan tampilkan teks Inggris)
+  - [x] (`v0.11.4`) (b) Semua 1.288 contoh diterjemahkan langsung dari bahasa Jepang ke `content-src/seed/example-id.json` (draf, D-038); (a) tidak diperlukan lagi
+  - [ ] Kautsar memeriksa terjemahan draf saat latihan
+- [x] (`v0.11.4`) Cek pembaruan dari GitHub Releases (D-039)
+  - [x] (`v0.11.3`) Sementara belum terisi: sembunyikan terjemahan yang bukan Indonesia (jangan tampilkan teks Inggris)
+  - [x] (`v0.11.3`) Paket pribadi dari CSV pengguna (D-037). Koreksi hitungan: **semua** 1.288 contoh kotoba bawaan berbahasa Inggris, bukan ~1.075
   - [ ] CSV NTJ tetap lokal pribadi: hanya dipakai sebagai acuan gaya, tidak di-commit/di-bundle
 - [ ] **Contoh kalimat tidak pantas.** あそこ memakai 「先生、アソコがかゆいんです。」 (konotasi vulgar). Perlu daftar blokir/kurasi di pipeline + tinjau ulang kalimat lain.
 - [x] ~~Label Anti-Manja "Kanji hafal tanpa furigana" tampil walau kanjinya belum hafal (三 stage 0) → hanya tampil bila memang ada furigana yang disembunyikan.~~ → dipindah ke v0.10.0 (K-11/K-12)

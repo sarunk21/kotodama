@@ -45,6 +45,8 @@ Versi yang bisa diklik ada di [`design/prototype/index.html`](design/prototype/i
 
 - Aktivitas 16 minggu, kartu jatuh tempo 7 hari ke depan, jumlah hafal per jenis, dan retensi 30 hari.
 - Daftar kartu lemah dengan tombol untuk melatih semuanya.
+- Akurasi per partikel, dan latihan untuk pasangan kartu yang sering tertukar.
+- Hitung mundur ke tanggal ujian JLPT dengan saran jumlah kartu baru per hari.
 
 ### Telusuri
 
@@ -57,24 +59,31 @@ Versi yang bisa diklik ada di [`design/prototype/index.html`](design/prototype/i
 ### Audio
 
 - Mode Motor memutar kata Jepang, memberi jeda untuk menirukan, lalu membacakan artinya. Pemutaran tetap jalan saat layar mati dan bisa dikendalikan dari tombol headset atau interkom helm.
+- Mode tanya jawab: arti dibacakan dulu, kamu menjawab dalam jeda, lalu bahasa Jepangnya diputar.
 - Latihan dengar tanpa teks soal.
 - Suara diambil dari mesin text-to-speech di HP. Pilihan dan kualitasnya bergantung pada perangkat.
 
 ### Data milikmu
 
 - Impor kartu dari ekspor CSV Anki ([format yang didukung](docs/CSV-IMPORT.md)).
+- Paket pribadi: berkas CSV milikmu bisa menimpa arti dan contoh kata bawaan N5 dan N4, hanya di HP-mu.
 - Backup ke berkas JSON berisi riwayat latihan, catatan, pengaturan, serta kartu hasil impor dan AI. Impor menggabungkannya dengan data yang sudah ada.
+- Cek pembaruan dari halaman rilis GitHub, lalu unduh APK barunya lewat browser.
+- Backup otomatis mingguan ke folder Dokumen/Kotodama, tiga berkas terakhir disimpan.
 - Pengingat harian lokal yang melewati hari ketika kamu sudah latihan.
 
 ## Privasi dan AI opsional
 
 Kotodama tidak punya server, akun, atau pelacak.
 
-Satu-satunya fitur yang mengirim data keluar adalah bantuan AI lewat DeepSeek, dan hanya kalau kamu memasukkan API key sendiri. Saat dipakai, teks kartu yang diproses dikirim ke DeepSeek. Key disimpan di HP dan tidak ikut diekspor ke backup.
+Aplikasi hanya memakai internet untuk dua hal:
+
+- Cek pembaruan: menanyakan rilis terbaru ke GitHub saat aplikasi dibuka. Tidak ada data latihan yang dikirim, dan bisa dimatikan di Pengaturan.
+- Bantuan AI lewat DeepSeek, hanya kalau kamu memasukkan API key sendiri. Saat dipakai, teks kartu yang diproses dikirim ke DeepSeek. Key disimpan di HP dan tidak ikut diekspor ke backup.
 
 ## Keterbatasan yang diketahui
 
-- Sebagian besar terjemahan contoh kalimat bawaan masih berbahasa Inggris. Perbaikannya ada di [rencana `v0.11.0`](docs/PLAN-v0.11.0.md).
+- Terjemahan Indonesia untuk contoh kalimat bawaan masih draf dan belum diperiksa satu per satu.
 - Contoh kalimat berasal dari Tatoeba dan belum semuanya dikurasi.
 - Versi web hanya untuk pengembangan: datanya hilang saat halaman ditutup.
 - Aplikasi dibuat dan diuji untuk Android. Tidak ada versi iOS.
@@ -128,6 +137,6 @@ Kode berlisensi [MIT](LICENSE). Data belajar punya lisensinya sendiri:
 
 - Daftar kata dan kanji dari [OpenJLPT](https://github.com/evanclan/OpenJLPT) serta [EDRDG](https://www.edrdg.org/) (JMdict, KANJIDIC2, KRADFILE): CC BY-SA 4.0.
 - Contoh kalimat dari [Tatoeba](https://tatoeba.org/): CC BY 2.0 FR.
-- Kartu kana, arti bahasa Indonesia, dan cerita pengingat kanji ditulis untuk proyek ini.
+- Kartu kana, arti dan terjemahan bahasa Indonesia, serta cerita pengingat kanji ditulis untuk proyek ini.
 
 Rincian dan atribusi lengkap ada di [docs/SOURCES.md](docs/SOURCES.md).

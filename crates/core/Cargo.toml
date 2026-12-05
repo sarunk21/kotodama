@@ -1,6 +1,6 @@
 [package]
 name = "kotodama-core"
-version = "0.10.1"
+version = "0.11.4"
 edition = "2024"
 
 [dependencies]

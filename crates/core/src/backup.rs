@@ -1,9 +1,16 @@
 use crate::card::{Card, CoreError, ReviewEvent};
+use crate::srs::local_day_index;
+use crate::stats::civil_from_days;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 
 pub const BACKUP_FORMAT: &str = "kotodama-backup";
 pub const BACKUP_VERSION: u32 = 1;
+/// Local-only secret that must never leave the device inside a backup file.
+const SECRET_SETTING: &str = "deepseek_api_key";
+pub const AUTO_BACKUP_KEEP: usize = 3;
+const AUTO_BACKUP_INTERVAL_MS: i64 = 7 * 86_400_000;
+const AUTO_BACKUP_PREFIX: &str = "kotodama-auto-";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UserNote {
@@ -32,11 +39,12 @@ pub struct BackupV1 {
 pub fn export_backup(
     exported_at: String,
     app_version: String,
-    settings: BTreeMap<String, String>,
+    mut settings: BTreeMap<String, String>,
     reviews: Vec<ReviewEvent>,
     user_notes: Vec<UserNote>,
     custom_cards: Vec<Card>,
 ) -> Result<String, CoreError> {
+    settings.remove(SECRET_SETTING);
     let payload = BackupV1 {
         format: BACKUP_FORMAT.to_string(),
         version: BACKUP_VERSION,
@@ -48,6 +56,28 @@ pub fn export_backup(
         custom_cards,
     };
     serde_json::to_string_pretty(&payload).map_err(|e| CoreError::InvalidJson(e.to_string()))
+}
+
+/// True when no automatic backup exists yet, the last one is a week old, or the clock moved back.
+pub fn auto_backup_due(last_ms: Option<i64>, now_ms: i64) -> bool {
+    last_ms.is_none_or(|last| last > now_ms || now_ms - last >= AUTO_BACKUP_INTERVAL_MS)
+}
+
+/// `kotodama-auto-YYYY-MM-DD-<ms>.json`; names sort chronologically.
+pub fn auto_backup_file_name(now_ms: i64, tz_offset_minutes: i32) -> String {
+    let (y, m, d) = civil_from_days(local_day_index(now_ms, tz_offset_minutes));
+    format!("{AUTO_BACKUP_PREFIX}{y:04}-{m:02}-{d:02}-{now_ms}.json")
+}
+
+/// Automatic backups beyond the newest `keep`. Files not written by this feature are never listed.
+pub fn auto_backups_to_delete(names: &[String], keep: usize) -> Vec<String> {
+    let mut own: Vec<&String> = names
+        .iter()
+        .filter(|n| n.starts_with(AUTO_BACKUP_PREFIX) && n.ends_with(".json"))
+        .collect();
+    own.sort();
+    let excess = own.len().saturating_sub(keep);
+    own.into_iter().take(excess).cloned().collect()
 }
 
 pub fn parse_backup(json: &str) -> Result<BackupV1, CoreError> {

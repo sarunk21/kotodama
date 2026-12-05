@@ -693,7 +693,7 @@ checksum = "a4933f3f57a8e9d9da04db23fb153356ecaf00cbd14aee46279c33dc80925c37"
 
 [[package]]
 name = "kotodama-app"
-version = "0.10.1"
+version = "0.11.4"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",
@@ -707,7 +707,7 @@ dependencies = [
 
 [[package]]
 name = "kotodama-core"
-version = "0.10.1"
+version = "0.11.4"
 dependencies = [
  "serde",
  "serde_json",
@@ -715,7 +715,7 @@ dependencies = [
 
 [[package]]
 name = "kotodama-xtask"
-version = "0.10.1"
+version = "0.11.4"
 dependencies = [
  "kotodama-core",
  "serde",

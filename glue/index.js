@@ -67,6 +67,15 @@ CREATE TABLE IF NOT EXISTS custom_cards (
 );
 `;
 
+// Embedded migrations/003_private_pack.sql (IMMUTABLE)
+const MIGRATION_003 = `
+CREATE TABLE IF NOT EXISTS private_packs (
+  level        TEXT PRIMARY KEY,
+  entries_json TEXT    NOT NULL,
+  imported_at  INTEGER NOT NULL
+);
+`;
+
 let dbOpened = false;
 
 // In-memory dev fallback for browser preview only (D-011; persistent web = M5)
@@ -76,6 +85,7 @@ const mem = {
   settings: new Map(),
   customCards: new Map(),
   userNotes: new Map(),
+  privatePacks: new Map(),
 };
 
 function toErr(code, err) {
@@ -108,10 +118,10 @@ const db = {
       if (!openCheck.result) {
         await CapacitorSQLite.open({ database: DB_NAME, readonly: false });
       }
-      // Apply immutable migrations 001 & 002 idempotently
+      // Apply immutable migrations 001 to 003 idempotently
       await CapacitorSQLite.execute({
         database: DB_NAME,
-        statements: MIGRATION_001 + '\n' + MIGRATION_002,
+        statements: MIGRATION_001 + '\n' + MIGRATION_002 + '\n' + MIGRATION_003,
         transaction: true,
         readonly: false,
       });
@@ -126,6 +136,13 @@ const db = {
         database: DB_NAME,
         statement: 'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)',
         values: [2, Date.now()],
+        transaction: true,
+        readonly: false,
+      });
+      await CapacitorSQLite.run({
+        database: DB_NAME,
+        statement: 'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)',
+        values: [3, Date.now()],
         transaction: true,
         readonly: false,
       });
@@ -168,6 +185,10 @@ const db = {
         mem.userNotes.set(values[0], { card_guid: values[0], note: String(values[1]), updated_at: values[2] });
       } else if (/DELETE\s+FROM\s+user_notes/i.test(sql) && values.length >= 1) {
         mem.userNotes.delete(values[0]);
+      } else if (/INSERT\s+OR\s+REPLACE\s+INTO\s+private_packs/i.test(sql) && values.length >= 3) {
+        mem.privatePacks.set(values[0], { level: values[0], entries_json: values[1], imported_at: values[2] });
+      } else if (/DELETE\s+FROM\s+private_packs/i.test(sql)) {
+        mem.privatePacks.clear();
       } else if (/DELETE\s+FROM\s+custom_cards/i.test(sql)) {
         mem.customCards.clear();
       }
@@ -191,6 +212,7 @@ const db = {
     const values = JSON.parse(paramsJson || '[]');
     if (!isNative) {
       if (/FROM\s+reviews/i.test(sql)) return JSON.stringify(mem.reviews);
+      if (/FROM\s+private_packs/i.test(sql)) return JSON.stringify([...mem.privatePacks.values()]);
       if (/FROM\s+custom_cards/i.test(sql)) {
         return JSON.stringify(Array.from(mem.customCards.values()));
       }
@@ -267,7 +289,47 @@ const db = {
   },
 };
 
+const AUTO_BACKUP_DIR = 'Kotodama';
+const webAutoBackups = new Map();
+
 const files = {
+  // Silent write into the public Documents/Kotodama folder; returns the file names now in it.
+  async saveAutoBackup(filename, text) {
+    if (!isNative) {
+      webAutoBackups.set(filename, text);
+      return JSON.stringify([...webAutoBackups.keys()]);
+    }
+    try {
+      await Filesystem.writeFile({
+        path: `${AUTO_BACKUP_DIR}/${filename}`,
+        data: text,
+        directory: Directory.Documents,
+        encoding: Encoding.UTF8,
+        recursive: true,
+      });
+    } catch (err) {
+      throw toErr('FILE_AUTO_BACKUP', err);
+    }
+    try {
+      const res = await Filesystem.readdir({ path: AUTO_BACKUP_DIR, directory: Directory.Documents });
+      return JSON.stringify(res.files.map((f) => f.name));
+    } catch {
+      return '[]'; // the backup is written; rotation can wait for the next run
+    }
+  },
+
+  async deleteAutoBackup(filename) {
+    if (!isNative) {
+      webAutoBackups.delete(filename);
+      return;
+    }
+    try {
+      await Filesystem.deleteFile({ path: `${AUTO_BACKUP_DIR}/${filename}`, directory: Directory.Documents });
+    } catch {
+      /* an old copy left behind is harmless */
+    }
+  },
+
   async saveText(filename, text) {
     if (!isNative) {
       const mime = filename.endsWith('.csv') ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8';
@@ -526,8 +588,22 @@ const app = {
     if (!isNative) return;
     await App.exitApp();
   },
+  async latestRelease() {
+    const res = await fetch('https://api.github.com/repos/sarunk21/kotodama/releases/latest', {
+      cache: 'no-store',
+      headers: { Accept: 'application/vnd.github+json' },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (res.status === 404) return '{}';
+    if (!res.ok) throw toErr('UPDATE_CHECK', new Error(`HTTP ${res.status}`));
+    return await res.text();
+  },
+  openUrl(url) {
+    // Android hands external addresses to the system browser, which downloads the APK.
+    window.open(url, '_blank');
+  },
   async loadContent() {
-    const res = await fetch('./content.json?v=0100', { cache: 'no-store' });
+    const res = await fetch('./content.json?v=0114', { cache: 'no-store' });
     if (!res.ok) throw toErr('CONTENT_LOAD', new Error(`HTTP ${res.status}`));
     return await res.text();
   },
@@ -735,6 +811,7 @@ const webCommute = {
   pauseMs: 2500,
   repeatJp: 1,
   includeExample: false,
+  quizMode: false,
   gen: 0,
 };
 
@@ -759,57 +836,68 @@ function emitWebCommute() {
 }
 
 async function runWebCommuteLoop(gen) {
-  while (webCommute.playing && gen === webCommute.gen && webCommute.tracks.length > 0) {
-    const t = webCommute.tracks[webCommute.index];
-    webCommute.phase = 'jp';
+  const alive = () => webCommute.playing && gen === webCommute.gen;
+  const phase = (name) => {
+    webCommute.phase = name;
     emitWebCommute();
-    for (let r = 0; r < webCommute.repeatJp; r += 1) {
-      if (!webCommute.playing || gen !== webCommute.gen) return;
-      await new Promise((resolve) => {
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-          const u = new SpeechSynthesisUtterance(t.jp_tts || t.term);
-          u.lang = 'ja-JP';
-          u.rate = webCommute.rate;
-          u.onend = resolve;
-          u.onerror = resolve;
-          window.speechSynthesis.cancel();
-          window.speechSynthesis.speak(u);
-        } else {
-          setTimeout(resolve, 800);
-        }
-      });
-      if (r + 1 < webCommute.repeatJp) await sleepMs(850);
-    }
-    if (!webCommute.playing || gen !== webCommute.gen) return;
-    webCommute.phase = 'pause';
-    emitWebCommute();
-    await sleepMs(webCommute.pauseMs);
-    if (!webCommute.playing || gen !== webCommute.gen) return;
-    webCommute.phase = 'id';
-    emitWebCommute();
-    await new Promise((resolve) => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window && t.id_tts) {
-        const u = new SpeechSynthesisUtterance(t.id_tts);
-        u.lang = 'id-ID';
-        u.rate = Math.min(1.1, webCommute.rate);
+  };
+  const say = (text, lang, rate, fallbackMs) =>
+    new Promise((resolve) => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window && text) {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang;
+        u.rate = rate;
         u.onend = resolve;
         u.onerror = resolve;
         window.speechSynthesis.cancel();
         window.speechSynthesis.speak(u);
       } else {
-        setTimeout(resolve, 700);
+        setTimeout(resolve, fallbackMs);
       }
     });
-    if (!webCommute.playing || gen !== webCommute.gen) return;
+  while (alive() && webCommute.tracks.length > 0) {
+    const t = webCommute.tracks[webCommute.index];
+    const quiz = webCommute.quizMode;
+    const meaning = () => say(t.id_tts, 'id-ID', Math.min(1.1, webCommute.rate), 700);
+    if (quiz) {
+      phase('ask');
+      await meaning();
+      if (!alive()) return;
+      phase('answer');
+      await sleepMs(webCommute.pauseMs);
+      if (!alive()) return;
+    }
+    phase('jp');
+    for (let r = 0; r < webCommute.repeatJp; r += 1) {
+      if (!alive()) return;
+      await say(t.jp_tts || t.term, 'ja-JP', webCommute.rate, 800);
+      if (r + 1 < webCommute.repeatJp) await sleepMs(850);
+    }
+    if (!alive()) return;
+    if (!quiz) {
+      phase('pause');
+      await sleepMs(webCommute.pauseMs);
+      if (!alive()) return;
+      phase('id');
+      await meaning();
+      if (!alive()) return;
+    }
     webCommute.completedCount += 1;
     emitWebCommute();
     await sleepMs(900);
-    if (!webCommute.playing || gen !== webCommute.gen) return;
+    if (!alive()) return;
     webCommute.index = (webCommute.index + 1) % webCommute.tracks.length;
   }
 }
 
 const commute = {
+  // Sent with the next start; `live` also pushes it to the running service.
+  async setQuiz(on, live) {
+    webCommute.quizMode = Boolean(on);
+    if (live && isNative && CommuteAudioNative) {
+      await CommuteAudioNative.updateConfig({ quizMode: webCommute.quizMode });
+    }
+  },
   onState(cb) {
     commuteListener = typeof cb === 'function' ? cb : null;
   },
@@ -837,6 +925,7 @@ const commute = {
         timerMinutes: Number(timerMinutes) || 0,
         voiceJp: String(voiceJp || ''),
         voiceId: String(voiceId || ''),
+        quizMode: webCommute.quizMode,
       });
       return;
     }

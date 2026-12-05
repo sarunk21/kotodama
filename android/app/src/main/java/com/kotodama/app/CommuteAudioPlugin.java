@@ -68,6 +68,7 @@ public class CommuteAudioPlugin extends Plugin {
         i.putExtra(CommuteAudioService.EXTRA_TIMER_MINUTES, call.getInt("timerMinutes", 0));
         i.putExtra(CommuteAudioService.EXTRA_VOICE_JP, call.getString("voiceJp", ""));
         i.putExtra(CommuteAudioService.EXTRA_VOICE_ID, call.getString("voiceId", ""));
+        i.putExtra(CommuteAudioService.EXTRA_QUIZ_MODE, Boolean.TRUE.equals(call.getBoolean("quizMode", false)));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             ctx.startForegroundService(i);
         } else {
@@ -130,6 +131,9 @@ public class CommuteAudioPlugin extends Plugin {
         }
         if (call.hasOption("timerMinutes")) {
             i.putExtra(CommuteAudioService.EXTRA_TIMER_MINUTES, call.getInt("timerMinutes", 0));
+        }
+        if (call.hasOption("quizMode")) {
+            i.putExtra(CommuteAudioService.EXTRA_QUIZ_MODE, Boolean.TRUE.equals(call.getBoolean("quizMode", false)));
         }
         if (call.hasOption("voiceJp")) {
             i.putExtra(CommuteAudioService.EXTRA_VOICE_JP, call.getString("voiceJp", ""));
