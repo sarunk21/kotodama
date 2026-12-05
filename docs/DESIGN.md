@@ -1,106 +1,94 @@
-# DESIGN.md — Sistem desain dan prototipe Kotodama
+# DESIGN.md — Sistem Desain & Prototipe Kotodama (`Indigo Ink · v0.9.1`)
 
-Dokumen ini menjelaskan **bahasa visual** Kotodama dan cara membuka, menghubungkan MCP, atau membuat ulang berkas desainnya. Dokumen ini berada di luar gerbang M0 dan tidak mengubah keputusan arsitektur di `DECISIONS.md`. Fitur tetap mengikuti `SPEC.md`.
+Dokumen ini mendefinisikan **bahasa visual** Kotodama serta cara menyinkronkan berkas desain native FigCraft (`0.18.1`) dan prototipe HTML interaktifnya.
 
-- Berkas desain native: `design/kotodama.figcraft` (FigCraft 0.18.1)
-- Skrip generator: `design/build-figcraft.js` (Node tanpa dependency)
-- Pratinjau PNG: `design/exports/screens/` (2×) dan `design/exports/design-system/`
-- Prototipe interaktif browser: `design/prototype/index.html` (dengan toggle *Indigo Terang / Indigo Gelap* & *Safe Area Overlay*)
+- Berkas desain native: [design/kotodama.figcraft](../design/kotodama.figcraft)
+- Skrip generator: [design/build-figcraft.js](../design/build-figcraft.js) (Node tanpa dependency eksternal)
+- Pratinjau PNG: [design/exports/screens/](../design/exports/screens/) (2×, 14 layar) dan [design/exports/design-system/](../design/exports/design-system/) (3 artboard)
+- Prototipe interaktif browser: [design/prototype/index.html](../design/prototype/index.html) (mendukung toggle *Indigo Terang / Indigo Gelap* & *Safe Area Overlay*)
 
-> **Pembaruan Palet Final (`v0.2.6`–`v0.5.0`):** Palet warna final yang dipakai di aplikasi, `design/kotodama.figcraft`, dan `design/prototype/index.html` diperbarui menjadi **Indigo Ink** — **Indigo Terang** (`#F4F6FA` / `#FFFFFF` / `#2B57B8`) & **Indigo Gelap** (`#0E131D` / `#161E2E` / `#3D6EE6`), lolos audit kontras WCAG 2.1 22/22 AA/AAA.
+---
 
-## 1. Status
+## 1. Prinsip Visual
 
-- Sistem desain (3 artboard) dan 9 layar mobile (390×844) beserta tautan prototipe sudah tersedia di `design/kotodama.figcraft` dan `design/prototype/index.html`.
-- Seluruh keputusan visual (`Q-02`, `Q-06`, palet warna seimbang, ikon vektor, safe layout, tata letak kartu CSV) sudah dikunci bersama Kautsar.
-- Konten CSV (`docs/NTJ_N5_anki_id.csv`) dipakai hanya untuk pemakaian pribadi / mockup lokal — **tidak boleh dipublikasikan**. Lihat `CSV-IMPORT.md` §8.
+1. **Satu pengguna, satu tangan, offline.** Target sentuh minimal `44×44 px`, CTA utama `50–52 px` di zona ibu jari bawah, orientasi *Portrait-locked*.
+2. **Nyaman untuk sesi panjang (**Indigo Ink**).** Mode default **Indigo Terang** (`#F4F6FA` / `#FFFFFF` / `#2B57B8`) bersih dan berfokus tinggi; **Indigo Gelap** (`#0E131D` / `#161E2E` / `#3D6EE6`) bebas silau di malam hari.
+3. **Karakter Jepang adalah bintang.** Kana dan Kanji tampil besar (`46–68 px`); `<ruby>` furigana memiliki `line-height` memadai agar tidak terpotong; mode **Anti-Manja** menyembunyikan furigana hanya pada Kanji yang sudah dihafal (`5/5`).
+4. **Umpan balik multi-modal.** Benar/salah selalu menggabungkan **ikon vektor + teks + warna**, dan setelah menjawab soal pilihan ganda, 4 tombol opsi disembunyikan agar layar umpan balik bersih.
+5. **Progressive Disclosure.** Pengaturan lanjutan, kartu AI, dan editor *Cerita Saya* terlipat rapi hingga dibutuhkan.
+6. **Performa WebView 60 fps.** Tanpa `backdrop-filter` atau bayangan berat pada daftar gulir.
 
-## 2. Prinsip visual
+---
 
-1. **Satu pengguna, satu tangan, offline.** Target sentuh minimal 44×44 px, CTA utama 52 px di bagian bawah (*thumb zone*), tanpa gestur tersembunyi.
-2. **Nyaman untuk sesi panjang (tidak terlalu terang, tidak terlalu gelap).** Palet default **Washi Soft** tanpa putih murni `#FFFFFF` yang menyilaukan, dengan mode alternatif **Warm Dusk** tanpa hitam pekat `#000000`.
-3. **Karakter Jepang adalah bintang.** Kana dan kanji tampil besar (54–72 px). Soal Drill bersih tanpa romaji dan tanpa pitch accent; detail tambahan tampil setelah dijawab (Umpan Balik) dan di Detail Kartu.
-4. **Umpan balik tidak hanya warna.** Benar/salah selalu menggabungkan **ikon vektor + teks + warna**.
-5. **Hindari pola AI generik.** Tanpa sparkle, maskot robot, gradien neon, atau `backdrop-filter` / shadow berat (WebView Android tetap mulus 60 fps).
-6. **Navigasi super sederhana.** Tetap 3 tab bawah (*Beranda, Telusuri, Pengaturan*), maksimal 2 tingkat kedalaman; bottom nav disembunyikan saat Drill agar bebas salah sentuh.
+## 2. Token Warna Resmi (`Indigo Ink`, 2 Mode)
 
-## 3. Token warna (2 Mode di Variabel FigCraft)
+Nama token di FigCraft dan CSS custom properties di `crates/app/index.html` / `main.rs` disamakan **1:1**:
 
-Nama token di FigCraft dan CSS custom properties disamakan 1:1.
+| Token FigCraft | Indigo Terang (Default) | Indigo Gelap (Dark) | Peran |
+| :--- | :--- | :--- | :--- |
+| `bg/canvas` | `#F4F6FA` | `#0E131D` | Latar kanvas utama |
+| `bg/surface` | `#FFFFFF` | `#161E2E` | Kartu, bottom nav, input |
+| `bg/surface-alt` | `#E8EDF5` | `#202B40` | Badge, rel progres, pil aktif |
+| `text/ink` | `#111827` | `#F1F5FB` | Teks utama & karakter Jepang |
+| `text/muted` | `#526077` | `#96A6C0` | Kicker, label, metadata, subtitle |
+| `accent/primary` | `#2B57B8` | `#3D6EE6` | Tombol CTA utama, Mini-Player Mode Motor |
+| `accent/on-primary` | `#FFFFFF` | `#FFFFFF` | Teks di atas `accent/primary` |
+| `accent/text` | `#234AA0` | `#8AB0FF` | Teks aksen, tautan, tab aktif |
+| `accent/indicator` | `#3666CF` | `#6B9BFF` | Bar progres, indikator non-teks |
+| `border/subtle` | `#DCE3EE` | `#26334B` | Border kartu `1 px` |
+| `status/success` | `#1E7A56` | `#2FA372` | Border & ikon benar |
+| `status/success-bg` | `#E4F4ED` | `#132B23` | Latar banner benar & pil auto-skip |
+| `status/success-text` | `#14533A` | `#7BE0B3` | Teks benar |
+| `status/error` | `#C63636` | `#E05252` | Border & ikon salah / peringatan |
+| `status/error-bg` | `#FBEAEA` | `#2D171A` | Latar banner salah / peringatan |
+| `status/error-text` | `#8F1F1F` | `#FFA0A0` | Teks salah / peringatan |
 
-| Token | Mode 1: **Washi Soft** (Default) | Mode 2: **Warm Dusk** (Mid-Dark) | Peran |
-|---|---|---|---|
-| `bg/canvas` | `#EFECE5` | `#24221F` | Latar layar utama |
-| `bg/surface` | `#F7F4EE` | `#2E2B27` | Kartu, tombol sekunder, bottom nav |
-| `bg/surface-alt` | `#E6E1D7` | `#393530` | Badge, rel progres, pil aktif |
-| `text/ink` | `#23201D` | `#EAE5DC` | Teks utama & huruf Jepang |
-| `text/muted` | `#625A52` | `#A9A096` | Label, metadata, romaji, subtitle |
-| `accent/primary` | `#AE3B20` | `#D86448` | Latar tombol CTA utama |
-| `accent/on-primary` | `#FAF8F4` | `#1C1917` | Teks di atas tombol CTA utama |
-| `accent/text` | `#8F2E17` | `#E88267` | Teks aksen, tautan, tab aktif |
-| `accent/indicator` | `#C74B2D` | `#DF6D51` | Bar progres, pitch accent, indikator non-teks |
-| `border/subtle` | `#DDD6CA` | `#433E38` | Border kartu 1 px (pengganti shadow besar) |
-| `status/success` | `#2D6A4F` | `#52A67E` | Border & ikon benar |
-| `status/success-bg` | `#E4EFE9` | `#21352B` | Latar banner benar |
-| `status/success-text` | `#1E4A35` | `#9AD8B8` | Teks benar |
-| `status/error` | `#B33229` | `#D9665C` | Border & ikon salah / peringatan |
-| `status/error-bg` | `#F4E4E2` | `#3B2422` | Latar banner salah / peringatan |
-| `status/error-text` | `#8A2019` | `#F2A7A0` | Teks salah / peringatan |
+Seluruh pasangan teks & indikator UI diuji otomatis oleh `CONTRAST_CHECKS` di `design/build-figcraft.js` agar lulus **WCAG 2.1 AA/AAA**.
 
-Kontras terukur otomatis (WCAG 2.1, diaudit setiap kali `node design/build-figcraft.js` dijalankan):
+---
 
-| Pasangan | Washi Soft | Warm Dusk | Batas |
-|---|---|---|---|
-| `text/ink` di `bg/canvas` | 13,74:1 | 12,65:1 | AAA |
-| `text/ink` di `bg/surface` | 14,76:1 | 11,23:1 | AAA |
-| `text/muted` di `bg/canvas` | 5,74:1 | 6,16:1 | AA |
-| `text/muted` di `bg/surface` | 6,16:1 | 5,47:1 | AA |
-| `accent/text` di `bg/canvas` | 6,92:1 | 5,91:1 | AA |
-| `accent/text` di `bg/surface` | 7,44:1 | 5,24:1 | AA |
-| `accent/on-primary` di `accent/primary` | 5,74:1 | 4,86:1 | AA |
-| `status/success-text` di `status/success-bg` | 8,54:1 | 8,01:1 | AA/AAA |
-| `status/error-text` di `status/error-bg` | 7,41:1 | 7,40:1 | AA/AAA |
-| `accent/indicator` di `bg/canvas` | 3,98:1 | 4,87:1 | UI/Non-teks (≥3:1) |
+## 3. Safe Layout & Grid Mobile (`390 × 844 px`)
 
-## 4. Safe Layout & Grid Mobile (390 × 844 px)
-
-Seluruh layar mematuhi zona aman Android/iOS (langsung diterjemahkan ke `env(safe-area-inset-*)` di CSS Capacitor/PWA):
-
-- **Top Safe Area:** `48 px` (`y: 0..48`) — hanya status bar, **dilarang** ada elemen interaktif.
+- **Top Safe Area:** `48 px` (`y: 0..48`) — hanya status bar, bebas elemen interaktif.
 - **App Bar:** `56 px` (`y: 48..104`) — tombol kembali/tutup minimal `44×44 px`.
-- **Content Safe Zone:** gutter kiri-kanan `20 px` (lebar efektif `350 px`), jarak antar-kartu `10–12 px`, jarak antar-bagian `20–24 px`.
-- **Bottom Nav:** `64 px` (`y: 746..810`), 3 tab (*Beranda, Telusuri, Pengaturan*), target tiap tab `120×56 px`. Disembunyikan saat sesi Drill.
-- **Bottom Safe Area:** `34 px` (`y: 810..844`) — area gesture bar, **dilarang** ada elemen interaktif.
-- Audit otomatis di `design/build-figcraft.js` memeriksa seluruh 52 target sentuh pada 9 layar agar tidak pernah < 44×44 px atau masuk ke zona aman.
+- **Content Safe Zone:** gutter kiri-kanan `20 px` (`contentW = 350 px`).
+- **Bottom Nav:** `64 px` (`y: 746..810`), 3 tab (*Beranda, Telusuri, Pengaturan*). Disembunyikan pada layar Drill, Mode Motor, Detail Kartu, dan Impor CSV.
+- **Mini-Player Mode Motor:** mengambang solid `--primary` tepat di atas Bottom Nav (`bottom: 76 px`) ketika sesi audio aktif.
+- **Bottom Safe Area:** `34 px` (`y: 810..844`) — area gesture bar Android.
 
-## 5. Sistem Ikon Vektor & App Icon (Q-06)
+---
 
-- **Ikon UI:** 12 ikon SVG vektor outline 24×24 px (`strokeWeight: 1.8`, `strokeCap: round`, `strokeJoin: round`): `Home`, `BookOpen`, `Settings`, `ArrowLeft`, `X`, `CheckCircle`, `XCircle`, `Flame`, `Search`, `ChevronRight`, `Upload`, `AlertTriangle`. Bukan emoji/glyph acak.
-- **App Launcher Icon (Q-06):** Karakter `あ` krem `#FAF8F4` di atas vermilion lembut `#AE3B20`, ditempatkan di dalam lingkaran **66% Android Adaptive Icon Safe Zone** agar aman di semua bentuk masker launcher.
+## 4. Sistem Ikon & App Launcher Icon
 
-## 6. Tipografi
+- **Ikon UI:** 12+ ikon SVG outline `24×24 px` (`strokeWeight: 1.8`, `round` cap/join) dibangun di `DS-02`.
+- **App Launcher Icon (`design/build-android-icons.js`):** karakter `あ` putih `#FFFFFF` di atas latar `#2B57B8` (Indigo Ink) dalam zona aman 66% *Android Adaptive Icon* (5 densitas mipmap).
 
-- UI Latin: **Inter** (fallback system UI).
-- Karakter Jepang (Q-02): **Font sistem** (tanpa bundel font di APK agar ringan; prototipe Windows memakai `Yu Gothic UI`).
-- `<ruby>` furigana: tinggi baris minimal `1.6–1.8` agar furigana tidak terpotong.
-- Bagian opsional yang kosong (pitch accent, contoh kalimat, catatan) disembunyikan otomatis (*auto-collapse*).
+---
 
-## 7. Komponen & Layar
+## 5. Katalog 14 Layar Mobile (`v0.9.1`)
 
-Sembilan layar mobile (390×844) dengan tautan prototipe klik lengkap:
-1. `01 Beranda` — banner *Lanjutkan Sesi* (`F-05`), 3 StatTile (Due/Baru/Streak), 1 CTA utama *Mulai Drill* + 4 pil mode (*Campur · Kana · Kanji · Kotoba*), ringkasan progres, 3 tab bawah.
-2. `02 Drill` — tanpa bottom nav; tombol `×` langsung simpan & kembali ke Beranda; kartu soal bersih (tanpa romaji & pitch accent); 4 opsi pilihan ganda **1 kolom vertikal** (aman untuk arti Indonesia panjang). Untuk soal **`kanji_in_word_reading`**, kanji target disorot dengan warna `accent/text` di dalam kata utuh (mis. `学` pada `学生`) disertai arti kata sebagai konteks, lalu pengguna memilih bacaan utuh (`がくせい`).
-3. `03 Drill — Umpan Balik` — banner benar/salah (ikon + teks + warna), romaji, pitch accent, contoh kalimat `<ruby>`, daftar hingga 3 **Kotoba Terkait** (untuk kartu kanji), status SRS 5 titik (`Dikuasai · ●●●○○`), tombol *Lanjut*.
-4. `04 Ringkasan Sesi` — skor, streak, daftar kartu salah, CTA *Ulangi* / *Kembali ke Beranda*.
-5. `05 Telusuri` — kolom cari, 1 baris pil filter (*Semua · Kana · Kanji · Kotoba*) + chip *N5 · NTJ ▾*, daftar kartu dengan indikator SRS 5 titik.
-6. `06 Detail Kartu` — hero `<ruby>`, romaji, pitch accent, arti + badge sumber, contoh kalimat, catatan (auto-collapse jika kosong), ringkasan SRS, CTA *Latih Kartu Ini*.
-7. `07 Pengaturan` — kuota harian (`10`), ukuran sesi (`20`), tema (*Washi Soft / Warm Dusk*), ekspor/impor JSON, impor CSV lokal, About & Atribusi.
-8. `08 Impor CSV` — pratinjau `NTJ_N5_anki_id.csv` (698 baris, 623 unik, 75 digabung, 0 error), banner peringatan pemakaian pribadi, pratinjau GUID.
-9. `09 Impor Selesai` — hasil impor dan navigasi ke *Telusuri* / *Beranda*.
+| Layar | Nama | Ringkasan Komponen |
+| :--- | :--- | :--- |
+| `01` | `01 Beranda` | Kicker `ことだま`, banner *Lanjutkan Sesi*, 3 StatTile, *Sesi Harian* (`15 soal` + bar progres 2-lapis), 2 quick tile (`Mode Motor` & `Drill Pendengaran`), & **Mini-Player Mode Motor** |
+| `02` | `02 Drill` | Progress bar sesi, kartu soal bersih, tombol `Dengar`, & 4 opsi pilihan ganda 1 kolom |
+| `03` | `03 Drill — Umpan Balik` | Banner Benar + speaker, kartu detail term, *Cerita Saya*, contoh kalimat `<ruby>` + CTA `Lanjut` (opsi MCQ disembunyikan) |
+| `04` | `04 Ringkasan Sesi` | Skor akhir, daftar kartu yang salah, CTA `Ulangi`, `Mulai Sesi Baru`, & `Kembali ke Beranda` |
+| `05` | `05 Telusuri` | Pencarian, 5 pil filter (`Semua · Kana · Kanji · Kotoba · Partikel`), badge `✓ Pilih`, daftar kartu + indikator SRS 5 titik |
+| `06` | `06 Detail Kartu` | Bar flashcard `‹ Sebelumnya · 2 / 16 · Berikutnya ›`, hero `<ruby>` + `Dengar`, info Anti-Manja, `Cerita Saya`, & footer `Tandai Sudah Hafal` + `✓ Hafal & Lanjut ›` |
+| `07` | `07 Pengaturan` | Badge `v0.9.1`, Tema Indigo, TTS otomatis, *Pengingat Harian (Offline)* + pil auto-skip, & accordion `Preferensi Lanjutan` / `AI Generator` |
+| `08` | `08 Impor CSV` | Pratinjau parsing RFC 4180 `623` kartu unik, banner peringatan pemakaian pribadi, & pratinjau GUID |
+| `09` | `09 Impor Selesai` | Konfirmasi simpan ke SQLite lokal & tombol kembali berlatih |
+| `10` | `10 Mode Motor (Shadowing)` | Hero kartu aktif (`味 · あじ · rasa`), indikator fase `Jeda tirukan…`, kontrol `⏮ / ⏸ Jeda / ⏭`, chip kecepatan `JP 1.0x` / `ID 1.2x` + `Timer`, & panel pengaturan audio |
+| `11` | `11 Telusuri — Bab Kotoba` | Header `PELAJARAN 05`, bar progres 2-lapis, CTA `Latih Bab Ini`, aksi ganda `✓ Tandai Semua Hafal` + `Pilih Beberapa`, `✨ Buat Mnemonik AI Se-Bab`, & daftar kartu bab |
+| `12` | `12 Telusuri — Partikel N5` | Kartu hero `Latih Partikel N5 (36 soal)` + `✨ Buat Soal Partikel AI`, serta daftar `PANDUAN 12 PARTIKEL INTI N5` bebas overflow |
+| `13` | `13 Detail Kanji` | Bar flashcard `‹ Sebelumnya / Berikutnya ›`, hero Kanji `休`, **`KOMPONEN KANJI`** ber-furigana + speaker, **`JEMBATAN KELEDAI`** 2 baris (`👁️ VISUAL ARTI` & `🔊 JEMBATAN BACAAN`), & `KATA TERKAIT` |
+| `14` | `14 Drill Kanji — Umpan Balik` | Banner `Salah · Pilihanmu: ...`, kartu 2 kolom **`KANJI TERTUKAR · BANDINGKAN`** (`待` vs `持` + `✨ Trik Bedakan (AI)`), **`CONTOH KOTOBA`** tap-to-speak, & CTA `Lanjut` |
 
-## 8. Integrasi FigCraft 0.18.1 (CLI & MCP)
+---
 
-### A. Membuat ulang `.figcraft` dan ekspor PNG 2× (Headless CLI)
+## 6. Regenerasi FigCraft & Inspeksi PNG
+
+Ikuti SOP lengkap di `.agents/skills/kotodama-figcraft-sync/SKILL.md`:
 
 ```powershell
 node design/build-figcraft.js
@@ -109,24 +97,3 @@ $fc = "C:\Program Files\ArtCraft\FigCraft\figcraft-cli.exe"
 & $fc export design/kotodama.figcraft --page Screens -o design/exports/screens --format png --scale 2
 & $fc export design/kotodama.figcraft --page "Design System" -o design/exports/design-system --format png
 ```
-
-### B. Koneksi MCP FigCraft (`figcraft-cli mcp`)
-
-Untuk menyambungkan AI agent secara langsung ke FigCraft melalui MCP (stdio), tambahkan konfigurasi berikut pada daftar MCP server IDE/Antigravity:
-
-```json
-{
-  "mcpServers": {
-    "figcraft": {
-      "command": "C:\\Program Files\\ArtCraft\\FigCraft\\figcraft-cli.exe",
-      "args": ["mcp"]
-    }
-  }
-}
-```
-
-Jika ingin mengedit file yang sedang terbuka secara live di jendela aplikasi FigCraft, jalankan aplikasi dengan kanal kontrol (`figcraft.exe --control 9222`) lalu hubungkan MCP ke port tersebut.
-
-### C. Handoff ke Leptos (M1+)
-
-FigCraft 0.18.1 mendukung `component.playground` dengan target bahasa `leptos` dan `figcraft-cli connect` (*Code Connect*) untuk memetakan komponen `crates/app/src/components/` langsung ke `design/kotodama.figcraft`.

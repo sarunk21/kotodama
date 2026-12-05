@@ -14,13 +14,13 @@ Desain **Indigo Ink (`Indigo Terang` & `Indigo Gelap`)** — kontras tinggi (WCA
 
 > **Coba Prototipe Interaktif:** Buka [`design/prototype/index.html`](design/prototype/index.html) langsung di browser (mendukung ganti tema **Indigo Terang / Indigo Gelap** dan klik antar layar), atau buka berkas desain [`design/kotodama.figcraft`](design/kotodama.figcraft) di FigCraft.
 
-| Beranda | Drill Soal | Umpan Balik & SRS |
+| Beranda & Mini-Player | Mode Motor (Shadowing) | Detail Kanji & Mnemonik |
 | :---: | :---: | :---: |
-| ![Beranda](design/exports/screens/01%20Beranda.png) | ![Drill](design/exports/screens/02%20Drill.png) | ![Umpan Balik](design/exports/screens/03%20Drill%20%E2%80%94%20Umpan%20Balik.png) |
+| ![Beranda](design/exports/screens/01%20Beranda.png) | ![Mode Motor](design/exports/screens/10%20Mode%20Motor%20%28Shadowing%29.png) | ![Detail Kanji](design/exports/screens/13%20Detail%20Kanji.png) |
 
-| Telusuri Koleksi | Detail Kartu | Pengaturan & Backup |
+| Telusuri Koleksi | Partikel N5 | Kanji Confuser & Contoh |
 | :---: | :---: | :---: |
-| ![Telusuri](design/exports/screens/05%20Telusuri.png) | ![Detail Kartu](design/exports/screens/06%20Detail%20Kartu.png) | ![Pengaturan](design/exports/screens/07%20Pengaturan.png) |
+| ![Telusuri](design/exports/screens/05%20Telusuri.png) | ![Partikel N5](design/exports/screens/12%20Telusuri%20%E2%80%94%20Partikel%20N5.png) | ![Kanji Umpan Balik](design/exports/screens/14%20Drill%20Kanji%20%E2%80%94%20Umpan%20Balik.png) |
 
 ---
 
@@ -72,6 +72,6 @@ Desain **Indigo Ink (`Indigo Terang` & `Indigo Gelap`)** — kontras tinggi (WCA
 ## Dokumentasi & Lisensi
 
 - **Sumber Data & Atribusi:** [docs/SOURCES.md](docs/SOURCES.md) — OpenJLPT & EDRDG JMdict/KANJIDIC2 (**CC BY-SA 4.0**), Tatoeba (**CC BY 2.0 FR**).
-- **Sistem Desain & Spesifikasi:** [docs/DESIGN.md](docs/DESIGN.md) · [docs/SPEC.md](docs/SPEC.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- **Sistem Desain & Spesifikasi:** [AGENTS.md](AGENTS.md) · [docs/DESIGN.md](docs/DESIGN.md) · [docs/SPEC.md](docs/SPEC.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - **Panduan Build untuk Developer:** [docs/BUILDING.md](docs/BUILDING.md)
 - **Lisensi Kode:** [MIT License](LICENSE)

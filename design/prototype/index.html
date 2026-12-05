@@ -447,6 +447,11 @@
       ['07', '07 Pengaturan'],
       ['08', '08 Impor CSV'],
       ['09', '09 Impor Selesai'],
+      ['10', '10 Mode Motor'],
+      ['11', '11 Bab Kotoba'],
+      ['12', '12 Partikel N5'],
+      ['13', '13 Detail Kanji'],
+      ['14', '14 Kanji Feedback'],
     ];
 
     function stageHtml(stage, lbl) {
@@ -824,6 +829,178 @@
           <div class="footer-cta">
             <button class="btn btn-primary" onclick="go('01')">Mulai Drill di Beranda</button>
           </div>
+          ${bottomSafeOnly()}`;
+      } else if (state.screen === '10') {
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar">
+            <div class="app-bar-left">
+              <button class="icon-btn" aria-label="Kembali" onclick="go('01')">${ICONS.back}</button>
+              <div>
+                <div class="eyebrow" style="margin:0;color:var(--accent-text);">🎧 AUDIO SHADOWING</div>
+                <h1 class="app-title">Mode Motor</h1>
+              </div>
+            </div>
+            <span class="badge">Hands-Free</span>
+          </div>
+          <div class="content">
+            <div class="card" style="text-align:center;padding:20px 16px;">
+              <div class="eyebrow" style="color:var(--accent-text);">Kartu 2 / 23 · Sedang Diputar</div>
+              <div class="hero-jp" style="font-size:64px;line-height:1.25;">味</div>
+              <div class="jp" style="font-size:15px;color:var(--text-muted);margin-top:4px;">あじ · aji</div>
+              <div style="font-size:19px;font-weight:700;margin-top:4px;">rasa</div>
+              <div class="badge" style="display:inline-block;margin-top:12px;color:var(--accent-text);">● Jeda tirukan (2.0 dtk)…</div>
+            </div>
+            <div style="display:grid;grid-template-columns:72px 1fr 72px;gap:10px;">
+              <button class="btn btn-secondary">⏮</button>
+              <button class="btn btn-primary">⏸ Jeda</button>
+              <button class="btn btn-secondary">⏭</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+              <button class="pill active">JP 1.0x</button>
+              <button class="pill active">ID 1.2x</button>
+              <button class="pill">Timer 15m</button>
+            </div>
+            <div class="card">
+              <div class="eyebrow">Pengaturan Audio & Sumber</div>
+              <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border-subtle);"><span>Sumber Kartu</span><strong style="color:var(--accent-text);">Jatuh Tempo + Baru</strong></div>
+              <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border-subtle);"><span>Ulangi Jepang</span><span style="color:var(--text-muted);">2× · + Contoh Kalimat</span></div>
+              <div style="display:flex;justify-content:space-between;font-size:13px;padding-top:6px;"><span>Auto-Streak ≥ 5 Kartu</span><strong style="color:var(--status-success-text);">Aktif · Headset OK</strong></div>
+            </div>
+          </div>
+          <div class="footer-cta">
+            <button class="btn" style="background:var(--status-error);color:#fff;" onclick="go('01')">Hentikan Mode Motor</button>
+          </div>
+          ${bottomSafeOnly()}`;
+      } else if (state.screen === '11') {
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar"><h1 class="app-title">Telusuri</h1><span class="badge">16 kartu</span></div>
+          <div class="content">
+            <div><button class="pill" style="padding:0 14px;color:var(--accent-text);" onclick="go('05')">← Semua Pelajaran</button></div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                <div><div class="eyebrow" style="margin:0;">Pelajaran 05</div><div style="font-size:16px;font-weight:700;">Salam & Kalimat Wajib</div></div>
+                <span class="badge">4/16 hafal</span>
+              </div>
+              <div class="progress-track" style="margin:10px 0 12px;"><div class="progress-fill" style="width:25%;"></div></div>
+              <button class="btn btn-primary" onclick="go('02')">Latih Bab Ini</button>
+              <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:8px;margin-top:8px;">
+                <button class="btn btn-secondary" style="min-height:44px;font-size:12px;">✓ Tandai Semua Hafal</button>
+                <button class="btn btn-secondary" style="min-height:44px;font-size:12px;">Pilih Beberapa</button>
+              </div>
+              <button class="btn btn-secondary" style="min-height:44px;font-size:12px;margin-top:8px;">✨ Buat Mnemonik AI Se-Bab</button>
+            </div>
+            <div class="card card-click" onclick="go('06')">
+              <div class="jp" style="font-size:16px;font-weight:700;">ありがとうございます</div>
+              <div style="font-size:12px;color:var(--text-muted);margin:3px 0 6px;">arigatou gozaimasu · Terima kasih (sopan)</div>
+              ${stageHtml(4, 'Dikuasai')}
+            </div>
+          </div>
+          ${bottomNav('browse')}${bottomSafeOnly(true)}`;
+      } else if (state.screen === '12') {
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar"><h1 class="app-title">Telusuri</h1><span class="badge">36 soal</span></div>
+          <div class="content">
+            <div class="card">
+              <div class="eyebrow" style="color:var(--accent-text);">Latihan Kalimat Rumpang</div>
+              <div style="font-size:16px;font-weight:700;margin-bottom:10px;">36 Soal Partikel N5 Bebas Ambigu</div>
+              <button class="btn btn-primary" onclick="go('02')">Latih Partikel N5 (36 soal)</button>
+              <button class="btn btn-secondary" style="min-height:44px;font-size:12px;margin-top:8px;">✨ Buat Soal Partikel AI</button>
+            </div>
+            <div class="eyebrow" style="margin:4px 0 0;">Panduan 12 Partikel Inti N5</div>
+            ${[
+              ['は', 'Partikel は (wa)', 'Penanda topik kalimat', '私は学生です。', 'Saya adalah pelajar.'],
+              ['が', 'Partikel が (ga)', 'Subjek, keberadaan, suka/bisa', '猫がいます。音楽が好きです。', 'Ada kucing. Saya suka musik.'],
+            ].map(([b, t, d, jp, id]) => `
+              <div class="card">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span class="badge jp" style="font-size:16px;padding:6px 10px;color:var(--accent-text);">${b}</span>
+                  <div><div class="jp" style="font-size:14px;font-weight:700;">${t}</div><div style="font-size:11px;color:var(--text-muted);">${d}</div></div>
+                </div>
+                <div class="jp" style="margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--bg-canvas);font-size:13px;">${jp}</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">${id}</div>
+              </div>`).join('')}
+          </div>
+          ${bottomNav('browse')}${bottomSafeOnly(true)}`;
+      } else if (state.screen === '13') {
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar">
+            <div class="app-bar-left">
+              <button class="icon-btn" aria-label="Kembali" onclick="go('05')">${ICONS.back}</button>
+              <h1 class="app-title">Detail Kartu</h1>
+            </div>
+            <span class="badge">N5 · #18</span>
+          </div>
+          <div class="content">
+            <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;">
+              <button class="pill" style="padding:0 12px;min-height:36px;color:var(--accent-text);">‹ Sebelumnya</button>
+              <strong style="font-size:12px;color:var(--text-muted);">18 / 108</strong>
+              <button class="pill" style="padding:0 12px;min-height:36px;color:var(--accent-text);">Berikutnya ›</button>
+            </div>
+            <div class="card" style="text-align:center;">
+              <div class="hero-jp" style="font-size:50px;line-height:1.2;">休</div>
+              <div class="jp" style="font-size:13px;color:var(--text-muted);margin-top:4px;">きゅう · やす.む · istirahat, libur</div>
+            </div>
+            <div class="card">
+              <div class="eyebrow">Komponen Kanji (Ketuk untuk Bunyi)</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="jp" style="padding:8px 10px;border-radius:10px;background:var(--bg-canvas);border:1px solid var(--border-subtle);font-size:12px;font-weight:600;">亻 にんべん · orang 🔊</div>
+                <div class="jp" style="padding:8px 10px;border-radius:10px;background:var(--bg-canvas);border:1px solid var(--border-subtle);font-size:12px;font-weight:600;">木 き · pohon 🔊</div>
+              </div>
+            </div>
+            <div class="card" style="border-color:var(--accent-indicator);">
+              <div class="eyebrow" style="color:var(--accent-text);">Jembatan Keledai (Cara Hafal)</div>
+              <div style="font-size:10px;font-weight:700;color:var(--text-muted);">👁️ VISUAL ARTI</div>
+              <div style="font-size:12px;line-height:1.45;margin:3px 0 8px;">Orang (亻) bersandar di bawah pohon (木) rindang untuk beristirahat.</div>
+              <div style="border-top:1px solid var(--border-subtle);padding-top:8px;font-size:10px;font-weight:700;color:var(--text-muted);">🔊 JEMBATAN BACAAN</div>
+              <div style="font-size:12px;line-height:1.45;margin-top:3px;">KYUU (きゅう): istirahat bikin antrean ("kyuu") kerja berhenti sejenak.</div>
+            </div>
+          </div>
+          <div class="footer-cta" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <button class="btn btn-secondary" style="font-size:13px;">Tandai Sudah Hafal</button>
+            <button class="btn btn-primary" style="font-size:13px;" onclick="go('14')">✓ Hafal & Lanjut ›</button>
+          </div>
+          ${bottomSafeOnly()}`;
+      } else if (state.screen === '14') {
+        root.innerHTML = `
+          ${statusBar()}
+          <div class="app-bar">
+            <div class="app-bar-left"><button class="icon-btn" aria-label="Tutup" onclick="go('01')">${ICONS.close}</button><h1 class="app-title">4 / 15</h1></div>
+            <span class="badge">Kanji</span>
+          </div>
+          <div class="content">
+            <div class="progress-track"><div class="progress-fill" style="width:27%;"></div></div>
+            <div class="banner banner-error">
+              ${ICONS.x}
+              <div>
+                <div style="font-size:14px;font-weight:700;">Salah · Jawaban: menunggu</div>
+                <div style="font-size:12px;">Pilihanmu: membawa</div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="eyebrow" style="color:var(--status-error-text);">Kanji Tertukar · Bandingkan</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div style="padding:10px;border-radius:10px;background:var(--status-success-bg);border:1px solid var(--status-success);text-align:center;">
+                  <div class="jp" style="font-size:30px;font-weight:700;">待</div>
+                  <div style="font-size:11px;color:var(--status-success-text);">menunggu · ま.つ</div>
+                </div>
+                <div style="padding:10px;border-radius:10px;background:var(--status-error-bg);border:1px solid var(--status-error);text-align:center;">
+                  <div class="jp" style="font-size:30px;font-weight:700;">持</div>
+                  <div style="font-size:11px;color:var(--status-error-text);">membawa · も.つ</div>
+                </div>
+              </div>
+              <button class="btn btn-secondary" style="min-height:44px;font-size:12px;margin-top:10px;">✨ Trik Bedakan (AI)</button>
+            </div>
+            <div class="card">
+              <div class="eyebrow">Contoh Kotoba (Ketuk untuk Bunyi)</div>
+              <div class="jp" style="padding:10px;border-radius:10px;background:var(--bg-canvas);border:1px solid var(--border-subtle);font-size:13px;margin-bottom:8px;">待つ — まつ · menunggu 🔊</div>
+              <div class="jp" style="padding:10px;border-radius:10px;background:var(--bg-canvas);border:1px solid var(--border-subtle);font-size:13px;">招待 — しょうたい · undangan 🔊</div>
+            </div>
+          </div>
+          <div class="footer-cta"><button class="btn btn-primary" onclick="go('04')">Lanjut</button></div>
           ${bottomSafeOnly()}`;
       }
     }

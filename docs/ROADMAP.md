@@ -7,11 +7,12 @@ Status saat ini:
 | Milestone | Isi | Status |
 |---|---|---|
 | M0 | Spike: buktikan stack di HP asli | **LULUS** (27 Nov 2026) |
-| M1 | Core + drill kana + progres + backup (vertical slice) | **AKTIF** |
-| M2 | Pipeline konten + kanji + kotoba + telusuri → **MVP** | MENUNGGU |
-| M3 | Mnemonik + kalimat/furigana + listening + About lengkap | MENUNGGU |
-| M4 | Hardening, performa, ukuran, rilis bertanda tangan | MENUNGGU |
-| M5 | PWA persisten + offline | MENUNGGU |
+| M1 | Core + drill kana + progres + backup (vertical slice) | **LULUS** (28 Nov 2026) |
+| M2 | Pipeline konten + kanji + kotoba + telusuri → **MVP** | **LULUS** (28 Nov 2026, `v0.3.0`–`v0.3.3`) |
+| M3 | Mnemonik + kalimat/furigana + listening + About lengkap | **LULUS** (28 Nov 2026, `v0.4.0`–`v0.4.3`) |
+| M4 | Hardening, performa, ukuran, rilis bertanda tangan | **LULUS** (28 Nov 2026, `v0.5.0`) |
+| Post-M4 (`v0.6.0`–`v0.9.1`) | FSRS, Active Recall, Notif 14-hari, Mode Motor, Partikel N5, 307 Mnemonik WaniKani-Indo | **LULUS** (29 Nov – 02 Des 2026, `v0.9.1`) |
+| M5 | PWA persisten + offline | MENUNGGU / BERIKUTNYA |
 
 Bukti per checkpoint ditulis di `docs/CHECKPOINT-Mx.md` (format di `AGENTS.md` §7). Fakta terverifikasi ditulis di `docs/VERIFIED.md`.
 
@@ -188,6 +189,15 @@ Tugas:
 - T5.4 Format backup identik dengan Android (impor lintas platform).
 
 Checkpoint: CP5.1 data web bertahan setelah browser ditutup; CP5.2 offline penuh; CP5.3 ekspor dari Android → impor di web → state identik; CP5.4 regresi.
+
+---
+
+## Rilis Pasca-M4 yang Sudah Lulus (`v0.6.0` → `v0.9.1`)
+
+- **`v0.6.0`:** Dual SRS (**FSRS Adaptif** DSR), Kalimat Cloze Stage 2+, Mode Ketik Romaji→Hiragana IME, & Konfirmasi Keluar Drill.
+- **`v0.7.0`–`v0.8.2`:** Pengingat Harian Offline 14-hari (*Smart Auto-Skip*), *Unified Subset SRS*, *Multi-Select CAB*, Progressive Disclosure UI, Portrait lock, & perbaikan persistensi `mark_known`.
+- **`v0.9.0`:** Native Android **Mode Motor** (`CommuteAudioService` + `MediaSession` + Dual TTS `ja-JP`/`id-ID` + Pemilih Suara), Furigana Pintar (*Anti-Manja*), 149 Komponen Kanji Bersuara, Kanji Confuser, & 36 Soal Partikel N5.
+- **`v0.9.1`:** **307 Mnemonik Kanji Offline Gaya WaniKani-Indo** (`👁️ Visual Arti` + `🔊 Jembatan Bacaan`), `✓ Tandai Semua Hafal` + *Multi-Select*, Navigasi Flashcard Detail (`‹ Sebelumnya / Berikutnya ›` + Swipe + `✓ Hafal & Lanjut ›`), Batch AI Generator (15/chunk), & `CONTOH KOTOBA` pada soal Kanji (**22/22 golden tests hijau**).
 
 ---
 

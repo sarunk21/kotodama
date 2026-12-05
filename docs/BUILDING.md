@@ -1,6 +1,6 @@
 # Panduan Build & Rilis Developer (`Kotodama`)
 
-Panduan ini ditujukan bagi pengembang yang ingin membangun ulang Kotodama dari kode sumber.
+Panduan ini ditujukan bagi pengembang yang ingin membangun ulang Kotodama dari kode sumber. Untuk AI agent, ikuti juga SOP di [../.agents/skills/kotodama-apk-release/SKILL.md](../.agents/skills/kotodama-apk-release/SKILL.md).
 
 ## Prasyarat (Windows / macOS / Linux)
 - **Rust** (`rustup target add wasm32-unknown-unknown`) + **Trunk** (`cargo install trunk`)
@@ -11,13 +11,14 @@ Panduan ini ditujukan bagi pengembang yang ingin membangun ulang Kotodama dari k
 ## Perintah Build & Verifikasi (PowerShell)
 
 ```powershell
-# 1. Format, 12 Golden Tests, dan Clippy (0 warning)
+# 1. Format, 22 Golden Tests (+ xtask tests), dan Clippy (0 warning)
 cargo fmt --check
-cargo test -p kotodama-core
+cargo test --workspace
 cargo clippy -p kotodama-core -p kotodama-xtask -- -D warnings
 cargo clippy -p kotodama-app --target wasm32-unknown-unknown -- -D warnings
 
-# 2. (Opsional jika mengubah sumber konten OpenJLPT) Bangun ulang content.json deterministik
+# 2. (Opsional jika mengubah seed/sumber konten) Bangun ulang content.json deterministik
+# Catatan: jika content.json berubah, naikkan query cache-buster (?v=...) di glue/index.js
 cargo run -p kotodama-xtask -- build-content
 
 # 3. Bundel glue JS & WASM release
@@ -40,9 +41,12 @@ Remove-Item app-aligned.apk
 adb install -r android\app\build\outputs\apk\release\kotodama-release.apk
 ```
 
-## Regenerasi Desain FigCraft & Ikon Android
+## Regenerasi Desain FigCraft, Export PNG, & Ikon Android
 ```powershell
 node design/build-figcraft.js
-"C:\Program Files\ArtCraft\FigCraft\figcraft-cli.exe" run "$env:TEMP\kotodama-figcraft-script.json"
+$fc = "C:\Program Files\ArtCraft\FigCraft\figcraft-cli.exe"
+& $fc run "$env:TEMP\kotodama-figcraft-script.json"
+& $fc export design/kotodama.figcraft --page Screens -o design/exports/screens --format png --scale 2
+& $fc export design/kotodama.figcraft --page "Design System" -o design/exports/design-system --format png
 node design/build-android-icons.js
 ```

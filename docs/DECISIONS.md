@@ -27,6 +27,17 @@ Status keputusan: **FINAL** kecuali Kautsar mengubahnya. AI agent dilarang mengu
 | D-019 | **Mode "Ingat Dulu / Tutup Opsi" (`recall_first`, default `false`):** pengaturan opsional di mana kartu Drill tampil polos dulu, ketuk sekali baru 4 opsi muncul. | Mengubah pilihan ganda pasif menjadi *active recall* sejati tanpa mengorbankan kecepatan satu tangan. |
 | D-020 | **Kartu Lemah / Sering Salah (Leech):** diturunkan otomatis di `crates/core` dari event log `reviews` (mis. ≥ 2 kesalahan pada 3 review terakhir) tanpa migrasi DB baru; tersedia sebagai filter di Telusuri & opsi latihan fokus. | Mengatasi ~10% kartu yang paling sering salah secara terarah. |
 | D-021 | **Distraktor Cerdas Kanji (M2):** pemilihan distraktor kanji mengutamakan kanji mirip bentuk/kelompok tematik yang sama (mis. `右/左`, `売/買`, `待/持`, `開/閉`, `休/体`) secara deterministik. | Melatih pembedaan visual kanji secara nyata (*variation theory*) dibanding distraktor acak semata. |
+| D-022 | **Generator AI Opsional (DeepSeek BYOK):** fitur opt-in memakai API key pribadi Kautsar (disimpan lokal di `settings`, dikecualikan dari Backup JSON) via `CapacitorHttp`. | Tetap 100% offline-first untuk drill; AI hanya membantu membuat kartu, mnemonik, atau kalimat saat diminta. |
+| D-023 | **Palet Final Indigo Ink (`v0.2.6`–`v0.5.0`):** migrasi dari Washi Soft / Warm Dusk ke **Indigo Terang** (`#F4F6FA`/`#2B57B8`) & **Indigo Gelap** (`#0E131D`/`#3D6EE6`) + ikon launcher `あ` putih di atas `#2B57B8`. | Kontras tinggi WCAG 2.1 AA/AAA lebih nyaman untuk sesi malam & siang hari. |
+| D-024 | **Dual SRS Engine: Klasik + FSRS (`v0.6.0`):** pengguna dapat berpindah antara SRS Klasik (`1·3·7·14·30` hari) dan **FSRS DSR** (retensi 90%) kapan saja tanpa migrasi DB. | Keduanya diturunkan 100% deterministik dari event log `reviews` yang sama (`D-005`). |
+| D-025 | **Active Recall Stage 2+ & Konfirmasi Keluar (`v0.6.0`):** kartu Kotoba Stage 2+ naik level ke Cloze (`【 ＿＿ 】`), tersedia mode Ketik Romaji→Hiragana IME internal + fallback 4 opsi, serta sheet konfirmasi keluar drill. | Mengurangi tebakan pasif pilihan ganda & mencegah *swipe back* tidak sengaja. |
+| D-026 | **Pengingat Harian Offline 14-Hari + Smart Auto-Skip (`v0.7.0`–`v0.8.0`):** penjadwalan lokal via `@capacitor/local-notifications` yang otomatis melewati jadwal hari ini bila sudah latihan. | Menjaga kebiasaan harian tanpa server push & tanpa mengganggu saat target hari ini sudah tercapai. |
+| D-027 | **Unified Subset SRS & Bulk Known (`v0.7.0`–`v0.9.1`):** 1 tombol `Latih` di Kotoba/Kana/Kanji selalu memperbarui SRS, ditambah `✓ Tandai Semua Hafal` & *Multi-Select* (`execBatch`) untuk seluruh pool bab/grup/level. | Menghilangkan duplikasi tombol "Latih SRS vs Latihan Bebas" dan mempercepat melewati materi yang sudah dikuasai. |
+| D-028 | **Native Android `CommuteAudioService` / Mode Motor (`v0.9.0`):** `ForegroundService` (`mediaPlayback`) + `MediaSession` + Dual TTS `ja-JP`/`id-ID` berkecepatan independen + pemilih suara lokal + streak otomatis `>= 5` kartu. | Mengatasi limitasi WebView TTS saat layar mati dan memberi kendali *headset*/Bluetooth saat berkendara. |
+| D-029 | **Furigana Pintar (*Anti-Manja*, `v0.9.0`):** default `"smart"` menyembunyikan furigana hanya pada Kanji yang sudah mencapai `MASTERED_STAGE` (tetap bisa diketuk untuk intip). | Mendorong pembacaan kanji mandiri tanpa menyulitkan kanji yang masih baru. |
+| D-030 | **149 Komponen Bersuara, Kanji Confuser, & 36 Partikel N5 (`v0.9.0`):** tiap radikal punya `reading_kana` & TTS; salah pilih kanji memunculkan perbandingan 2 kolom `KANJI TERTUKAR`; tab `Partikel` memuat panduan 12 partikel + 36 soal bebas ambigu. | Memperkuat pembedaan visual kanji tertukar dan penguasaan partikel dasar N5. |
+| D-031 | **307 Mnemonik WaniKani-Indo Offline & Batch AI (`v0.9.1`):** seluruh 307 kanji memiliki `mnemonic_id` 2 baris (`Visual:` + `Bacaan:`) bebas template robotik di `content.json`, ditambah Batch AI Generator (15 kartu/chunk) di Telusuri. | Memberi jembatan hafalan instan 100% offline untuk seluruh kanji N5–N4. |
+| D-032 | **Navigasi Flashcard Detail & Umpan Balik Kanji Bersih (`v0.9.1`):** `‹ Sebelumnya / Berikutnya ›`, *swipe* horizontal, `✓ Hafal & Lanjut ›`, sembunyikan 4 opsi MCQ setelah menjawab, & tampilkan hingga 3 `CONTOH KOTOBA` tap-to-speak. | Mempercepat penelusuran kartu satu per satu dalam bab/level & membersihkan layar umpan balik. |
 
 ## 2. Dasar keputusan D-003 (ringkas, agar agent tidak membuka ulang debat)
 
@@ -63,6 +74,7 @@ Risiko yang diterima (dan cara mengujinya di M0):
 | 2026-11-27 | `leptos 0.8.23` (csr) + `wasm-bindgen 0.2.130` + `wasm-bindgen-futures 0.4.80` + `js-sys 0.3.107` + `serde 1.0.229` + `serde_json 1.0.154` + `console_error_panic_hook 0.1.7` | `crates/app` | UI Leptos CSR + binding async ke `window.kd` + serialisasi | MIT / Apache-2.0 | Total `.wasm` release M0: 166.416 byte |
 | 2026-11-27 | `@capacitor/core 8.6.3`, `@capacitor/cli 8.6.3`, `@capacitor/android 8.6.3`, `@capacitor/app 8.1.2`, `@capacitor-community/sqlite 8.1.1`, `@capacitor-community/text-to-speech 8.0.2`, `esbuild 0.28.2` | `glue/`, `android/` | Shell Android + SQLite lokal + TTS Jepang + bundler glue | MIT | `glue.js` minified: 23.078 byte; APK M0: 8,58 MB |
 | 2026-11-28 | `@capacitor/filesystem 8.1.6`, `@capacitor/share 8.0.3` | `glue/`, `android/` | Ekspor/berbagi berkas backup JSON lokal (F-04) | MIT | Tambahan minimal (~2 KB di glue.js) |
+| 2026-11-29 | `@capacitor/local-notifications ^8.3.1` | `glue/`, `android/` | Pengingat harian offline 14-hari + *Smart Auto-Skip* (`D-026`) | MIT | Tambahan minimal (~3 KB di glue.js) |
 
 ## 5. Pertanyaan terbuka & status keputusan (OWNER: Kautsar)
 
@@ -72,10 +84,10 @@ Keputusan yang sudah dikunci Kautsar pada 27 Nov 2026 (sesi `/grill-me`):
 |---|---|---|
 | Q-01 | Bahasa arti kartu | **TERKUNCI (Diperbarui 28 Nov 2026):** Semua 307 Kanji & 1.304 Kotoba OpenJLPT memiliki arti Bahasa Indonesia kurasi offline di `content-src/seed/id-meanings.json` (digabung ke `meaning_id` saat `xtask build-content`, `meaning_en` tetap disimpan sebagai cadangan); kartu CSV NTJ memakai arti Indonesia bertanda sumber `NTJ`. |
 | Q-02 | Font Jepang | **TERKUNCI:** Font sistem (tanpa bundel font agar APK tetap ringan). |
-| Q-03 | Kartu baru per hari (default) | **TERKUNCI:** 10 kartu baru/hari (`session_size` default 20 soal). |
-| Q-04 | Apakah 79 mnemonik draf N5 dari repo lama dibawa di M3? | **TERKUNCI (M3, 28 Nov 2026):** Tidak dibawa; M3 mulai bersih dengan fitur "Cerita Saya" (mnemonik pribadi maks. 280 karakter di SQLite `user_notes` + Backup JSON). |
+| Q-03 | Kartu baru per hari (default) | **TERKUNCI (Diperbarui `v0.9.0`):** 10 kartu baru/hari; ukuran sesi mikro default **15 soal** (`session_size`, dapat diubah 10/15/20/30). |
+| Q-04 | Apakah 79 mnemonik draf N5 dari repo lama dibawa di M3? | **TERKUNCI (Diperbarui `v0.9.1`):** Tidak dibawa; M3 mulai dengan "Cerita Saya" (`user_notes`), lalu di `v0.9.1` dilengkapi **307 mnemonik kanji offline asli gaya WaniKani-Indo** (`content-src/seed/kanji-mnemonics.json`). |
 | Q-05 | Sumber kotoba | **TERKUNCI:** OpenJLPT + tambahan CSV NTJ pribadi (tanpa JMdict langsung). |
-| Q-06 | Ikon aplikasi/launcher | **TERKUNCI:** `あ` krem `#FAF8F4` di atas vermilion lembut `#AE3B20` (dengan Android adaptive safe zone 66%). |
+| Q-06 | Ikon aplikasi/launcher | **TERKUNCI (Diperbarui `v0.2.6`):** karakter `あ` putih `#FFFFFF` di atas Indigo Ink `#2B57B8` (dengan Android adaptive safe zone 66%). |
 | Q-07 | Cakupan level MVP | **TERKUNCI:** N5 + N4. |
 | Q-08 | Mode web (PWA) persisten | **TERKUNCI:** M5 (D-011). |
 | Q-09 | Lisensi berkas `docs/NTJ_N5_anki_id.csv` & distribusi | **TERKUNCI:** Pemakaian pribadi saja; jangan dipublikasikan sebelum lisensi terverifikasi. |

@@ -1,281 +1,184 @@
-# SPEC.md — Spesifikasi produk Kotodama
+# SPEC.md — Spesifikasi Produk Kotodama (`v0.9.1`)
 
-Dokumen ini menjawab **APA** yang dibangun. Cara membangunnya ada di `ARCHITECTURE.md`; urutannya di `ROADMAP.md`. Label `[VERIFIED]` / `[UNVERIFIED]` sama seperti di `AGENTS.md` §3.
+Dokumen ini menjawab **APA** yang dibangun. Cara membangunnya ada di [ARCHITECTURE.md](ARCHITECTURE.md); bahasa visualnya di [DESIGN.md](DESIGN.md); urutan dan status rilis di [ROADMAP.md](ROADMAP.md).
 
 ## 1. Ringkasan
 
-Kotodama adalah aplikasi belajar bahasa Jepang untuk **satu pengguna** (self-learner, ~1 jam/hari) yang menargetkan JLPT N5 → N4 (N3+ nanti). Fungsinya: **drill kartu kana, kanji, dan kotoba** dengan pengulangan berjarak (SRS interval sederhana). Offline penuh, tanpa akun, tanpa server.
+**Kotodama** (`言霊`) adalah aplikasi drill bahasa Jepang untuk **satu pengguna** (`self-learner`, ~5–15 menit/hari) yang menargetkan **JLPT N5 → N4**. Fungsinya: **drill kartu kana, kanji, kotoba, dan partikel N5** dengan pengulangan berjarak (**Dual SRS: Klasik & FSRS**) serta **Mode Motor (Audio Shadowing)** *hands-free*. Aplikasi bekerja **100% offline-first**, tanpa akun, tanpa server, dan tanpa iklan; integrasi DeepSeek AI bersifat opsional (*bring-your-own-key*).
 
-Platform: Android (APK/AAB via Capacitor) dan web (PWA, persisten baru di M5). Bahasa antarmuka: Indonesia.
+Platform: **Android** (APK via Capacitor 8) dan **Web/PWA** (preview browser; persistensi web penuh di M5). Bahasa antarmuka: **Indonesia**.
 
-## 2. Tujuan dan non-tujuan
+---
 
-Tujuan:
-1. Drill harian yang cepat dan bebas gesekan di HP.
-2. Progres tahan lama (tidak hilang saat app di-kill; bisa dibackup/dipulihkan).
-3. Konten bersumber jelas, berlisensi, dan tertata atribusinya.
-4. Ringan: APK kecil, tidak patah-patah di HP low-end.
+## 2. Tujuan dan Non-Tujuan
 
-Non-tujuan (jangan dibangun): akun, cloud sync, multi-user, AI generatif di dalam app, ilustrasi, gamifikasi berat. Daftar lengkap: `DECISIONS.md` §3 dan Backlog di §4 bawah.
+**Tujuan:**
+1. Drill harian yang cepat, satu tangan, dan bebas gesekan di HP (mode *Portrait*).
+2. Progres tahan lama (tersimpan per jawaban di SQLite, selamat jika app di-kill, dapat di-backup/pulihkan JSON).
+3. Konten bersumber jelas, berlisensi terbuka, dan lengkap terkurasi Bahasa Indonesia.
+4. Ringan: APK release `< 10 MB`, 60 fps di perangkat Android kelas menengah/bawah.
+5. Dukungan belajar saat berkendara (*Mode Motor*) dengan kendali *headset*/layar kunci.
 
-## 3. Pengguna dan konteks
+**Non-tujuan:** akun pengguna, *cloud sync*, papan peringkat/XP kompetitif, iklan/telemetri, atau ketergantungan jaringan untuk fitur inti.
 
-- Satu pengguna: Kautsar. Sesi pendek berulang (5–15 menit), satu tangan, di HP.
-- Tidak ada kelas, tidak ada papan peringkat.
+---
 
-## 4. Daftar fitur dan fase
+## 3. Pengguna dan Konteks
 
-| ID | Fitur | Fase |
-|---|---|---|
-| F-01 | Drill kana (hiragana + katakana, 208 kartu) | M1 |
-| F-02 | Mesin SRS interval (event-log, stage/due diturunkan) | M1 |
-| F-03 | Penyimpanan progres persisten (review log) | M1 |
-| F-04 | Ekspor/impor progres JSON | M1 |
-| F-05 | Resume sesi drill setelah app di-kill | M1 |
-| F-06 | Pipeline konten `cargo xtask build-content` → `content.json` | M2 |
-| F-07 | Drill kanji (N5+N4) | M2 |
-| F-08 | Drill kotoba (N5+N4) | M2 |
-| F-09 | Telusuri kartu (daftar, cari, filter) | M2 |
-| F-13 | Halaman About / atribusi data (versi dasar di M2, lengkap di M3) | M2 |
-| F-10 | Mnemonik kanji (original Indonesia, status draft/curated) | M3 |
-| F-11 | Kalimat contoh + furigana | M3 |
-| F-12 | Soal listening (TTS) | M3 |
-| F-14 | Hardening, ukuran, performa, rilis bertanda tangan | M4 |
-| F-15 | PWA persisten + offline | M5 |
-| F-16 | Impor CSV Anki (usulan; lihat `CSV-IMPORT.md`) | Belum dijadwalkan |
+- **Satu pengguna utama:** Kautsar (`v0.9.1`). Sesi mikro **15 soal** (dapat diubah di Pengaturan), satu tangan di HP, atau *hands-free* via Bluetooth helm/earphone di Mode Motor.
 
-**MVP = akhir M2** (F-01..F-09 + F-13 dasar): bisa dipakai harian untuk kana, kanji, kotoba dengan SRS dan backup.
+---
 
-Backlog (DILARANG dibangun tanpa permintaan): B-01 skenario percakapan, B-02 shadowing, B-03 bacaan AI, B-04 materi partikel, B-05 ilustrasi/foto, B-06 XP, B-07 jawaban ketik, B-08 kurasi terjemahan Indonesia, B-09 FSRS, B-10 N3+.
+## 4. Daftar Fitur Terpasang (`v0.9.1`) & Backlog
 
-## 5. Konten dan sumber data
+| ID | Fitur | Status / Rilis |
+| :--- | :--- | :--- |
+| F-01 | Drill Kana (208 kartu Hiragana + Katakana: Dasar 46, Dakuten 25, Yōon 33) + Matriks Gojūon | **Terpasang** (M1–v0.2.5) |
+| F-02 | Mesin SRS Klasik (`1·3·7·14·30` hari, event-log `reviews`, `srs_counted=0` saat ulang salah) | **Terpasang** (M1) |
+| F-03 | Penyimpanan progres persisten SQLite + *Resume* sesi (`sessions.state_json`) | **Terpasang** (M1) |
+| F-04 | Ekspor/Impor Backup JSON (`kotodama-backup` v1, mode *merge* + dedupe + `user_notes` + `custom_cards`) | **Terpasang** (M1–v0.4.0) |
+| F-06 | Pipeline konten deterministik `cargo run -p kotodama-xtask -- build-content` → `content.json` | **Terpasang** (M2) |
+| F-07 | Drill Kanji N5 (108) + N4 (199) = 307 kanji unik (`deck_order`, `related_kotoba`, *Kanji dalam Kata*) | **Terpasang** (M2–v0.3.0) |
+| F-08 | Drill Kotoba N5 (674) + N4 (630) = 1.304 kosakata + kurasi **100% arti Bahasa Indonesia** (`id-meanings.json`) | **Terpasang** (M2–v0.3.3) |
+| F-09 | Layar Telusuri (cari, filter `Semua/Kana/Kanji/Kotoba/Partikel`, paginasi, sub-level N5/N4, Bab Kotoba) | **Terpasang** (M2–v0.9.0) |
+| F-10 | **307 Mnemonik Kanji Offline Gaya WaniKani-Indo** (`👁️ Visual Arti` + `🔊 Jembatan Bacaan`) + *Cerita Saya* (`user_notes`) | **Terpasang** (M3–v0.9.1) |
+| F-11 | Kalimat contoh Tatoeba + parser `<ruby>` furigana + mode **Furigana Pintar (*Anti-Manja*)** (`smart\|always\|tap\|off`) | **Terpasang** (M3–v0.9.0) |
+| F-12 | Soal Listening (`QType::Listening`), Auto-TTS, & **Pemilih Suara TTS Lokal** (`ja-JP` & `id-ID`) | **Terpasang** (M3–v0.9.0) |
+| F-13 | Halaman About & Atribusi lengkap (OpenJLPT, EDRDG, Tatoeba) | **Terpasang** (M3) |
+| F-14 | Hardening performa (R8 minify, `< 10 MB`, `0.56%` jank, Portrait lock, tombol Back Android aman) | **Terpasang** (M4, `v0.5.0`) |
+| F-16 | Impor CSV Anki (`docs/NTJ_N5_anki_id.csv` lokal pribadi, parser RFC 4180, drill per Bab Kotoba) | **Terpasang** (`v0.2.1`–`v0.2.7`) |
+| F-17 | **DeepSeek AI Opsional (BYOK):** Generate kartu bab, mnemonik tunggal & **Batch AI (15/chunk)**, kalimat+furigana, trik bedakan kanji, soal partikel | **Terpasang** (`v0.4.1`–`v0.9.1`) |
+| F-18 | **Dual SRS: FSRS Adaptif** (DSR Model, target retensi 90%) yang diturunkan dari event log yang sama | **Terpasang** (`v0.6.0`) |
+| F-19 | **Active Recall Stage 2+:** Kalimat Cloze (`ClozeSentence`), Mode Ketik Romaji→Hiragana IME (`TypingReading`), *Recall First* | **Terpasang** (`v0.6.0`) |
+| F-20 | **Pengingat Harian Offline 14-Hari** + *Smart Auto-Skip* saat sudah latihan | **Terpasang** (`v0.7.0`–`v0.8.0`) |
+| F-21 | **Unified Subset SRS + Bulk Known (`✓ Tandai Semua Hafal` / Multi-Select CAB)** untuk Kotoba, Kana, & Kanji | **Terpasang** (`v0.7.0`–`v0.9.1`) |
+| F-22 | **Mode Motor (*Audio Shadowing* Native Android):** `ForegroundService`, `MediaSession`, kecepatan terpisah `JP`/`ID`, streak ≥ 5 kartu | **Terpasang** (`v0.9.0`) |
+| F-23 | **149 Komponen Kanji Ber-Furigana & Bersuara** + **Kanji Confuser** + **`CONTOH KOTOBA`** tap-to-speak | **Terpasang** (`v0.9.0`–`v0.9.1`) |
+| F-24 | **Partikel N5:** Panduan 12 partikel inti + 36 soal `ParticleCloze` bebas ambigu | **Terpasang** (`v0.9.0`) |
+| F-25 | **Navigasi Flashcard Detail Kartu:** `‹ Sebelumnya / Berikutnya ›`, *swipe* horizontal, auto-TTS, `✓ Hafal & Lanjut ›` | **Terpasang** (`v0.9.1`) |
+| F-15 | PWA persisten + offline penuh di browser desktop/mobile | **M5 (Berikutnya)** |
+| B-10 | Ekspansi konten JLPT N3+ | **Backlog** |
 
-Semua konten dihasilkan oleh pipeline (`ARCHITECTURE.md` §7) dari sumber di bawah. Jangan menambah sumber tanpa persetujuan Kautsar.
+---
+
+## 5. Konten dan Sumber Data
 
 | Konten | Sumber | Lisensi | Catatan |
-|---|---|---|---|
-| Kana (208) | Tabel tulisan tangan di `content-src/seed/kana.json` | milik proyek | 208 = 104 hiragana + 104 katakana; per skrip: dasar 46 + dakuten/handakuten 25 + yoon 33. Angka diturunkan, cek saat pipeline. |
-| Kosakata & kanji N5/N4 | **OpenJLPT** (kosakata + kanji N5–N1, JSON/CSV/SQLite) | CC BY-SA 4.0 `[VERIFIED sumber README]` | Dibangun dari sumber hulu; cek ulang lisensi turunan SEBELUM publish ke publik. Untuk pemakaian pribadi tidak menghalangi. |
-| Data kamus (hulu OpenJLPT: JMdict/KANJIDIC2/KRADFILE) | EDRDG | CC BY-SA; pemakaian komersial diizinkan; app wajib mencantumkan atribusi dan tautan lisensi `[VERIFIED]` | Frekuensi KANJIDIC dilarang dipakai (D-016). |
-| Kalimat contoh (M3) | **Tatoeba** | CC BY 2.0 FR | Atribusi + author per kalimat. |
-| Komponen kanji (M3) | KRADFILE / KANJIDIC2 | CC BY-SA 4.0 (EDRDG) | Untuk komponen mnemonik. |
-| Mnemonik (M3) | Original Indonesia | milik proyek | Status `draft` sampai dikurasi Kautsar. |
-| Kosakata N5 dari CSV Anki (usulan F-16) | `docs/NTJ_N5_anki_id.csv` | **belum diketahui** | Jangan dipublikasikan. Pemakaian pribadi saja sampai Q-09 dijawab. Lihat `CSV-IMPORT.md`. |
+| :--- | :--- | :--- | :--- |
+| Kana (208) | `content-src/seed/kana.json` | Milik proyek (MIT) | 104 Hiragana + 104 Katakana |
+| Kanji (307) & Kotoba (1.304) N5/N4 | **OpenJLPT** (`evanclan/OpenJLPT`) | CC BY-SA 4.0 | Hulu: JMdict, KANJIDIC2 (EDRDG) & Tatoeba |
+| Arti Indonesia (1.611) | `content-src/seed/id-meanings.json` | Milik proyek | 100% terjemahan Bahasa Indonesia terkurasi |
+| Urutan Kanji (307) | `content-src/seed/kanji-deck-order.json` | Milik proyek | Urutan `#1 一` s/d `#307 公` (`D-018`) |
+| Komponen Kanji (149 glyph) | `content-src/seed/kanji-components.json` | CC BY-SA 4.0 (EDRDG KRADFILE) | Dilengkapi `name_id` & `reading_kana` bersuara |
+| Mnemonik Kanji (307) | `content-src/seed/kanji-mnemonics.json` | Milik proyek | Gaya WaniKani-Indo 2 baris (`Visual:` + `Bacaan:`) |
+| Partikel N5 (36 soal + 12 panduan) | `crates/core/src/particles.rs` | Milik proyek | Bebas jebakan ambigu, selalu deterministik |
+| CSV Anki Pribadi (opsional lokal) | `docs/NTJ_N5_anki_id.csv` | Lokal pribadi | Tidak pernah di-commit / di-bundle ke APK |
 
-Cakupan awal: **N5 + N4** (Q-07). Jumlah kartu per jenis TIDAK ditulis di sini; dicatat oleh pipeline di `content.report.md` dan `docs/VERIFIED.md` pada M2 (angka dari berbagai sumber berbeda-beda, jangan dikarang).
+---
 
-Aturan data:
-- Label JLPT: `jlpt_source` (apa kata sumber) dan `jlpt_display` (yang ditampilkan). Default `jlpt_display = jlpt_source`. Re-tag massal dilarang.
-- Arti: default Inggris dari sumber (Q-01). Kolom `meaning_id` opsional; hanya diisi manual oleh Kautsar.
-- Pencocokan kalimat ke kata HARUS berdasarkan **lemma**, bukan substring (日 di 日本 bukan target 日). Maks. 3 kalimat per kata.
+## 6. Model Data
 
-## 6. Model data
+### 6.1 Konten (`crates/app/assets/content.json`, read-only)
+Diserialisasi dari struct `Card` (`crates/core/src/card.rs`) dan `MnemonicEntry`:
+- **`Card`:** `guid` (**IMMUTABLE**), `kind` (`kana` | `kanji` | `kotoba`), `term`, `reading_kana`, `reading_romaji`, `meaning_en`, `meaning_id`, `jlpt_source`, `jlpt_display`, `deck_order`, `tags`, `related_kotoba` (maks. 3 GUID kotoba per kanji), `components` (`KanjiComponent { glyph, name_id, reading_kana }`), `source_name`, `source_ref`, `example_jp` / `example_id` (format token `{kanji|kana}`), `mnemonic_id` (format `"Visual: ...\nBacaan: ..."`), `note`.
+- Format `guid`:
+  - Kana: `kotodama:kana:hira:<term>` / `kotodama:kana:kata:<term>`
+  - Kanji: `kotodama:kanji:<glyph>`
+  - Kotoba: `kotodama:kotoba:<term>:<reading_kana>` (atau `kotodama:kotoba:ntj:<source_guid>` untuk impor CSV)
 
-### 6.1 Konten (`content.json`, read-only)
+### 6.2 Progres Pengguna (SQLite Lokal)
+Didefinisikan di `migrations/001_init.sql` dan `migrations/002_custom_cards.sql` (**IMMUTABLE**):
+- `reviews (id, card_guid, ts, correct, qtype, hinted, srs_counted, session_id)` — sumber kebenaran tunggal progres belajar.
+- `sessions (id, started_at, ended_at, kind, state_json)` — snapshot untuk fitur *Resume* sesi.
+- `settings (key, value)` — preferensi pengguna (tema, `srs_mode`, `furigana_mode`, `session_size`, `new_per_day`, jadwal notifikasi, konfigurasi Mode Motor & suara TTS, serta DeepSeek API key lokal).
+- `user_notes (card_guid, note, updated_at)` — *Cerita Saya* (mnemonik pribadi/AI per kartu).
+- `custom_cards (...)` — kartu hasil impor CSV Anki maupun generator DeepSeek AI.
+- `schema_migrations (version, applied_at)`.
 
-```jsonc
-{
-  "schema_version": 1,
-  "built_at": "2026-11-26T00:00:00Z",
-  "sources": [{ "name": "OpenJLPT", "version": "...", "license": "CC BY-SA 4.0", "url": "..." }],
-  "cards": [
-    {
-      "guid": "kotodama:kanji:日",
-      "kind": "kanji",                // kana | kanji | kotoba
-      "term": "日",
-      "reading_kana": "にち",        // bacaan utama untuk ditampilkan
-      "reading_romaji": "nichi",
-      "meaning_en": "day; sun",
-      "meaning_id": null,
-      "jlpt_source": "N5",
-      "jlpt_display": "N5",
-      "deck_order": 27,               // opsional: urutan indeks kartu fisik (1..310) untuk kanji (D-018)
-      "tags": [],
-      "related_kotoba": ["kotodama:kotoba:ntj:sentence:v.gakusei:id"] // khusus kind=kanji, maks. 3 GUID
-    }
-  ],
-  "mnemonics": [],                    // M3
-  "sentences": []                     // M3
-}
+---
+
+## 7. Algoritma SRS & Mode Belajar (`crates/core/src/srs.rs`)
+
+Kedua algoritma diturunkan **100% deterministik** dari event log `reviews` (`srs_counted = 1`):
+1. **SRS Klasik (Default):** `INTERVAL_DAYS = [1, 3, 7, 14, 30]`, `MAX_STAGE = 5`, `MASTERED_STAGE = 3`. Salah menjawab mengatur ulang ke `stage = 1`.
+2. **FSRS Adaptif:** model *Difficulty–Stability–Retrievability* (target retensi 90%) dengan keluaran `stability_days`, `difficulty`, dan `retrievability_pct`.
+3. **Aksi Manual & Mode Motor:**
+   - `qtype = "mark_known"` (`correct = 1`): mengangkat kartu ke `stage = MAX_STAGE` (`known_suspended = true`) agar tidak masuk antrean *due*, tanpa mengotori streak.
+   - `qtype = "unmark_known"`: mereset status kartu kembali ke `stage = 0`.
+   - `qtype = "reset_due"`: menjadwalkan ulang kartu agar muncul pada sesi berikutnya (`stage = 1`, `is_due = true`).
+   - `qtype = "commute_shadow"` (`srs_counted = 0`): dicatat oleh **Mode Motor** ketika total kartu selesai `>= 5` sehingga menghitung **streak** & mengaktifkan *auto-skip* pengingat harian.
+
+---
+
+## 8. Mesin Drill & Tipe Soal (`QType`)
+
+`crates/core/src/card.rs` & `drill.rs` mendukung seluruh `QType` berikut:
+- **Kana:** `kana_to_romaji`, `romaji_to_kana` (dengan pengecualian aman untuk kasus `ji/zu`: `ぢ/づ/ヂ/ヅ`).
+- **Kanji:** `kanji_to_meaning`, `kanji_to_reading`, `kanji_in_word_reading` (menyorot kanji target di dalam kata utuh), `meaning_to_kanji`. Setelah menjawab soal Kanji, UI menampilkan hingga 3 **`CONTOH KOTOBA`** tap-to-speak dan (bila salah) kartu perbandingan 2 kolom **`KANJI TERTUKAR · BANDINGKAN`**.
+- **Kotoba:** `term_to_meaning`, `meaning_to_term`, `term_to_reading`, `cloze_sentence` (Stage 2+ `【 ＿＿ 】`).
+- **Partikel N5:** `particle_cloze` (36 soal kalimat rumpang bebas ambigu).
+- **Audio & Active Recall:** `listening` (TTS `ja-JP`, menyembunyikan teks soal & mnemonik) dan mode input **Ketik Bacaan (Romaji → Hiragana IME)** dengan tombol fallback ke 4 opsi.
+- **Sesi Default:** `session_size = 15`, `new_per_day = 10`, dengan *Recall First* (`"tap"` / `"2s"` / `"3s"` / `"off"`) dan konfirmasi keluar drill.
+
+---
+
+## 9. Backup & Privasi (`crates/core/src/backup.rs`)
+
+- Format JSON `kotodama-backup` (versi `1`) mengekspor `settings`, `reviews`, `user_notes`, dan `custom_cards`.
+- **Keamanan:** `deepseek_api_key` **selalu disaring keluar** saat ekspor backup.
+- Impor mendukung mode **merge** (deduplikasi `(card_guid, ts, session_id)` untuk `reviews`, `updated_at` terbaru untuk `user_notes`).
+
+---
+
+## 10. Alur Bisnis End-to-End (Business Flows)
+
+### 10.1 Alur Penyusunan Sesi & Eksekusi Drill
+
+```mermaid
+flowchart TD
+    A["Mulai Sesi (Beranda / Bab / Grup / Level)"] --> B{"Ada kartu Due atau\nkuota Baru > 0?"}
+    B -- "Ya" --> C["Ambil Due (due_at terlama) -> Baru (maks. new_per_day)\nMode Campur: Smart Pairing kotoba terkait\nsrs_counted = 1"]
+    B -- "Tidak (Subset Bab/Grup/Level)" --> D["Unified Subset SRS Fallback:\nLatihan Bebas seluruh subset\nsrs_counted = 0"]
+    C --> E["Tampil Soal (Recall First bila aktif)"]
+    D --> E
+    E --> F["Pengguna Jawab (4 Opsi / Ketik IME)"]
+    F --> G["Simpan ke reviews + sessions.state_json seketika"]
+    G --> H{"Benar?"}
+    H -- "Salah" --> I["Jadwalkan ulang 1x di akhir sesi (srs_counted = 0)\nJika Kanji: tampil KANJI TERTUKAR + Trik AI"]
+    H -- "Benar" --> J["Umpan balik bersih + CONTOH KOTOBA (jika Kanji)"]
+    I --> K{"Sisa soal?"}
+    J --> K
+    K -- "Ya" --> E
+    K -- "Tidak" --> L["Tutup sesi (ended_at) + Ringkasan Sesi\nJika sudah latihan hari ini: auto-skip notif hari ini"]
 ```
 
-Format `guid` (IMMUTABLE setelah ada progres):
-- Kana: `kotodama:kana:hira:あ`, `kotodama:kana:kata:キャ`
-- Kanji: `kotodama:kanji:<glyph>`
-- Kotoba: `kotodama:kotoba:jmdict:<ent_seq>` jika sumber menyediakan id JMdict; jika tidak, `kotodama:kotoba:<term>:<reading_kana>` `[UNVERIFIED — cek field OpenJLPT di M2]`.
+- **Aturan `Leech` (Kartu Lemah):** diturunkan otomatis tanpa kolom DB baru: `!known_suspended && (recent_wrong >= 2 || (total_wrong >= 3 && !mastered))`, di mana `recent_wrong` dihitung dari 3 event `srs_counted = 1` terakhir.
+- **Aturan *Anti-Manja* Furigana (`"smart"` default):** furigana pada kata/kalimat hanya disembunyikan jika kanji terkait sudah mencapai `MASTERED_STAGE`, dan tetap dapat diketuk untuk diintip sementara.
 
-Invariant (dites di xtask): `guid` unik; setiap kartu punya `term`, `reading_kana`, dan minimal satu `meaning_*`; tidak ada guid berubah antar build untuk kartu yang sama.
+### 10.2 Alur Mode Motor (Audio Shadowing)
 
-Jika F-16 disetujui, kartu impor CSV memakai `guid = "kotodama:kotoba:<GUID sumber>"` dan menyimpan `source_ref` serta `source_name`. Dua field itu **belum** bagian skema final; lihat `CSV-IMPORT.md` §4 dan Q-13.
+1. Pengguna memilih sumber playlist (`Due + Baru`, `Hafal`, atau `Semua`) dan konfigurasi (`rate` JP `0.85x–1.2x`, `id_rate` ID `1.0x–1.6x`, `pause_ms`, `repeat_jp`, `include_example`, `timer_minutes`, `voice_jp`, `voice_id`).
+2. `CommuteAudioService.java` memutar tiap kartu dalam siklus: **Audio Jepang (`repeat_jp ×`) → Jeda tirukan (`pause_ms`) → Audio Arti Indonesia → [opsional Contoh Kalimat]** sambil memperbarui `MediaSession` & notifikasi layar kunci.
+3. Jika headset/Bluetooth terputus (`ACTION_AUDIO_BECOMING_NOISY`), layanan otomatis **jeda**.
+4. Ketika pengguna menyelesaikan **≥ 5 kartu**, aplikasi mencatat event `qtype = "commute_shadow"` (`srs_counted = 0`) ke `reviews`, sehingga **streak harian bertambah** dan memicu *Smart Auto-Skip* pengingat hari ini.
 
-### 6.2 Progres pengguna (SQLite lokal)
+### 10.3 Alur DeepSeek AI Opsional (BYOK)
 
-```sql
--- migrations/001_init.sql  (IMMUTABLE setelah terpasang di perangkat Kautsar)
-CREATE TABLE reviews (
-  id           INTEGER PRIMARY KEY AUTOINCREMENT,
-  card_guid    TEXT    NOT NULL,
-  ts           INTEGER NOT NULL,          -- unix ms UTC
-  correct      INTEGER NOT NULL CHECK (correct IN (0,1)),
-  qtype        TEXT    NOT NULL,          -- lihat §8.1
-  hinted       INTEGER NOT NULL DEFAULT 0,
-  srs_counted  INTEGER NOT NULL DEFAULT 1,-- 1 = jawaban pertama kartu itu dalam sesi
-  session_id   TEXT    NOT NULL
-);
-CREATE INDEX idx_reviews_card ON reviews(card_guid, ts);
-CREATE INDEX idx_reviews_ts   ON reviews(ts);
+Seluruh panggilan AI bersifat *opt-in* via `kd.ai.chatJson` (`CapacitorHttp`, model `deepseek-chat` JSON mode) dan tidak pernah menghalangi alur offline:
+1. **Generate Kartu Bab (`5`/`10` kartu):** di Bab Kotoba → pratinjau hasil → simpan ke `custom_cards`.
+2. **Mnemonik Tunggal & Kalimat + Furigana AI:** di Detail Kartu → simpan ke `user_notes` / `custom_cards`.
+3. **Batch AI Mnemonik Se-Bab / Se-Level:** memproses kartu tanpa mnemonik dalam potongan **15 kartu/chunk**, menyimpan progres per chunk via `db_save_user_notes_batch`, dan dapat dihentikan kapan saja dengan tombol `Hentikan`.
+4. **Trik Bedakan Kanji Tertukar:** dipanggil saat pengguna salah menjawab soal Kanji pada kartu perbandingan `KANJI TERTUKAR`.
+5. **Buat Soal Partikel AI:** menghasilkan soal `particle_cloze` tambahan dan menyimpannya lokal ke `custom_cards`.
 
-CREATE TABLE sessions (
-  id         TEXT PRIMARY KEY,
-  started_at INTEGER NOT NULL,
-  ended_at   INTEGER,
-  kind       TEXT NOT NULL,               -- kana | kanji | kotoba | mixed
-  state_json TEXT                         -- snapshot untuk resume (F-05), NULL jika selesai
-);
+### 10.4 Alur Pengingat Harian Offline (14-Hari + *Smart Auto-Skip*)
 
-CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-CREATE TABLE user_notes (card_guid TEXT PRIMARY KEY, note TEXT NOT NULL, updated_at INTEGER NOT NULL); -- M3
-CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL);
-```
+- Setiap perubahan jadwal di Pengaturan maupun setiap selesai latihan, `kd.notif.syncSchedule` menjadwalkan notifikasi lokal untuk **14 hari ke depan** sesuai hari aktif (`Sen–Min`) dan jam (`HH:MM`).
+- Jika `has_studied_today == true` (berdasarkan `reviews` pada tanggal lokal hari ini), parameter `skip_today = true` otomatis melewati jadwal hari ini agar pengguna tidak diingatkan lagi setelah sudah berlatih.
 
-Kartu tidak punya baris di DB. Kartu = konten; progres = turunan dari `reviews`.
+### 10.5 Alur Navigasi Flashcard, *Bulk Known*, & Back Android
 
-## 7. Algoritma SRS (deterministik, fungsi murni di `crates/core`)
+- **Telusuri → Bulk Actions:** pengguna dapat menekan `✓ Tandai Semua Hafal` untuk seluruh pool Bab/Grup/Level (konfirmasi anti-kepencet) atau masuk mode `Pilih Beberapa` (Material 3 CAB) → dieksekusi atomik via `db_insert_reviews_batch` (`qtype = "mark_known"` / `"unmark_known"`).
+- **Detail Kartu Flashcard:** tombol `‹ Sebelumnya` / `Berikutnya ›`, *swipe* horizontal (dinonaktifkan saat kolom edit catatan aktif), auto-scroll ke atas + auto-TTS, dan tombol **`✓ Hafal & Lanjut ›`**.
+- **Navigasi Back Android:** `detail_stack` menjaga riwayat bertingkat (Kanji → Kata Terkait → kembali ke Kanji), `drill_return` mengembalikan ke Bab/Telusuri asal setelah keluar/selesai sesi, keluar di tengah Drill menampilkan konfirmasi, dan di Beranda berlaku *double-back-to-exit*.
 
-Konstanta (ubah hanya lewat `DECISIONS.md`):
-
-```
-INTERVAL_DAYS = [1, 3, 7, 14, 30]   // untuk stage 1..=5
-MAX_STAGE     = 5
-MASTERED_STAGE = 3
-```
-
-Turunan state sebuah kartu dari event-nya (diurutkan `ts` naik, **hanya event dengan `srs_counted = 1`**):
-
-```
-stage = 0 (baru), last_ts = None
-untuk setiap event:
-    jika correct: stage = min(stage + 1, MAX_STAGE)
-    selain itu:   stage = 1
-    last_ts = event.ts
-due_at  = last_ts + INTERVAL_DAYS[stage-1] * 86_400_000   (jika stage >= 1)
-mastered = stage >= MASTERED_STAGE
-```
-
-Aturan:
-- Kartu **baru** = tidak punya event `srs_counted=1`.
-- **Due** = `now_ms >= due_at`.
-- Jawaban salah dalam sesi: kartu diulang SEKALI lagi di akhir sesi; jawaban ulang dicatat dengan `srs_counted = 0` (tidak mengubah stage).
-- `hinted = 1` tetap dihitung untuk SRS pada MVP (belum ada hint di MVP; kolom disiapkan untuk M3).
-- **Streak** = jumlah hari lokal berturut-turut (sampai hari ini/kemarin) yang punya ≥1 event. Dihitung dari `reviews` dengan `tz_offset_minutes` dari parameter; `core` tidak membaca zona waktu sistem.
-- **Kartu Lemah (Leech, D-020)** = diturunkan dari `reviews` (kartu dengan ≥2 jawaban salah pada 3 event `srs_counted=1` terakhir, atau total salah ≥3 dan belum mastered). Tidak memerlukan kolom DB baru.
-- **Tandai Sudah Hafal (D-018)** = aksi manual di Detail Kartu untuk kanji/kartu yang sudah dikuasai dari kartu fisik; mencatat 1 event `qtype = "mark_known"` (`correct = 1, srs_counted = 1`) yang langsung mengangkat `stage = max(stage, MASTERED_STAGE)`.
-- Semua fungsi menerima `now_ms` sebagai argumen.
-
-Wajib ada golden test: urutan event → (stage, due_at) yang dihitung tangan, termasuk reset saat salah, batas MAX_STAGE, dan event `srs_counted=0` diabaikan.
-
-## 8. Mesin drill
-
-### 8.1 Jenis soal (`qtype`)
-
-| kind | qtype | Prompt → pilihan |
-|---|---|---|
-| kana | `kana_to_romaji` | tampil kana → pilih romaji |
-| kana | `romaji_to_kana` | tampil romaji → pilih kana |
-| kanji | `kanji_to_meaning` | tampil kanji → pilih arti |
-| kanji | `kanji_in_word_reading` | tampil kotoba dengan kanji target disorot + arti kata (mis. `【学】生`) → pilih bacaan utuh (`がくせい`); fallback ke `kanji_to_reading` hanya jika `related_kotoba` kosong |
-| kanji | `meaning_to_kanji` | tampil arti → pilih kanji |
-| kotoba | `term_to_meaning` | tampil kata → pilih arti |
-| kotoba | `meaning_to_term` | tampil arti → pilih kata |
-| kotoba | `term_to_reading` | hanya jika term memuat kanji → pilih bacaan |
-| (M3) | `listen_to_meaning` / `listen_to_term` | TTS dibunyikan → pilih; **tidak pernah menampilkan mnemonik** |
-
-Semua soal MVP = **pilihan ganda 4 opsi**. Jawaban ketik = Backlog B-07.
-
-### 8.2 Distraktor (deterministik dengan seed)
-
-- Ambil 3 distraktor dari `kind` yang sama; utamakan `jlpt_display` sama (kana: skrip dan baris yang sama; kanji: utamakan pasangan mirip bentuk / kelompok tematik `deck_order` berdekatan sesuai D-021).
-- Tidak ada opsi dengan teks tampilan identik dengan jawaban benar atau dengan opsi lain.
-- Kasus khusus kana: romaji `ji` dan `zu` berlaku ganda (じ/ぢ, ず/づ; ジ/ヂ, ズ/ヅ). Simpan `romaji = "ji"/"zu"` untuk keduanya. `romaji_to_kana` **mengecualikan** ぢ づ ヂ ヅ dari target dan distraktor. Untuk `kana_to_romaji`, pastikan tidak ada dua opsi bertuliskan sama.
-- Acak urutan opsi dengan PRNG ber-seed (diimplementasi di `core`, bukan crate `rand`).
-
-### 8.3 Penyusunan sesi
-
-Input: `kind` (atau `mixed`), `now_ms`, pengaturan, seed.
-1. Ambil kartu **due** (urut `due_at` terlama), maks. `session_size` (default 20).
-2. Sisa kuota diisi kartu **baru** sampai batas `new_per_day` (default 10, Q-03) yang dihitung dari kartu yang event pertamanya jatuh pada hari lokal ini.
-   - **Smart Pairing (mode `mixed` / Campur):** jika kartu baru yang diambil adalah `kanji` yang memiliki `related_kotoba`, prioritaskan 1–2 kartu `kotoba` terkait yang masih baru pada slot kartu baru berikutnya (tetap dalam batas `new_per_day`, tanpa mengunci kartu lain).
-3. Urutan: due dulu, lalu baru.
-4. Setiap soal memilih `qtype` yang valid untuk kartu itu (rotasi deterministik berdasarkan seed).
-5. Jika tidak ada due dan tidak ada kuota baru: tampilkan layar "Selesai untuk hari ini" (bukan sesi kosong).
-
-### 8.4 Alur satu soal
-
-tampil prompt → (jika `recall_first = true`, 4 opsi disembunyikan sampai pengguna mengetuk kartu untuk *active recall*, D-019) → pengguna memilih → umpan balik benar/salah segera (warna + ikon + teks, bukan hanya warna) → tampil jawaban benar + info kartu → tombol Lanjut. Setiap jawaban **ditulis ke DB seketika** (bukan di akhir sesi) dan `sessions.state_json` diperbarui (resume).
-
-## 9. Layar dan navigasi
-
-Navigasi bawah: **Beranda**, **Telusuri**, **Pengaturan**.
-
-| Layar | Isi | Fase |
-|---|---|---|
-| Beranda | jumlah due, kuota baru hari ini, streak, tombol mulai: Kana / Kanji / Kotoba / Campur | M1 (kana) → M2 (semua) |
-| Drill | soal + 4 opsi + umpan balik + progres sesi (n/total) | M1 |
-| Ringkasan sesi | benar/salah, daftar kartu yang salah | M1 |
-| Telusuri | daftar kartu per kind, cari, filter level; daftar dipaginasi | M2 |
-| Detail kartu | term, bacaan, arti, level, stage saat ini, riwayat singkat | M2 |
-| Pengaturan | `new_per_day`, `session_size`, ekspor, impor, mode furigana (M3), About | M1 |
-| Impor CSV (usulan F-16) | pilih berkas, pratinjau, peringatan lisensi, hasil impor | Belum dijadwalkan |
-| About | atribusi semua sumber + tautan lisensi + versi app + versi konten | M2 dasar, M3 lengkap |
-
-Setiap tombol/elemen interaktif minimal 44×44 px.
-
-## 10. Backup (ekspor/impor)
-
-Format `kotodama-backup` (JSON), versi 1:
-
-```jsonc
-{
-  "format": "kotodama-backup",
-  "version": 1,
-  "exported_at": "2026-11-26T10:00:00Z",
-  "app_version": "0.1.0",
-  "settings": { "new_per_day": "10" },
-  "reviews": [{ "card_guid": "...", "ts": 0, "correct": 1, "qtype": "...", "hinted": 0, "srs_counted": 1, "session_id": "..." }],
-  "user_notes": []
-}
-```
-
-Impor: validasi `format` dan `version` (tolak jika tidak dikenal); mode **merge** (dedupe berdasarkan `(card_guid, ts, session_id)`); review dengan `card_guid` yang tidak ada di konten tetap disimpan tetapi diabaikan di UI. Wajib ada tes round-trip (ekspor → data baru → impor → state turunan identik).
-
-Mekanisme berbagi/menyimpan file di Android: plugin Capacitor untuk filesystem/share `[UNVERIFIED — pilih & verifikasi di M1]`.
-
-## 11. Desain UI
-
-Tema **"Washi Soft"** (low-glare, tidak terlalu terang & tidak terlalu gelap) + mode alternatif **"Warm Dusk"** (mid-dark):
-- **Washi Soft (default):** latar `#EFECE5`, kartu `#F7F4EE`, tinta `#23201D`, CTA utama `#AE3B20`, teks aksen `#8F2E17`, indikator `#C74B2D` (non-teks). Seluruh pasangan teks lulus WCAG AA/AAA.
-- **Warm Dusk (opsional):** latar `#24221F`, kartu `#2E2B27`, tinta `#EAE5DC`, CTA `#D86448`, teks aksen `#E88267`.
-- **Safe Layout mobile (390×844):** top safe area 48 px, bottom safe area 34 px, gutter 20 px, target sentuh ≥ 44×44 px.
-- **Ikon:** 12 ikon vektor SVG outline 24×24 px; ikon aplikasi `あ` krem di atas vermilion lembut (`Q-06`).
-- **Beranda:** 1 tombol CTA utama + 4 pil mode (*Campur · Kana · Kanji · Kotoba*) + banner *Lanjutkan sesi*.
-- **Drill:** tanpa bottom nav, tombol `×` langsung simpan & kembali, 4 opsi **1 kolom vertikal**, tanpa romaji/pitch accent di soal (tampil di Umpan Balik & Detail).
-- **Font Jepang:** font sistem (`Q-02`), tanpa bundel font agar APK ringan.
-- Tidak ada animasi berat; aturan performa di `ARCHITECTURE.md` §9.
-
-Detail token, kontras WCAG, ikon, safe layout, dan prototipe ada di `DESIGN.md`. Berkas desain: `design/kotodama.figcraft`. Pratinjau PNG: `design/exports/`. Prototipe interaktif browser: `design/prototype/index.html`.
-
-## 12. Persyaratan non-fungsional
-
-- **Offline penuh** untuk semua fitur MVP.
-- **Latensi jawaban**: umpan balik < 100 ms setelah ketuk (target, diukur di M4).
-- **Ukuran**: target APK release < 10 MB tanpa aset media (target; diukur di M0 dan M4).
-- **Ketahanan**: app di-kill kapan saja → tidak ada review yang hilang, sesi bisa dilanjutkan.
-- **Aksesibilitas**: target sentuh ≥ 44 px, kontras teks memadai, umpan balik tidak hanya warna.
-- **Privasi**: tidak ada telemetri, tidak ada jaringan di runtime MVP.
-
-## 13. Atribusi (wajib di About)
-
-- OpenJLPT (CC BY-SA 4.0) + nama sumber hulunya (JMdict/KANJIDIC2/KRADFILE, EDRDG, CC BY-SA) dengan tautan ke lisensi dan situs EDRDG.
-- Tatoeba (CC BY 2.0 FR) + author per kalimat bila ada.
-- Versi data dan tanggal build konten.
-- Teks atribusi yang disarankan EDRDG: cek halaman lisensi resmi EDRDG saat M2 `[UNVERIFIED — salin teks resmi, jangan menulis ulang dari ingatan]`.

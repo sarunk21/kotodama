@@ -1,13 +1,13 @@
 # SOURCES.md — Sumber Data & Lisensi Kotodama
 
-Semua sumber konten eksternal yang masuk ke `content.json` wajib tercatat di sini beserta URL, lisensi, dan hash SHA-256 (sesuai `docs/ROADMAP.md` T2.2 & `docs/AGENTS.md` §10).
+Semua sumber konten eksternal dan seed internal yang masuk ke `crates/app/assets/content.json` tercatat di sini beserta URL, lisensi, dan integritasnya.
 
 ## 1. OpenJLPT (`evanclan/OpenJLPT`)
 - **URL:** https://github.com/evanclan/OpenJLPT
 - **Tanggal unduh:** 2026-11-28 (`main`)
-- **Lisensi:** **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)** — salinan lengkap di [content-src/openjlpt/LICENSE](file:///c:/Users/Sarunk/Documents/Code/kotodama/content-src/openjlpt/LICENSE).
+- **Lisensi:** **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)** — salinan lengkap di `content-src/openjlpt/LICENSE`.
 - **Atribusi hulu (upstream):**
-  - **EDRDG (Electronic Dictionary Research and Development Group):** JMdict & KANJIDIC2 (CC BY-SA 4.0) — https://www.edrdg.org/
+  - **EDRDG (Electronic Dictionary Research and Development Group):** JMdict, KANJIDIC2, & KRADFILE (CC BY-SA 4.0) — https://www.edrdg.org/
   - **Tatoeba Project:** Kalimat contoh Jepang–Inggris (CC BY 2.0 FR) — https://tatoeba.org/
   - **Jonathan Waller JLPT Lists** (referensi klasifikasi level JLPT).
 - **Berkas terunduh di `content-src/openjlpt/`:**
@@ -23,9 +23,12 @@ Semua sumber konten eksternal yang masuk ke `content.json` wajib tercatat di sin
 | `vocab_n5.json` | 488.242 | `CBB221C9A3A92108` |
 | `vocab_n4.json` | 483.651 | `B38512A6DC1E06A3` |
 
-## 2. Seed Internal Kotodama
-- `content-src/seed/kana.json`: 208 kartu Hiragana & Katakana (tulis tangan, hak cipta proyek Kotodama).
-- `content-src/seed/kanji-deck-order.json`: Urutan indeks 310 kartu fisik Kanji N5 (1–108) & N4 (109–310; 307 kanji unik) milik Kautsar (`D-018`).
+## 2. Seed Internal Kotodama (`content-src/seed/`)
+- `kana.json`: 208 kartu Hiragana & Katakana (tulis tangan, hak cipta proyek Kotodama — MIT).
+- `kanji-deck-order.json`: Urutan indeks 310 kartu fisik Kanji N5 (`1–108`) & N4 (`109–310`; `307` kanji unik) milik Kautsar (`D-018`).
+- `id-meanings.json`: Terjemahan Bahasa Indonesia terkurasi untuk seluruh 307 Kanji & 1.304 Kotoba OpenJLPT (`1.611` entri, hak cipta proyek Kotodama).
+- `kanji-components.json`: 149 komponen/radikal Kanji berbasis EDRDG KRADFILE (CC BY-SA 4.0) yang dilengkapi `name_id` dan `reading_kana` bersuara.
+- `kanji-mnemonics.json`: 307 jembatan keledai Kanji asli Bahasa Indonesia gaya WaniKani-Indo (`Visual:` + `Bacaan:`, hak cipta proyek Kotodama).
 
 ## 3. Kartu Impor Pribadi (Di Luar Bundle)
-- `docs/NTJ_N5_anki_id.csv`: Hanya untuk impor lokal di perangkat Kautsar (`Q-09`–`Q-13`). **Tidak** digabungkan ke `content.json` publik.
+- `docs/NTJ_N5_anki_id.csv`: Hanya untuk impor lokal di perangkat Kautsar (`Q-09`–`Q-13`). **Tidak** digabungkan ke `content.json` maupun di-commit ke repositori publik.
