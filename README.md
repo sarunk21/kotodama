@@ -1,77 +1,133 @@
-# Kotodama (`ことだま`)
+# Kotodama (ことだま)
 
-**Aplikasi latihan bahasa Jepang harian (Kana, Kanji N5–N4, dan Kotoba N5–N4) yang cepat, ringan, dan 100% offline-first untuk Android.**
+Aplikasi Android untuk latihan harian bahasa Jepang: kana, kanji, kotoba JLPT N5 sampai N4, dan partikel N5. Latihan berjalan tanpa akun, tanpa iklan, dan tanpa internet. Progres tersimpan di HP.
 
-Kotodama dirancang agar kamu bisa membuka HP 5–10 menit setiap hari, langsung berlatih tanpa akun, tanpa iklan, dan tanpa koneksi internet — dengan jadwal pengulangan cerdas (**Spaced Repetition / SRS**) yang tersimpan aman di perangkatmu.
+Antarmukanya berbahasa Indonesia. Saya membuatnya untuk belajar sendiri, 5 sampai 15 menit sehari.
 
-> **Unduh APK Android Terbaru:** [GitHub Releases (`kotodama-v*.apk`)](https://github.com/sarunk21/kotodama/releases/latest)
+[Unduh APK dari halaman rilis](https://github.com/sarunk21/kotodama/releases/latest) (Android 7.0 ke atas).
 
----
+## Tampilan
 
-## Tampilan Aplikasi & Prototipe Interaktif
+Gambar di bawah adalah ekspor desain di [`design/`](design/), bukan tangkapan layar HP.
 
-Desain **Indigo Ink (`Indigo Terang` & `Indigo Gelap`)** — kontras tinggi (WCAG AA/AAA) agar nyaman dipakai latihan lama.
-
-> **Coba Prototipe Interaktif:** Buka [`design/prototype/index.html`](design/prototype/index.html) langsung di browser (mendukung ganti tema **Indigo Terang / Indigo Gelap** dan klik antar layar), atau buka berkas desain [`design/kotodama.figcraft`](design/kotodama.figcraft) di FigCraft.
-
-| Beranda & Mini-Player | Mode Motor (Shadowing) | Detail Kanji & Mnemonik |
+| Beranda | Progres | Mode Motor |
 | :---: | :---: | :---: |
-| ![Beranda](design/exports/screens/01%20Beranda.png) | ![Mode Motor](design/exports/screens/10%20Mode%20Motor%20%28Shadowing%29.png) | ![Detail Kanji](design/exports/screens/13%20Detail%20Kanji.png) |
+| ![Beranda](design/exports/screens/01%20Beranda.png) | ![Progres](design/exports/screens/15%20Progres.png) | ![Mode Motor](design/exports/screens/10%20Mode%20Motor%20%28Shadowing%29.png) |
 
-| Telusuri Koleksi | Partikel N5 | Kanji Confuser & Contoh |
+| Detail kanji | Partikel N5 | Umpan balik kanji |
 | :---: | :---: | :---: |
-| ![Telusuri](design/exports/screens/05%20Telusuri.png) | ![Partikel N5](design/exports/screens/12%20Telusuri%20%E2%80%94%20Partikel%20N5.png) | ![Kanji Umpan Balik](design/exports/screens/14%20Drill%20Kanji%20%E2%80%94%20Umpan%20Balik.png) |
+| ![Detail kanji](design/exports/screens/13%20Detail%20Kanji.png) | ![Partikel N5](design/exports/screens/12%20Telusuri%20%E2%80%94%20Partikel%20N5.png) | ![Umpan balik kanji](design/exports/screens/14%20Drill%20Kanji%20%E2%80%94%20Umpan%20Balik.png) |
 
----
+Versi yang bisa diklik ada di [`design/prototype/index.html`](design/prototype/index.html). Unduh repo, lalu buka berkas itu di browser.
 
-## Apa yang Bisa Dilakukan Kotodama?
+## Isi
 
-### 1. Latihan Harian Terarah (SRS Klasik & FSRS Adaptif + Active Recall)
-- **4 Mode Latihan:** `Campur`, `Kana`, `Kanji`, dan `Kotoba` — lengkap dengan filter level **JLPT N5 / N4** serta sub-filter **Hiragana / Katakana**.
-- **2 Pilihan Algoritma SRS:** **Klasik (`1 · 3 · 7 · 14 · 30` hari)** atau **FSRS Adaptif (DSR Model, target retensi 90%)** yang bisa diganti kapan saja di Pengaturan tanpa kehilangan riwayat belajar.
-- **Active Recall Progresif (Stage 2+):** kartu Kotoba yang mulai dihafal naik level ke **Cloze Kalimat (`【 ＿＿ 】`)** dengan furigana kata lain tetap terjaga, plus opsi **Mode Ketik Bacaan (Romaji → Hiragana live)** gaya WaniKani lengkap dengan tombol fallback **Tampilkan 4 Opsi**.
-- **Mode *Ingat Dulu* (Recall First):** sembunyikan 4 opsi jawaban terlebih dahulu (`Mati · Ketuk · 2 dtk · 3 dtk`) supaya otak benar-benar mengingat sebelum menebak.
-- **Navigasi Aman & Kontekstual:** sheet konfirmasi keluar drill agar tidak salah *swipe back*, serta ringkasan sesi yang otomatis mengembalikanmu ke bab pelajaran asal.
+| Materi | Jumlah |
+| --- | --- |
+| Kana (hiragana dan katakana) | 208 kartu |
+| Kanji N5 dan N4 | 307 kartu, masing-masing dengan cerita pengingat |
+| Kotoba N5 dan N4 | 1.304 kartu dengan arti bahasa Indonesia |
+| Komponen kanji | 149, dengan bacaan dan suara |
+| Partikel | panduan 12 partikel inti dan 36 soal isian |
 
-### 2. Tabel Gojūon Kana Autentik (208 Kartu)
-- Dikelompokkan rapi menjadi **`Dasar 46`**, **`Dakuten 25`**, dan **`Yōon 33`** untuk Hiragana & Katakana, lengkap dengan header kolom vokal (`A·I·U·E·O` / `YA·YU·YO`) dan celah kosong autentik pada baris `Y/W/N`.
-- Langsung tekan **`Latih Grup Ini`** untuk melatih satu grup spesifik.
+## Fitur
 
-### 3. 307 Kanji N5–N4 + Komponen Bersuara + 307 Mnemonik Visual & Bacaan + Contoh Kotoba
-- Diurutkan sesuai progres belajar alami (`#1 一` hingga `#307 公`), lengkap dengan **Komponen/Radikal Kanji Ber-Furigana & Bersuara (149/149 glyph)** (berbasis EDRDG KRADFILE), info Onyomi, Kunyomi, jumlah goresan, serta tautan **Kata Terkait**.
-- **307 Jembatan Keledai WaniKani-Indo (100% Offline):** setiap Kanji N5 & N4 kini memiliki kotak 2 baris **`👁️ VISUAL ARTI`** (cerita visual bentuk/komponen) + **`🔊 JEMBATAN BACAAN`** (asosiasi bunyi kata Indonesia).
-- **Soal *Kanji dalam Kata*, Kanji Confuser, & `CONTOH KOTOBA`:** saat salah memilih Kanji, muncul perbandingan 2 kolom **`KANJI TERTUKAR · BANDINGKAN`** + tombol **`✨ Trik Bedakan (AI)`**; setelah menjawab soal Kanji, tampil maks. 3 **`CONTOH KOTOBA`** pemakai Kanji tersebut yang langsung berbunyi saat diketuk.
+### Latihan
 
-### 4. 1.304 Kotoba Bahasa Indonesia + Furigana Anti-Manja + Partikel N5 + Impor CSV Anki
-- Seluruh 307 Kanji dan 1.304 Kotoba bawaan sudah tersedia dalam **Bahasa Indonesia** dan bekerja 100% offline.
-- **Furigana Pintar (*Anti-Manja*, default):** otomatis menyembunyikan furigana pada Kanji yang sudah dihafal penuh (`5/5`) sambil mempertahankan furigana pada Kanji yang belum dihafal — tetap bisa diketuk untuk intip (atau ubah ke `Selalu · Ketuk · Mati`).
-- **Latihan Partikel N5 (`Telusuri → Partikel`):** panduan 12 partikel inti N5 + 36 soal kalimat rumpang (`【 ＿＿ 】`) bebas jebakan ambigu + integrasi Stage 2+ dan generator opsional **`✨ Buat Soal Partikel AI`** offline.
-- **Impor CSV Anki & Drill per Bab:** impor dek kosakata pribadimu dari berkas `.csv`, otomatis dikelompokkan per bab dan siap dilatih per bab.
+- Mode Campur, Kana, Kanji, atau Kotoba, dengan saringan level dan jenis kana.
+- Dua jadwal ulang yang bisa diganti kapan saja: Klasik (1, 3, 7, 14, 30 hari) atau FSRS.
+- Kartu yang mulai hafal bisa muncul sebagai kalimat rumpang atau soal ketik bacaan (romaji berubah jadi hiragana saat diketik).
+- Opsi jawaban bisa disembunyikan dulu supaya kamu mengingat sebelum memilih.
+- Salah memilih kanji menampilkan perbandingan dua kanji. Daftar kartu lemah mencatat kanji yang tertukar.
+- Sesi lima soal untuk hari yang sibuk.
 
-### 5. Mode Motor (Audio Shadowing), Latihan Dengar, & Pemilih Suara TTS
-- **Mode Motor (*Audio Shadowing* Native Android):** pemutar audio *hands-free* untuk layar mati & tombol headset/intercom helm (`ForegroundService` + `MediaSession`) dengan pola **Jepang → Jeda tirukan → Arti Indo**, kecepatan terpisah **Jepang (`0.85x–1.2x`)** & **Indonesia (`1.0x–1.6x`)**, *sleep timer*, auto-pause saat Bluetooth terputus, dan streak otomatis setelah ≥ 5 kartu.
-- **Pemilih Suara TTS Lokal (Jepang & Indonesia):** pilih karakter suara offline bawaan HP + tombol **`Tes`** langsung di Pengaturan.
-- **Latihan Dengar & Cerita Saya:** dengarkan pelafalan bahasa Jepang tanpa teks soal, serta tulis 1 kalimat mnemonik pribadi (maks. 280 karakter) yang ikut tersimpan di Backup JSON.
+### Progres
 
-### 6. Integrasi DeepSeek AI (Opsional)
-- Masukkan API Key DeepSeek milikmu sendiri di menu **Pengaturan** (disimpan hanya secara lokal di perangkat & **tidak pernah** ikut diekspor ke berkas Backup JSON):
-  - **Generate Kartu AI per Bab & Mnemonik AI Massal (Batch 15/chunk):** buat 5 atau 10 kosakata baru per bab, atau buat mnemonik gaya **`👁️ Visual Arti` + `🔊 Jembatan Bacaan`** secara massal untuk seluruh Bab Kotoba maupun Kanji N5/N4 dengan progres *live* dan penyimpanan per batch ke SQLite.
-  - **Buat Cerita Mnemonik AI:** bantu menyusun draf 1 kalimat cerita pengingat di Detail Kartu.
-  - **Buat Kalimat Contoh + Furigana AI:** buat kalimat contoh natural N5–N4 lengkap dengan furigana `{kanji|kana}` dan terjemahan Indonesia.
+- Aktivitas 16 minggu, kartu jatuh tempo 7 hari ke depan, jumlah hafal per jenis, dan retensi 30 hari.
+- Daftar kartu lemah dengan tombol untuk melatih semuanya.
 
-### 7. Pengingat Harian Pintar (Offline), Latihan Terpadu, & Privasi Penuh
-- **Notifikasi Pengingat Pintar (Offline Auto-Skip):** atur jam pengingat (`HH:MM`), hari aktif (`Sen–Min`), pesan pengingat sendiri, dan tombol **`Tes Notifikasi`** langsung dari Pengaturan tanpa server. Otomatis melewati jadwal hari ini bila kamu sudah mengerjakan minimal 1 soal latihan.
-- **Latihan SRS Terpadu & Progres 2-Lapis:** 1 tombol **`Latih`** di **Kotoba (per Bab)**, **Kana (per Grup)**, dan **Kanji (N5/N4/Semua)** yang selalu menambah progress SRS + bar progres 2-lapis (*Hafal* + *Sedang Dipelajari*).
-- **Mode Pilih Banyak, Tandai Semua Hafal, & Flashcard Detail Kartu:** tandai atau batalkan status hafal seluruh isi Bab Kotoba, Grup Kana, atau Level Kanji sekaligus (`✓ Tandai Semua Hafal` / `Pilih Beberapa` dengan konfirmasi anti-kepencet), serta jelajahi Detail Kartu dengan **`‹ Sebelumnya / Berikutnya ›`**, *swipe* kiri/kanan, auto-TTS, dan tombol **`✓ Hafal & Lanjut ›`**.
-- **UI Ringkas (Progressive Disclosure) & Kunci Portrait:** Beranda lebih ringkas dengan quick-tile 2-kolom, catatan & AI di Detail Kartu serta Preferensi Lanjutan di Pengaturan terlipat rapi hingga dibutuhkan, dan orientasi layar Android terkunci di Portrait.
-- **Tanpa akun & tanpa server:** seluruh progres belajar, catatan pribadi, dan kartu kustom tersimpan lokal di perangkat.
-- **Ekspor & Impor Backup JSON:** pindahkan atau gabungkan progres belajarmu kapan saja antar perangkat tanpa kehilangan riwayat.
+### Telusuri
 
----
+- Cari lewat kata, bacaan, romaji, atau arti.
+- Latih per grup kana, per level kanji, atau per bab kotoba.
+- Tandai kartu yang sudah kamu kuasai, satu per satu atau sekaligus.
+- Furigana pada contoh kalimat bisa disembunyikan otomatis untuk kanji yang sudah hafal.
+- Tulis cerita pengingatmu sendiri di tiap kartu.
 
-## Dokumentasi & Lisensi
+### Audio
 
-- **Sumber Data & Atribusi:** [docs/SOURCES.md](docs/SOURCES.md) — OpenJLPT & EDRDG JMdict/KANJIDIC2 (**CC BY-SA 4.0**), Tatoeba (**CC BY 2.0 FR**).
-- **Sistem Desain & Spesifikasi:** [AGENTS.md](AGENTS.md) · [docs/DESIGN.md](docs/DESIGN.md) · [docs/SPEC.md](docs/SPEC.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- **Panduan Build untuk Developer:** [docs/BUILDING.md](docs/BUILDING.md)
-- **Lisensi Kode:** [MIT License](LICENSE)
+- Mode Motor memutar kata Jepang, memberi jeda untuk menirukan, lalu membacakan artinya. Pemutaran tetap jalan saat layar mati dan bisa dikendalikan dari tombol headset atau interkom helm.
+- Latihan dengar tanpa teks soal.
+- Suara diambil dari mesin text-to-speech di HP. Pilihan dan kualitasnya bergantung pada perangkat.
+
+### Data milikmu
+
+- Impor kartu dari ekspor CSV Anki ([format yang didukung](docs/CSV-IMPORT.md)).
+- Backup ke berkas JSON berisi riwayat latihan, catatan, pengaturan, serta kartu hasil impor dan AI. Impor menggabungkannya dengan data yang sudah ada.
+- Pengingat harian lokal yang melewati hari ketika kamu sudah latihan.
+
+## Privasi dan AI opsional
+
+Kotodama tidak punya server, akun, atau pelacak.
+
+Satu-satunya fitur yang mengirim data keluar adalah bantuan AI lewat DeepSeek, dan hanya kalau kamu memasukkan API key sendiri. Saat dipakai, teks kartu yang diproses dikirim ke DeepSeek. Key disimpan di HP dan tidak ikut diekspor ke backup.
+
+## Keterbatasan yang diketahui
+
+- Sebagian besar terjemahan contoh kalimat bawaan masih berbahasa Inggris. Perbaikannya ada di [rencana `v0.11.0`](docs/PLAN-v0.11.0.md).
+- Contoh kalimat berasal dari Tatoeba dan belum semuanya dikurasi.
+- Versi web hanya untuk pengembangan: datanya hilang saat halaman ditutup.
+- Aplikasi dibuat dan diuji untuk Android. Tidak ada versi iOS.
+
+## Membangun dari sumber
+
+Dibuat dengan Rust ([Leptos](https://leptos.dev) ke WebAssembly) dan [Capacitor](https://capacitorjs.com). Logika belajar ada di `crates/core` sebagai Rust murni, antarmuka di `crates/app`.
+
+Untuk menjalankan versi web, siapkan Rust, Trunk, dan Node.js, lalu:
+
+```powershell
+rustup target add wasm32-unknown-unknown
+```
+
+```powershell
+npm install
+```
+
+```powershell
+npx esbuild glue/index.js --bundle --minify --format=iife --outfile=crates/app/assets/glue.js
+```
+
+```powershell
+trunk serve --config crates/app/Trunk.toml
+```
+
+Menjalankan tes:
+
+```powershell
+cargo test --workspace
+```
+
+Cara membuat APK ada di [docs/BUILDING.md](docs/BUILDING.md).
+
+## Dokumentasi
+
+- [SPEC.md](docs/SPEC.md): apa yang dibangun
+- [ARCHITECTURE.md](docs/ARCHITECTURE.md): susunan kode
+- [DESIGN.md](docs/DESIGN.md): bahasa visual
+- [DECISIONS.md](docs/DECISIONS.md): keputusan dan alasannya
+- [ROADMAP.md](docs/ROADMAP.md): status rilis
+- [AGENTS.md](AGENTS.md): aturan untuk AI agent yang mengerjakan repo ini
+
+## Kontribusi
+
+Pesan commit mengikuti [Conventional Commits](https://www.conventionalcommits.org/), misalnya `feat(progres): tampilkan kanji yang tertukar` atau `fix(backup): sertakan kartu impor`.
+
+## Lisensi dan sumber data
+
+Kode berlisensi [MIT](LICENSE). Data belajar punya lisensinya sendiri:
+
+- Daftar kata dan kanji dari [OpenJLPT](https://github.com/evanclan/OpenJLPT) serta [EDRDG](https://www.edrdg.org/) (JMdict, KANJIDIC2, KRADFILE): CC BY-SA 4.0.
+- Contoh kalimat dari [Tatoeba](https://tatoeba.org/): CC BY 2.0 FR.
+- Kartu kana, arti bahasa Indonesia, dan cerita pengingat kanji ditulis untuk proyek ini.
+
+Rincian dan atribusi lengkap ada di [docs/SOURCES.md](docs/SOURCES.md).

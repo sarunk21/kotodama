@@ -3,7 +3,7 @@
 Status: **SEMUA CHECKPOINT TERBUKTI DI PERANGKAT ASLI — MENUNGGU KONFIRMASI "LULUS M0" DARI KAUTSAR**
 
 ## Perangkat & Versi Alat Terverifikasi
-- Perangkat uji: Android `2407FPN8EG` (`rothko_global`, serial `UCEE7HCYK7GQ4TJZ`)
+- Perangkat uji: Android `2407FPN8EG` (`rothko_global`)
 - Versi build uji: `0.1.1` (`versionCode 1001`, 8,58 MB) → `0.1.2` (`versionCode 1002`, perbaikan center ikon `Q-06`)
 - Rust / Cargo: `1.100.0` (`wasm32-unknown-unknown`), Trunk `0.22.2`
 - Leptos: `0.8.23` (`csr`), `wasm-bindgen 0.2.130`

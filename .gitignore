@@ -29,6 +29,7 @@ docs/NTJ_N5_anki_id.csv
 !/content-src/SOURCES.md
 
 # OS / IDE
+.claude/
 .DS_Store
 Thumbs.db
 .idea/
