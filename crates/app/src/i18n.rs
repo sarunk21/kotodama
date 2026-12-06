@@ -3,7 +3,7 @@
 use std::fmt::Display;
 
 pub const APP_NAME: &str = "Kotodama";
-pub const APP_VERSION: &str = "0.11.6";
+pub const APP_VERSION: &str = "0.12.0";
 pub const HOME_KICKER: &str = "ことだま · LATIHAN HARIAN";
 pub const BROWSE_KICKER: &str = "探索 · KOLEKSI KARTU";
 pub const SETTINGS_KICKER: &str = "設定 · PREFERENSI";
@@ -47,9 +47,9 @@ pub const SETTINGS_NOTIF_STATUS_ACTIVE: &str = "Belum latihan hari ini, penginga
 pub const SETTINGS_SECTION_ADVANCED: &str = "Pengaturan lanjutan";
 pub const DETAIL_OPEN_NOTE_AI: &str = "Catatan & bantuan AI";
 pub const BROWSE_ALL_KNOWN_MSG: &str = "Semua kartu di sini sudah hafal ✓";
-pub const DETAIL_USER_NOTE_EYEBROW: &str = "CERITA SAYA";
-pub const DETAIL_BUILTIN_MNEMONIC_EYEBROW: &str = "CARA MENGINGAT";
-pub const DRILL_RELATED_KOTOBA_EYEBROW: &str = "CONTOH KOTOBA";
+pub const DETAIL_USER_NOTE_EYEBROW: &str = "Cerita Saya";
+pub const DETAIL_BUILTIN_MNEMONIC_EYEBROW: &str = "Cara mengingat";
+pub const DRILL_RELATED_KOTOBA_EYEBROW: &str = "Contoh kotoba";
 pub const DETAIL_USER_NOTE_PLACEHOLDER: &str =
     "Tulis satu kalimat cerita untuk mengingat kartu ini (maks. 280 karakter)…";
 pub const DETAIL_USER_NOTE_SAVE: &str = "Simpan cerita";
@@ -69,12 +69,12 @@ pub const SETTINGS_SRS_MODE: &str = "Cara menjadwalkan ulang";
 pub const SETTINGS_SRS_CLASSIC: &str = "Klasik 0–5";
 pub const SETTINGS_SRS_FSRS: &str = "FSRS Adaptif";
 pub const SETTINGS_TYPING_MODE: &str = "Ketik bacaan (kartu tahap 2 ke atas)";
-pub const DRILL_CLOZE_BADGE: &str = "Cloze";
+pub const DRILL_CLOZE_BADGE: &str = "Isi kalimat";
 pub const DRILL_TYPING_PLACEHOLDER: &str = "Ketik romaji (mis. gakusei)…";
-pub const DRILL_TYPING_HINT: &str = "Tip: ketik nn untuk ん · huruf ganda untuk っ";
+pub const DRILL_TYPING_HINT: &str = "Ketik nn untuk ん dan huruf ganda untuk っ.";
 pub const DRILL_TYPING_SUBMIT: &str = "Periksa jawaban";
 pub const DRILL_SHOW_MCQ: &str = "Tampilkan 4 pilihan";
-pub const DETAIL_COMPONENTS_EYEBROW: &str = "KOMPONEN KANJI";
+pub const DETAIL_COMPONENTS_EYEBROW: &str = "Komponen kanji";
 pub const LESSON_AI_BTN: &str = "Tambah kartu (AI)";
 pub const LESSON_AI_SAVE: &str = "Simpan ke bab";
 pub const LESSON_AI_SAVED_OK: &str = "Kartu tersimpan di bab ini dan bisa dilatih tanpa internet.";
@@ -113,23 +113,37 @@ pub const LEVEL_N4: &str = "N4";
 pub const DETAIL_RELATED_KOTOBA: &str = "KATA TERKAIT";
 
 // Drill screen
-pub const DRILL_RECALL_BTN: &str = "Ingat dulu, lalu ketuk untuk melihat pilihan";
+pub const DRILL_RECALL_BTN: &str = "Tampilkan pilihan";
+pub const DRILL_RECALL_HINT: &str = "Jawab dalam hati dulu";
+pub const INS_MEANING: &str = "Apa artinya?";
+pub const INS_PICK_KANJI: &str = "Mana kanjinya?";
+pub const INS_PICK_TERM: &str = "Mana katanya?";
+pub const INS_READING: &str = "Bagaimana cara bacanya?";
+pub const INS_WORD_READING: &str = "Bagaimana cara baca seluruh kata ini?";
+pub const INS_CLOZE: &str = "Kata apa yang hilang?";
+pub const INS_PARTICLE: &str = "Partikel apa yang hilang?";
+pub const INS_PATTERN: &str = "Pola apa yang hilang?";
+pub const INS_LISTENING: &str = "Apa arti kata yang kamu dengar?";
+pub fn ins_kana_to_romaji(script: &str) -> String {
+    format!("Apa romaji huruf {script} ini?")
+}
+pub fn ins_romaji_to_kana(script: &str) -> String {
+    format!("Mana {script} untuk bunyi ini?")
+}
 pub const DRILL_RETRY_BADGE: &str = "Ulangi";
 pub const DRILL_FREE_BADGE: &str = "Latihan bebas";
 pub const DRILL_CORRECT: &str = "Benar";
 pub const DRILL_WRONG: &str = "Belum tepat";
 pub const DRILL_NEXT: &str = "Lanjut";
-pub const DRILL_UNDO: &str = "Batalkan jawaban";
 pub const DRILL_FINISH: &str = "Lihat ringkasan";
-pub const DRILL_CLOSE_LABEL: &str = "Simpan & kembali ke Beranda";
+pub const DRILL_CLOSE_LABEL: &str = "Keluar dari latihan";
 pub const DRILL_SPEAK_LABEL: &str = "Dengarkan pelafalan Jepang";
-pub const DRILL_EXAMPLE_EYEBROW: &str = "CONTOH KALIMAT";
-pub const DRILL_NOTE_EYEBROW: &str = "CATATAN";
+pub const DRILL_EXAMPLE_EYEBROW: &str = "Contoh kalimat";
+pub const DRILL_NOTE_EYEBROW: &str = "Catatan";
 
 // Summary screen
 pub const SUMMARY_TITLE: &str = "Ringkasan sesi";
-pub const SUMMARY_BADGE: &str = "Selesai";
-pub const SUMMARY_MISSED_HEADER: &str = "PERLU DIULANG";
+pub const SUMMARY_MISSED_HEADER: &str = "Perlu diulang";
 pub const SUMMARY_ALL_PERFECT: &str = "Semua benar di sesi ini.";
 pub const SUMMARY_BACK_HOME: &str = "Kembali ke Beranda";
 pub const SUMMARY_START_AGAIN: &str = "Mulai sesi baru";
@@ -200,7 +214,7 @@ pub const CSV_PREVIEW_EYEBROW: &str = "PRATINJAU";
 pub const CSV_CANCEL: &str = "Batal";
 pub const CSV_DONE_TITLE: &str = "Impor selesai";
 pub const CSV_DONE_SUB: &str = "Kartu tersimpan di HP. Progres lama tetap utuh.";
-pub const CSV_DONE_GO_HOME: &str = "Latihan sekarang";
+pub const CSV_DONE_START: &str = "Latihan sekarang";
 
 // Beranda (v0.10.0)
 pub const HOME_RESUME_EYEBROW_BTN: &str = "Lanjutkan sesi";
@@ -319,8 +333,8 @@ pub const KANA_GROUP_NAME_BASIC: &str = "Dasar";
 pub const KANA_GROUP_NAME_DAKUTEN: &str = "Dakuten";
 pub const KANA_GROUP_NAME_YOON: &str = "Yōon";
 pub const LESSON_EYEBROW_OTHER: &str = "KOLEKSI KOTOBA";
-pub const MNEMONIC_TAG_VISUAL: &str = "GAMBARAN ARTI";
-pub const MNEMONIC_TAG_READING: &str = "CARA INGAT BACAAN";
+pub const MNEMONIC_TAG_VISUAL: &str = "Gambaran arti";
+pub const MNEMONIC_TAG_READING: &str = "Cara ingat bacaan";
 pub const PARTICLE_AI_BAD_FORMAT: &str = "Format soal dari AI tidak sesuai. Coba lagi.";
 pub const PARTICLE_AI_BAD_JSON: &str = "Gagal membaca JSON soal partikel dari DeepSeek.";
 pub const AI_EMPTY_RESPONSE: &str = "Respons AI kosong.";
@@ -338,7 +352,12 @@ pub const CAB_UNMARK: &str = "Belum Hafal";
 pub const CAB_RESET_SELECTION: &str = "Reset";
 pub const CAB_SELECT_ALL: &str = "Semua";
 pub const BROWSE_SELECT: &str = "Pilih";
-pub const BROWSE_PARTICLE: &str = "Partikel";
+pub const BROWSE_PARTICLE: &str = "Pola";
+pub const GRAMMAR_EYEBROW: &str = "KONJUGASI & POLA KALIMAT N5";
+pub const GRAMMAR_DESC: &str = "Bentuk ます/て/ない/た, serta ～たい, ～てください, dan lainnya.";
+pub const CONJ_CTA: &str = "Latih konjugasi";
+pub const PATTERN_CTA: &str = "Latih pola";
+pub const GRAMMAR_EMPTY: &str = "Belum ada kata kerja atau kata sifat di pilihan kartu ini.";
 pub const AI_BATCH_STOP: &str = "Hentikan";
 pub const KANJI_CTA_N5: &str = "Latih kanji N5";
 pub const KANJI_CTA_N4: &str = "Latih kanji N4";
@@ -369,24 +388,28 @@ pub const LESSON_AI_SUBMIT: &str = "Buat kartu";
 pub const ACTION_DELETE: &str = "Hapus";
 pub const STAGE_NEW: &str = "Baru";
 pub const STAGE_MASTERED: &str = "Dikuasai";
-pub const STAGE_LEARNING: &str = "Belajar";
+pub const STAGE_LEARNING: &str = "Sedang belajar";
 pub const DETAIL_PREV: &str = "‹ Sebelumnya";
 pub const DETAIL_NEXT: &str = "Berikutnya ›";
 pub const ACTION_LISTEN: &str = "Dengar";
 pub const DETAIL_EDIT_AI: &str = "Edit / AI";
 pub const DETAIL_CHANGE_AI: &str = "Ubah / AI";
 pub const FURIGANA_HINT_SMART: &str =
-    "Anti-Manja: furigana disembunyikan untuk kanji yang sudah hafal. Ketuk untuk mengintip.";
-pub const FURIGANA_HINT_TAP: &str = "Ketuk kalimat untuk menampilkan furigana";
+    "Ketuk kalimat untuk melihat furigana kanji yang sudah kamu hafal.";
+pub const FURIGANA_HINT_TAP: &str = "Ketuk kalimat untuk melihat furigana.";
 pub const ACTION_CLOSE: &str = "Tutup";
 pub const AI_STORY_BUSY: &str = "Membuat cerita AI…";
 pub const DRILL_KNOWN_NEXT: &str = "Hafal & lanjut ›";
-pub const DRILL_TARGET_KANJI: &str = "KANJI TARGET";
+pub const DRILL_TARGET_KANJI: &str = "Kanji target";
 pub const DRILL_PARTICLE_BADGE: &str = "Partikel N5";
-pub const DRILL_PARTICLE_NOTE: &str = "CATATAN PARTIKEL";
-pub const CONFUSER_EYEBROW: &str = "SERING TERTUKAR";
-pub const CONFUSER_YOURS: &str = "PILIHANMU";
-pub const CONFUSER_CORRECT: &str = "JAWABAN BENAR";
+pub const DRILL_PARTICLE_NOTE: &str = "Catatan partikel";
+pub const DRILL_PARTICLE_CLOZE_BADGE: &str = "Partikel";
+pub const DRILL_CONJ_BADGE: &str = "Konjugasi";
+pub const DRILL_PATTERN_BADGE: &str = "Pola N5";
+pub const DRILL_GRAMMAR_NOTE: &str = "Catatan bentuk";
+pub const CONFUSER_EYEBROW: &str = "Sering tertukar";
+pub const CONFUSER_YOURS: &str = "Pilihanmu";
+pub const CONFUSER_CORRECT: &str = "Jawaban";
 pub const CONFUSER_SAVED: &str = "Trik pembeda disimpan ke Cerita Saya.";
 pub const CONFUSER_SAVE: &str = "Simpan ke Cerita Saya";
 pub const CONFUSER_AI_BUSY: &str = "Membuat trik pembeda AI…";
@@ -394,7 +417,7 @@ pub const CONFUSER_AI: &str = "Cara membedakan (AI)";
 pub const QUIT_TITLE: &str = "Keluar dari latihan?";
 pub const QUIT_BODY: &str = "Jawabanmu tersimpan. Sesi ini bisa dilanjutkan dari Beranda.";
 pub const QUIT_CONTINUE: &str = "Lanjutkan latihan";
-pub const QUIT_SAVE: &str = "Simpan & keluar";
+pub const QUIT_SAVE: &str = "Keluar";
 pub const SUMMARY_DONE: &str = "Latihan selesai";
 pub const SUMMARY_FREE_NOTE: &str = "Latihan bebas tidak mengubah jadwal ulang";
 pub const SUMMARY_BACK_LESSON: &str = "Kembali ke pelajaran";
@@ -402,6 +425,8 @@ pub const SUMMARY_BACK_BROWSE: &str = "Kembali ke Telusuri";
 pub const SUMMARY_AGAIN_LESSON: &str = "Latih bab ini lagi";
 pub const SUMMARY_AGAIN_GROUP: &str = "Latih grup ini lagi";
 pub const SUMMARY_AGAIN_PARTICLE: &str = "Latih partikel lagi";
+pub const SUMMARY_AGAIN_CONJ: &str = "Latih konjugasi lagi";
+pub const SUMMARY_AGAIN_PATTERN: &str = "Latih pola lagi";
 pub const SUMMARY_HOME: &str = "Ke Beranda";
 pub const VOICE_SAMPLE_JA: &str = "こんにちは、おはようございます。";
 pub const VOICE_SAMPLE_ID: &str = "Selamat pagi, tetap semangat belajar bahasa Jepang.";
@@ -566,8 +591,8 @@ pub fn particle_bank_with_ai(total: impl Display, custom: impl Display) -> Strin
 pub fn particle_bank(total: impl Display) -> String {
     format!("{total} soal isi partikel")
 }
-pub fn particle_title(particle: impl Display, romaji: impl Display) -> String {
-    format!("Partikel {particle} ({romaji})")
+pub fn particle_reading(romaji: impl Display) -> String {
+    format!("dibaca {romaji}")
 }
 pub fn learning_plus(learning: impl Display) -> String {
     format!("+{learning} belajar")
@@ -599,15 +624,9 @@ pub fn review_totals(reviews: impl Display, wrong: impl Display) -> String {
 pub fn retention_line(retention: impl Display, stability: impl Display) -> String {
     format!("Peluang masih ingat {retention}% · tahan {stability:.1} hari")
 }
-pub fn feedback_answer(answer: impl Display) -> String {
-    format!("Jawaban: {answer}")
-}
-pub fn feedback_choice(choice: impl Display) -> String {
-    format!("Pilihanmu: {choice}")
-}
-pub fn feedback_typed(typed: impl Display) -> String {
-    format!("Ketikanmu: {typed}")
-}
+pub const FEEDBACK_ANSWER_LABEL: &str = "Jawaban";
+pub const FEEDBACK_CHOICE_LABEL: &str = "Pilihanmu";
+pub const FEEDBACK_TYPED_LABEL: &str = "Ketikanmu";
 pub fn score_line(correct: impl Display, total: impl Display) -> String {
     format!("{correct} dari {total} benar")
 }

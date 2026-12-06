@@ -46,13 +46,17 @@ Catatan web (05 Des): stage + "N review · N salah" **sudah ada**, tetapi di kar
 Bukti (05 Des 2026): golden test `golden_v0110_particle_accuracy_kanji_in_word_and_dates`; web 390×844: status "Belum pernah dilatih" / "Jadwal ulang: besok" / "Tidak dijadwalkan ulang", chip kanji 44 px lalu Back ke kotoba, kartu Partikel dan latihan partikel terlemah. FigCraft disinkronkan di Fase Verifikasi.
 
 ### E. Batalkan jawaban di Drill (`v0.11.7`)
+
+> **Dicabut 06 Des 2026 (D-042):** tombolnya tidak ikut dirilis. Catatan di bawah adalah riwayat; hanya pembacaan penanda `void:` dan perbaikan hitung ganda / "dilatih" / "Latihan sekarang" yang tetap berlaku.
 - [x] Keputusan desain: event penanda `void:<ts_target>` (D-041); baris lama tidak dihapus
 - [x] Tombol "Batalkan jawaban" hanya di layar umpan balik, sebelum `Lanjut` (memulihkan snapshot sesi + soal ulang yang ditambahkan). Belum diuji di HP
 - [x] Tes: `golden_v0117_void_marker_neutralizes_answer_in_srs_streak_and_merge` (SRS, streak, merge backup lama)
 - [x] Uji browser (`trunk serve`, Playwright 390×844, 05 Des malam): batal pada jawaban salah → soal sama, penghitung kembali `1 / 11` → `1 / 10`; batal pada jawaban benar → soal sama; 4 jawaban dibatalkan + 1 dijawab benar → Beranda "1 hari", "9 baru" (hanya 1 yang dihitung); hanya dibatalkan → "0 hari", "10 baru"; tombol hanya muncul di layar umpan balik
 - [x] **Bug ditemukan & diperbaiki lewat uji ini:** ekspor Backup JSON (manual dan otomatis) memakai daftar yang sudah disaring `effective_reviews`, sehingga penanda `void:` hilang dari berkas (melanggar D-041). Kini keduanya memuat log mentah dari `db_load_reviews` (diuji: backup berisi 5 review + 4 penanda; impor ke sesi kosong menghasilkan "1 hari / 9 baru" yang sama; backup tanpa penanda tetap terbaca)
 - [x] あそこ (web): contoh "あそこに駅があります。 / Di sana ada stasiun."
-- [ ] Tes HP + `LULUS` Kautsar: persistensi setelah tutup aplikasi (web hanya in-memory, D-011) dan ekspor/impor di SQLite asli
+- [x] Dua bug dari audit web diperbaiki (belum diuji di HP): batal jawaban kini memulihkan catatan `confused:<guid>`; sesi yang disimpan di layar umpan balik dilanjutkan ke soal berikutnya (`SessionState.answered`, `#[serde(default)]`), sehingga satu soal tidak terhitung dua kali (bug lama). Tes `golden_v0117_answered_question_cannot_be_answered_twice`
+- [x] Dua temuan kecil dari audit web diperbaiki: "N× dilatih" tidak lagi menghitung tandai hafal / batalkan hafal / jadwalkan ulang; "Latihan sekarang" setelah impor CSV langsung memulai sesi. Tes `golden_v0117_manual_actions_are_not_counted_as_practice`
+- [ ] Tes HP + `LULUS` Kautsar untuk `v0.11.7` (tanpa Batalkan jawaban)
 
 ### F. Perbaikan UI (dari audit, 05 Des 2026) — rilis `v0.11.8`
 
@@ -92,11 +96,12 @@ Bukti (05 Des 2026): golden test `golden_v0110_particle_accuracy_kanji_in_word_a
 
 ## v0.12.0 — Konjugasi & pola tata bahasa N5
 
-- [ ] Keputusan: sumber daftar kata kerja/sifat (dari kotoba OpenJLPT yang ada + aturan konjugasi milik proyek), kelompok (godan/ichidan/irregular), bentuk yang diuji (ます, て, ない, た, + い/な-adj)
+- [x] Keputusan (D-043): kata kerja dari kartu kosakata yang artinya diawali "to " dan berakhiran okurigana baris u; kata sifat い dari kartu OpenJLPT berakhiran い (dengan daftar pengecualian); kata sifat な dari daftar milik proyek. Bentuk: ます, て, ない, た (kata sifat tanpa ます)
 - [x] Mesin konjugasi deterministik di `crates/core/src/conjugation.rs` (+ `golden_v0120_conjugation_groups_and_exceptions`: tiap kelompok, 行く, する, 来る, ある, いい, 変える/帰る). Bug klasifikasi 変える terdeteksi lewat uji ke `content.json` dan sudah diperbaiki
-- [ ] Tipe soal baru (`QType`) untuk konjugasi; ketik (IME romaji) + fallback 4 opsi
-- [ ] Pola tata bahasa N5 (～たい, ～てください, ～ましょう, ～ています …) sebagai kalimat rumpang, konten asli milik proyek
-- [ ] Masuk SRS dengan guid baru (format guid lama tidak berubah)
+- [x] Tipe soal `conjugation`: ketik romaji (tahap 2 ke atas, bila saklar ketik aktif) atau 4 opsi; じゃない dan ではない sama-sama diterima
+- [x] 11 pola N5, 22 kalimat rumpang asli milik proyek (`crates/core/src/grammar.rs`), tipe soal `grammar_cloze`; pengecoh sengaja tidak gramatikal di posisinya
+- [x] Masuk SRS: guid `kotodama:conj:<bentuk>:<guid kartu>` dan `kotodama:grammar:<id>`; tidak memakan kuota kartu baru kosakata; tanpa migrasi SQLite
+- [ ] Tes HP + `LULUS` Kautsar untuk `v0.12.0`
 
 ## v0.13.0 — Mode Baca Kalimat + Simulasi JLPT
 

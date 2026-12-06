@@ -70,6 +70,9 @@ Platform: **Android** (APK via Capacitor 8) dan **Web/PWA** (preview browser; pe
 | F-37 | **Terjemahan contoh bawaan:** 1.288 kalimat contoh kotoba diterjemahkan ke bahasa Indonesia langsung dari bahasa Jepangnya (`content-src/seed/example-id.json`), berstatus draf sampai diperiksa | **LULUS** (`v0.11.4`) |
 | F-38 | **Cek pembaruan:** saat dibuka (bisa dimatikan) atau lewat tombol, aplikasi membandingkan rilis terbaru GitHub dengan versinya; bila lebih baru, tombol unduh membuka APK di browser. Pemasangan dikonfirmasi pengguna | **LULUS** (`v0.11.4`) |
 | F-39 | **Kata dari deck:** kata paket pribadi yang tidak ada di daftar bawaan ditambahkan sebagai kartu (guid sama dengan impor CSV); ejaan kana digabung ke kata bawaan bila artinya sejalan; salinan hasil impor CSV tidak tampil ganda; saklar `Hanya kata dari deckku` menyembunyikan kotoba bawaan di luar deck untuk level yang terpasang. Kartu paket tidak masuk Backup JSON | **LULUS** (`v0.11.6`) |
+| F-40 | **Batalkan jawaban:** dicabut sebelum rilis; jawaban pertama final (D-042) | Dibatalkan (`v0.11.7`) |
+| F-41 | **Drill konjugasi:** kata kerja dan kata sifat diubah ke bentuk ます, て, ない, た; item SRS terpisah per bentuk; jawaban pertama masuk SRS, ulang salah tidak (D-043) | Selesai di kode (`v0.12.0`) |
+| F-42 | **Pola kalimat N5:** 22 kalimat rumpang asli milik proyek untuk 11 pola, masuk SRS | Selesai di kode (`v0.12.0`) |
 | F-15 | PWA persisten + offline penuh di browser desktop/mobile | **M5 (Berikutnya)** |
 | B-10 | Ekspansi konten JLPT N3+ | **Backlog** |
 

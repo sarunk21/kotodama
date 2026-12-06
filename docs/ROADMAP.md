@@ -14,10 +14,11 @@ Status saat ini:
 | Post-M4 (`v0.6.0`–`v0.9.1`) | FSRS, Active Recall, Notif 14-hari, Mode Motor, Partikel N5, 307 Mnemonik WaniKani-Indo | **LULUS** (29 Nov – 02 Des 2026, `v0.9.1`) |
 | `v0.10.0` | Beranda satu-CTA + tab Progres (D-033, `docs/PLAN-v0.10.0.md`) | **LULUS** (05 Des 2026, `v0.10.1`) |
 | `v0.11.0`–`v0.11.6` | Backup otomatis, status belajar, kanji di kata, akurasi partikel, target JLPT, pasangan tertukar, Mode Motor tanya-jawab, paket pribadi CSV, terjemahan contoh, cek pembaruan, kata dari deck (rincian di bagian *Rilis `v0.11.x`* bawah) | **LULUS** (`v0.11.6`, 05 Des 2026) |
-| `v0.11.7` | Batalkan jawaban di Drill (D-041) + tes regresi contoh tidak pantas | Kode selesai di branch `claude/epic-fermi-mm0w1z`, **menunggu tes HP + `LULUS`** |
+| `v0.11.7` | Perbaikan dari audit web (lanjut sesi tidak menghitung dobel, hitungan "dilatih", "Latihan sekarang" setelah impor CSV), tes regresi contoh tidak pantas, mesin konjugasi di core; Batalkan jawaban dicabut (D-042) | APK dibangun di branch `claude/epic-fermi-mm0w1z`, **menunggu tes HP + `LULUS`** |
 | `v0.11.8` | Perbaikan UI per layar (F) + aturan konsistensi UI (G) + sinkron FigCraft | Rencana (butuh `trunk` untuk cek visual) |
 | `v0.11.9` | Dikte (H) | Rencana |
-| `v0.12.0`–`v0.13.0` | Konjugasi & pola N5; Mode Baca + Simulasi JLPT | Rencana. Mesin konjugasi (`crates/core/src/conjugation.rs`) sudah ada di branch `v0.11.7`; belum dipakai UI |
+| `v0.12.0` | Drill konjugasi & pola kalimat N5 di tab Pola (D-043) | Selesai di kode dan diuji di browser; **APK terpasang di HP (06 Des 2026), menunggu tes HP + `LULUS`** |
+| `v0.13.0` | Mode Baca + Simulasi JLPT | Rencana |
 | M5 | PWA persisten + offline | MENUNGGU / BERIKUTNYA |
 
 Bukti per checkpoint ditulis di `docs/CHECKPOINT-Mx.md` (format di `AGENTS.md` §7). Fakta terverifikasi ditulis di `docs/VERIFIED.md`.

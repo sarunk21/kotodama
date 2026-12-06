@@ -2,8 +2,9 @@ use kotodama_core::anki_csv::{export_cards_csv, parse_anki_csv};
 use kotodama_core::backup::{export_backup, merge_reviews, parse_backup};
 use kotodama_core::card::{Kind, QType, ReviewEvent, SessionKind};
 use kotodama_core::drill::{
-    DrillConfig, advance_session, build_free_practice_session, build_session,
-    make_mark_known_event, submit_answer,
+    DrillConfig, advance_session, build_free_practice_session, build_missed_review_session,
+    build_session, make_mark_known_event, new_cards_learned_today, submit_answer,
+    submit_typed_answer,
 };
 use kotodama_core::load_kana_seed;
 use kotodama_core::srs::SrsMode;
@@ -219,6 +220,7 @@ fn golden_drill_deterministic_no_dup_options_ji_zu_safe_and_retry() {
     );
 
     // Jump to retry question and answer correctly -> srs_counted must be 0
+    advance_session(&mut sess);
     sess.current_index = 20;
     let (ok2, retry_ev) =
         submit_answer(&mut sess, retry_correct_idx, now + 2000, &cards, 888).expect("retry");
@@ -501,9 +503,37 @@ fn golden_m3_furigana_parser_and_listening_session() {
     let raw = include_str!("../../app/assets/content.json");
     let cards = parse_content_json(raw).expect("parse content.json");
     let now = 1_795_700_000_000_i64;
-    let sess = build_listening_session(&cards, &[], now, 10, 123, "listen_1".into())
+    let cfg = kotodama_core::drill::DrillConfig {
+        session_size: 10,
+        new_per_day: 3,
+        ..Default::default()
+    };
+    let sess = build_listening_session(&cards, &[], now, &cfg, 123, "listen_1".into())
         .expect("listening session");
     assert_eq!(sess.questions.len(), 10);
+    // Only the daily new-card quota counts toward SRS.
+    assert_eq!(sess.questions.iter().filter(|q| !q.practice).count(), 3);
+
+    // A word learned a minute ago is not due, so hearing it again does not move its stage.
+    let learned = sess.questions[0].card_guid.clone();
+    let revs = [ev(&learned, now - 60_000, 1, 1, "s0")];
+    let spent = kotodama_core::drill::DrillConfig {
+        new_per_day: 0,
+        ..cfg
+    };
+    let mut again = build_listening_session(&cards, &revs, now, &spent, 5, "listen_2".into())
+        .expect("practice listening session");
+    assert!(again.questions.iter().all(|q| q.practice));
+    assert_eq!(again.questions[0].card_guid, learned);
+    let wrong = again.questions[0]
+        .options
+        .iter()
+        .position(|o| !o.is_correct)
+        .expect("wrong option");
+    let (_, event) =
+        kotodama_core::drill::submit_answer(&mut again, wrong, now, &cards, 1).expect("answer");
+    assert_eq!(event.srs_counted, 0);
+    assert_eq!(again.wrong_guids, vec![learned]);
     for q in &sess.questions {
         assert_eq!(q.qtype, QType::Listening);
         assert_eq!(q.options.len(), 4);
@@ -784,12 +814,29 @@ fn golden_v080_has_studied_today_and_subset_srs() {
         t0 + 100,
     ));
 
+    // A minute later nothing is due, so the whole subset is practice and the schedule stays put.
+    let early = build_subset_srs_session(
+        &subset_cards,
+        &cards,
+        &revs,
+        SessionKind::Kana,
+        t0 + 60_000,
+        10,
+        42,
+        "sub_0".into(),
+        SrsMode::Classic,
+        false,
+    )
+    .expect("practice subset session");
+    assert!(early.questions.iter().all(|q| q.practice));
+
+    let due_at = t0 + 2 * MS_PER_DAY;
     let mut sess = build_subset_srs_session(
         &subset_cards,
         &cards,
         &revs,
         SessionKind::Kana,
-        t0 + 60_000, // 1 minute later (none are due yet!)
+        due_at,
         10,
         42,
         "sub_1".into(),
@@ -799,7 +846,7 @@ fn golden_v080_has_studied_today_and_subset_srs() {
     .expect("subset SRS session should be built");
 
     assert_eq!(sess.questions.len(), 5);
-    assert!(sess.questions.iter().all(|q| !q.is_retry));
+    assert!(sess.questions.iter().all(|q| !q.is_retry && !q.practice));
     assert!(
         sess.questions
             .iter()
@@ -812,7 +859,7 @@ fn golden_v080_has_studied_today_and_subset_srs() {
         .iter()
         .position(|o| o.is_correct)
         .unwrap();
-    let (ok, new_ev) = submit_answer(&mut sess, correct_idx, t0 + 70_000, &cards, 99).unwrap();
+    let (ok, new_ev) = submit_answer(&mut sess, correct_idx, due_at + 10_000, &cards, 99).unwrap();
     assert!(ok);
     assert_eq!(new_ev.srs_counted, 1);
 
@@ -822,7 +869,7 @@ fn golden_v080_has_studied_today_and_subset_srs() {
         .filter(|e| e.card_guid == target_guid)
         .cloned()
         .collect();
-    let st = derive_state_with_mode(&card_revs, t0 + 70_000, SrsMode::Classic);
+    let st = derive_state_with_mode(&card_revs, due_at + 10_000, SrsMode::Classic);
     assert_eq!(st.stage, 2);
 
     // 6. If ALL cards in subset are marked known, build_subset_srs_session returns None
@@ -1072,6 +1119,46 @@ fn golden_v090_kanji_component_readings_and_particle_cloze_unambiguous() {
     let sess = build_particle_drill_session(&[], None, 1_796_000_000_000, 36, 99, "part_1".into())
         .expect("particle session");
     assert_eq!(sess.questions.len(), 36);
+    // Every guide example writes its particle in plain text, so the card can mark it.
+    for g in kotodama_core::particles::n5_particle_guides() {
+        let marks: usize = kotodama_core::furigana::parse_furigana(g.example_furigana)
+            .iter()
+            .filter(|s| s.reading.is_none())
+            .map(|s| s.base.matches(g.particle).count())
+            .sum();
+        let expected = if matches!(g.particle, "が" | "に") {
+            2
+        } else {
+            1
+        };
+        assert_eq!(marks, expected, "{}", g.particle);
+    }
+    // Practice answers still show up in the summary, without queueing a retry.
+    let mut practice = sess.clone();
+    let wrong = practice.questions[0]
+        .options
+        .iter()
+        .position(|o| !o.is_correct)
+        .expect("wrong option");
+    kotodama_core::drill::submit_answer(&mut practice, wrong, 1, &[], 1).expect("answer");
+    assert_eq!(practice.wrong_guids.len(), 1);
+    assert_eq!(practice.questions.len(), 36);
+    let missed = &practice.wrong_guids[0];
+    assert!(kotodama_core::grammar::missed_summary(missed, &practice.questions, &[]).is_some());
+    let retry = kotodama_core::drill::build_missed_review_session(
+        &practice.wrong_guids,
+        &practice.questions,
+        &[],
+        2,
+        3,
+        "fp_missed_2".into(),
+    )
+    .expect("a missed particle can be asked again");
+    assert_eq!(&retry.questions[0].card_guid, missed);
+    assert_eq!(
+        kotodama_core::particles::fill_distractors("で", &["で".into(), "を".into()]),
+        ["を", "と", "に"]
+    );
     for q in &sess.questions {
         assert_eq!(q.options.len(), 4);
         let uniq: HashSet<&str> = q.options.iter().map(|o| o.label.as_str()).collect();
@@ -1741,4 +1828,150 @@ fn golden_v0120_conjugation_groups_and_exceptions() {
     assert_eq!(na("静か", Form::Ta).as_deref(), Some("静かだった"));
     assert_eq!(na("元気", Form::Te).as_deref(), Some("元気で"));
     assert_eq!(conjugate("", WordClass::NaAdjective, Form::Te), None);
+}
+
+#[test]
+fn golden_v0117_answered_question_cannot_be_answered_twice() {
+    use kotodama_core::drill::{SessionState, advance_session, build_missed_review_session};
+    let cards = load_kana_seed().expect("load kana");
+    let guids: Vec<String> = cards.iter().take(2).map(|c| c.guid.clone()).collect();
+    let mut sess = build_missed_review_session(&guids, &[], &cards, 1_000, 7, "s".to_string())
+        .expect("session");
+
+    submit_answer(&mut sess, 0, 2_000, &cards, 1).expect("first answer");
+    // Saved on the feedback screen, then resumed.
+    let json = serde_json::to_string(&sess).expect("json");
+    let mut resumed: SessionState = serde_json::from_str(&json).expect("parse");
+    assert!(resumed.answered);
+    assert!(submit_answer(&mut resumed, 0, 3_000, &cards, 1).is_none());
+
+    advance_session(&mut resumed);
+    assert!(!resumed.answered);
+    assert!(submit_answer(&mut resumed, 0, 4_000, &cards, 1).is_some());
+
+    // Sessions saved before this field existed still load.
+    let old = json.replace(",\"answered\":true", "");
+    assert!(
+        !serde_json::from_str::<SessionState>(&old)
+            .expect("old")
+            .answered
+    );
+}
+
+#[test]
+fn golden_v0117_manual_actions_are_not_counted_as_practice() {
+    use kotodama_core::card::ReviewEvent;
+    use kotodama_core::srs::{SrsMode, derive_state_with_mode};
+    let ev = |ts: i64, correct: u8, qtype: &str| ReviewEvent {
+        card_guid: "k".to_string(),
+        ts,
+        correct,
+        qtype: qtype.to_string(),
+        hinted: 0,
+        srs_counted: 1,
+        session_id: "s".to_string(),
+    };
+    let events = [
+        ev(1, 0, "kana_to_romaji"),
+        ev(2, 1, "mark_known"),
+        ev(3, 1, "unmark_known"),
+        ev(4, 1, "reset_due"),
+    ];
+    for mode in [SrsMode::Classic, SrsMode::Fsrs] {
+        let st = derive_state_with_mode(&events, 10, mode);
+        assert_eq!((st.total_reviews, st.total_wrong), (1, 1));
+    }
+}
+
+#[test]
+fn golden_v0120_conjugation_and_grammar_drills() {
+    use kotodama_core::grammar::*;
+    let cards = kotodama_core::parse_content_json(include_str!("../../app/assets/content.json"))
+        .expect("bundled content");
+    let cfg = DrillConfig {
+        session_size: 2000,
+        new_per_day: 2000,
+        typing_mode: true,
+        ..DrillConfig::default()
+    };
+    let now = 1_800_000_000_000_i64;
+
+    let mut conj = build_conjugation_session(&cards, &[], now, &cfg, 7, "conj_t".into())
+        .expect("conjugation session");
+    assert!(conj.questions.len() > 500);
+    for q in &conj.questions {
+        assert_eq!(q.options.len(), 4, "{}", q.card_guid);
+        assert_eq!(q.options.iter().filter(|o| o.is_correct).count(), 1);
+        assert!(!q.allow_typing && !q.is_retry);
+    }
+    let answer_of = |term: &str, form: &str| {
+        let card = cards.iter().find(|c| c.term == term)?;
+        let guid = format!("{CONJ_PREFIX}{form}:{}", card.guid);
+        item_summary(&guid, &cards).map(|s| s.1)
+    };
+    assert_eq!(answer_of("行く", "te").as_deref(), Some("いって"));
+    assert_eq!(answer_of("帰る", "nai").as_deref(), Some("かえらない"));
+    assert_eq!(answer_of("いい", "ta").as_deref(), Some("よかった"));
+    assert_eq!(answer_of("静か", "nai").as_deref(), Some("しずかじゃない"));
+    for noun in ["勉強", "先生", "お手洗い"] {
+        if let Some(card) = cards.iter().find(|c| c.term == noun) {
+            assert_eq!(word_class(card), None, "{noun}");
+        }
+    }
+
+    // Furigana sits on the kanji only.
+    let miseru = cards.iter().find(|c| c.term == "見せる").expect("見せる");
+    let q = question_for_guid(
+        &format!("{CONJ_PREFIX}te:{}", miseru.guid),
+        &cards,
+        &mut kotodama_core::prng::Prng::new(1),
+    )
+    .expect("question");
+    assert_eq!(q.prompt, "{見|み}せる");
+
+    // Typing unlocks at stage 2, and では is accepted for じゃ.
+    let shizuka = cards.iter().find(|c| c.term == "静か").expect("静か");
+    let nai = format!("{CONJ_PREFIX}nai:{}", shizuka.guid);
+    let day = 86_400_000_i64;
+    let history = [
+        ev(&nai, now - 30 * day, 1, 1, "a"),
+        ev(&nai, now - 20 * day, 1, 1, "b"),
+    ];
+    let one = DrillConfig {
+        session_size: 1,
+        new_per_day: 0,
+        ..cfg.clone()
+    };
+    let mut typed = build_conjugation_session(&cards, &history, now, &one, 7, "conj_k".into())
+        .expect("due item");
+    assert_eq!(typed.questions[0].card_guid, nai);
+    assert!(typed.questions[0].allow_typing);
+    let (ok, _) = submit_typed_answer(&mut typed, "shizukadehanai", now, &cards, 1).expect("typed");
+    assert!(ok);
+
+    // A wrong first answer is retried and rebuilt by the missed review.
+    let guid = conj.questions[0].card_guid.clone();
+    let (ok, event) = submit_typed_answer(&mut conj, "zzz", now, &cards, 1).expect("answer");
+    assert!(!ok);
+    assert_eq!(
+        (event.qtype.as_str(), event.srs_counted),
+        ("conjugation", 1)
+    );
+    let missed =
+        build_missed_review_session(&[guid], &[], &cards, now, 1, "m".into()).expect("missed");
+    assert_eq!(missed.questions.len(), 1);
+    // Virtual items never eat the vocabulary new-card quota.
+    assert_eq!(new_cards_learned_today(&[event], now, 420), 0);
+
+    let gram = build_grammar_session(&[], now, &cfg, 7, "gram_t".into()).expect("grammar");
+    assert_eq!(gram.questions.len(), 22);
+    assert!(gram.questions.iter().all(|q| q.options.len() == 4));
+
+    // With the quota used up the drill still runs, as uncounted practice.
+    let none = DrillConfig {
+        new_per_day: 0,
+        ..cfg
+    };
+    let practice = build_grammar_session(&[], now, &none, 7, "gram_p".into()).expect("practice");
+    assert!(practice.questions.iter().all(|q| q.is_retry));
 }

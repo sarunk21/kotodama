@@ -46,6 +46,14 @@ pub fn derive_state_with_mode(events: &[ReviewEvent], now_ms: i64, mode: SrsMode
     }
 }
 
+/// Answered questions only: manual actions (mark known, reschedule) are not practice.
+fn practice_count(counted: &[&ReviewEvent]) -> u32 {
+    counted
+        .iter()
+        .filter(|e| crate::streak::is_practice(e))
+        .count() as u32
+}
+
 fn derive_classic(events: &[ReviewEvent], now_ms: i64) -> CardState {
     let mut counted: Vec<&ReviewEvent> = events.iter().filter(|e| e.srs_counted == 1).collect();
     counted.sort_by_key(|e| e.ts);
@@ -117,7 +125,7 @@ fn derive_classic(events: &[ReviewEvent], now_ms: i64) -> CardState {
         is_new,
         is_due,
         is_leech,
-        total_reviews: counted.len() as u32,
+        total_reviews: practice_count(&counted),
         total_wrong,
         stability_days: None,
         difficulty: None,
@@ -227,7 +235,7 @@ fn derive_fsrs(events: &[ReviewEvent], now_ms: i64) -> CardState {
             is_new: true,
             is_due: false,
             is_leech: false,
-            total_reviews: counted.len() as u32,
+            total_reviews: practice_count(&counted),
             total_wrong,
             stability_days: None,
             difficulty: None,
@@ -282,7 +290,7 @@ fn derive_fsrs(events: &[ReviewEvent], now_ms: i64) -> CardState {
         is_new: false,
         is_due,
         is_leech,
-        total_reviews: counted.len() as u32,
+        total_reviews: practice_count(&counted),
         total_wrong,
         stability_days: Some((stability * 10.0).round() as f32 / 10.0),
         difficulty: Some((difficulty * 10.0).round() as f32 / 10.0),

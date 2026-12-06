@@ -1,5 +1,6 @@
 use crate::card::{Card, CardState, Kind, QType, ReviewEvent, SessionKind};
 use crate::furigana::{blank_term_preserving_furigana, clean_id_for_tts, strip_furigana};
+use crate::grammar::{is_virtual_guid, question_for_guid};
 use crate::particles::{
     ParticleItem, builtin_n5_particles, try_extract_unambiguous_particle_cloze,
 };
@@ -51,6 +52,9 @@ pub struct DrillQuestion {
     pub answer: String,
     pub options: Vec<DrillOption>,
     pub is_retry: bool,
+    /// Asked and scored, but logged with `srs_counted = 0` because the card was not due.
+    #[serde(default)]
+    pub practice: bool,
     #[serde(default)]
     pub cloze_translation: Option<String>,
     #[serde(default)]
@@ -69,6 +73,9 @@ pub struct SessionState {
     pub correct_count: u32,
     pub wrong_guids: Vec<String>,
     pub finished: bool,
+    /// The current question already has a review event; a resumed session must move past it.
+    #[serde(default)]
+    pub answered: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -147,6 +154,14 @@ pub fn prune_session_known_cards(
             kept.push(q.clone());
         }
     }
+    // Pruning the answered question puts a fresh one at `current_index`.
+    if session
+        .questions
+        .get(cur)
+        .is_some_and(|q| known_guids.contains(&q.card_guid))
+    {
+        session.answered = false;
+    }
     session.questions = kept;
     if session.current_index >= session.questions.len() {
         session.finished = true;
@@ -168,6 +183,7 @@ pub fn new_cards_learned_today(
     let mut first_ts: HashMap<&str, i64> = HashMap::new();
     for ev in reviews {
         if ev.srs_counted != 1
+            || is_virtual_guid(&ev.card_guid)
             || matches!(
                 ev.qtype.as_str(),
                 "mark_known" | "unmark_known" | "reset_due"
@@ -386,6 +402,7 @@ pub fn build_session(
         correct_count: 0,
         wrong_guids: Vec::new(),
         finished: false,
+        answered: false,
     })
 }
 
@@ -432,7 +449,11 @@ fn option_label(card: &Card, qtype: QType) -> String {
         QType::KanjiToReading | QType::KanjiInWordReading | QType::TermToReading => {
             card.reading_kana.clone()
         }
-        QType::MarkKnown | QType::UnmarkKnown | QType::ParticleCloze => card.term.clone(),
+        QType::MarkKnown
+        | QType::UnmarkKnown
+        | QType::ParticleCloze
+        | QType::Conjugation
+        | QType::GrammarCloze => card.term.clone(),
     }
 }
 
@@ -557,6 +578,7 @@ pub fn build_confused_pairs_session(
         correct_count: 0,
         wrong_guids: Vec::new(),
         finished: false,
+        answered: false,
     })
 }
 
@@ -613,6 +635,7 @@ fn build_particle_question_from_item(
         answer,
         options,
         is_retry,
+        practice: false,
         cloze_translation: (!item.translation_id.is_empty()).then(|| item.translation_id.clone()),
         grammar_tip: (!item.tip_id.is_empty()).then(|| item.tip_id.clone()),
         allow_typing: false,
@@ -756,6 +779,7 @@ fn build_question_with_qtype(
                     answer,
                     options,
                     is_retry: false,
+                    practice: false,
                     cloze_translation: None,
                     grammar_tip: None,
                     allow_typing: false,
@@ -814,7 +838,11 @@ fn build_question_with_qtype(
             },
             "Dengarkan suara · Pilih arti yang tepat".to_string(),
         ),
-        QType::MarkKnown | QType::UnmarkKnown | QType::ParticleCloze => return None,
+        QType::MarkKnown
+        | QType::UnmarkKnown
+        | QType::ParticleCloze
+        | QType::Conjugation
+        | QType::GrammarCloze => return None,
     };
 
     // Candidate distractors: same kind, prefer same script/group (kana) or same JLPT level
@@ -918,6 +946,7 @@ fn build_question_with_qtype(
         answer,
         options,
         is_retry: false,
+        practice: false,
         cloze_translation,
         grammar_tip: None,
         allow_typing: false,
@@ -933,10 +962,17 @@ pub fn submit_typed_answer(
     all_cards: &[Card],
     retry_seed: u64,
 ) -> Option<(bool, ReviewEvent)> {
+    if session.answered {
+        return None;
+    }
     let q = session.questions.get(session.current_index)?.clone();
-    let is_correct = check_reading_answer(user_input, &q.answer);
+    // じゃない and ではない are the same negative.
+    let is_correct = check_reading_answer(user_input, &q.answer)
+        || (q.qtype == QType::Conjugation
+            && q.answer.ends_with("じゃない")
+            && check_reading_answer(user_input, &q.answer.replace("じゃない", "ではない")));
     let prev_correct_idx = q.options.iter().position(|o| o.is_correct);
-    let srs_counted = if q.is_retry { 0 } else { 1 };
+    let srs_counted = u8::from(!q.is_retry && !q.practice);
     let event = ReviewEvent {
         card_guid: q.card_guid.clone(),
         ts: now_ms,
@@ -951,10 +987,12 @@ pub fn submit_typed_answer(
         if !q.is_retry {
             session.correct_count += 1;
         }
-    } else if !q.is_retry {
+    } else {
         if !session.wrong_guids.contains(&q.card_guid) {
             session.wrong_guids.push(q.card_guid.clone());
         }
+    }
+    if !is_correct && !q.is_retry {
         let mut prng =
             Prng::new(retry_seed ^ (session.questions.len() as u64).wrapping_mul(0x9E37));
         let mut retry_q = all_cards
@@ -976,6 +1014,7 @@ pub fn submit_typed_answer(
         session.questions.push(retry_q);
     }
 
+    session.answered = true;
     Some((is_correct, event))
 }
 
@@ -990,12 +1029,15 @@ pub fn submit_answer(
     all_cards: &[Card],
     retry_seed: u64,
 ) -> Option<(bool, ReviewEvent)> {
+    if session.answered {
+        return None;
+    }
     let q = session.questions.get(session.current_index)?.clone();
     let chosen = q.options.get(option_index)?;
     let is_correct = chosen.is_correct;
     let prev_correct_idx = q.options.iter().position(|o| o.is_correct);
 
-    let srs_counted = if q.is_retry { 0 } else { 1 };
+    let srs_counted = u8::from(!q.is_retry && !q.practice);
     let event = ReviewEvent {
         card_guid: q.card_guid.clone(),
         ts: now_ms,
@@ -1010,10 +1052,12 @@ pub fn submit_answer(
         if !q.is_retry {
             session.correct_count += 1;
         }
-    } else if !q.is_retry {
+    } else {
         if !session.wrong_guids.contains(&q.card_guid) {
             session.wrong_guids.push(q.card_guid.clone());
         }
+    }
+    if !is_correct && !q.is_retry {
         let mut prng =
             Prng::new(retry_seed ^ (session.questions.len() as u64).wrapping_mul(0x9E37));
         let mut retry_q = all_cards
@@ -1045,29 +1089,34 @@ pub fn submit_answer(
         session.questions.push(retry_q);
     }
 
+    session.answered = true;
     Some((is_correct, event))
 }
 
 /// Builds a quick retry session specifically for cards missed in the just-finished session.
 pub fn build_missed_review_session(
     wrong_guids: &[String],
+    asked: &[DrillQuestion],
     all_cards: &[Card],
     now_ms: i64,
     seed: u64,
     session_id: String,
 ) -> Option<SessionState> {
     let mut prng = Prng::new(seed);
-    let mut targets: Vec<&Card> = wrong_guids
-        .iter()
-        .filter_map(|g| all_cards.iter().find(|c| &c.guid == g))
-        .collect();
-    if targets.is_empty() {
-        return None;
-    }
-    prng.shuffle(&mut targets);
-    let mut questions = Vec::with_capacity(targets.len());
-    for card in targets {
-        if let Some(mut q) = build_question(card, all_cards, &mut prng) {
+    let mut order: Vec<&String> = wrong_guids.iter().collect();
+    prng.shuffle(&mut order);
+    let mut questions = Vec::with_capacity(order.len());
+    for guid in order {
+        let question = match all_cards.iter().find(|c| &c.guid == guid) {
+            Some(card) => build_question(card, all_cards, &mut prng),
+            None => question_for_guid(guid, all_cards, &mut prng).or_else(|| {
+                // Particle items cannot be rebuilt from cards: ask the same one with new order.
+                let mut again = asked.iter().find(|q| &q.card_guid == guid)?.clone();
+                prng.shuffle(&mut again.options);
+                Some(again)
+            }),
+        };
+        if let Some(mut q) = question {
             q.is_retry = true;
             questions.push(q);
         }
@@ -1084,10 +1133,12 @@ pub fn build_missed_review_session(
         correct_count: 0,
         wrong_guids: Vec::new(),
         finished: false,
+        answered: false,
     })
 }
 
 pub fn advance_session(session: &mut SessionState) {
+    session.answered = false;
     if session.current_index + 1 < session.questions.len() {
         session.current_index += 1;
     } else {
@@ -1164,6 +1215,7 @@ pub fn build_free_practice_session(
         correct_count: 0,
         wrong_guids: Vec::new(),
         finished: false,
+        answered: false,
     })
 }
 
@@ -1235,6 +1287,7 @@ pub fn build_leech_session_with_mode(
         correct_count: 0,
         wrong_guids: Vec::new(),
         finished: false,
+        answered: false,
     })
 }
 
@@ -1262,6 +1315,7 @@ pub fn build_single_card_session(
         correct_count: 0,
         wrong_guids: Vec::new(),
         finished: false,
+        answered: false,
     })
 }
 
@@ -1409,6 +1463,7 @@ pub fn build_lesson_srs_session_with_mode(
         correct_count: 0,
         wrong_guids: Vec::new(),
         finished: false,
+        answered: false,
     })
 }
 
@@ -1476,31 +1531,32 @@ pub fn build_subset_srs_session(
     learning_cards.sort_by_key(|(c, stage)| (*stage, c.guid.as_str()));
 
     let limit = session_size.max(1);
-    let mut selected: Vec<(&Card, u8)> = Vec::with_capacity(limit);
+    // `(card, stage, practice)`: only due and new cards move the schedule (D-045).
+    let mut selected: Vec<(&Card, u8, bool)> = Vec::with_capacity(limit);
     for (c, stage, _) in due_cards {
         if selected.len() >= limit {
             break;
         }
-        selected.push((c, stage));
+        selected.push((c, stage, false));
     }
     for c in new_cards {
         if selected.len() >= limit {
             break;
         }
-        selected.push((c, 0));
+        selected.push((c, 0, false));
     }
     for (c, stage) in learning_cards {
         if selected.len() >= limit {
             break;
         }
-        selected.push((c, stage));
+        selected.push((c, stage, true));
     }
     if selected.is_empty() {
         for (c, stage) in drill_mastered_cards {
             if selected.len() >= limit {
                 break;
             }
-            selected.push((c, stage));
+            selected.push((c, stage, true));
         }
     }
 
@@ -1518,10 +1574,11 @@ pub fn build_subset_srs_session(
     };
 
     let mut questions = Vec::with_capacity(selected.len());
-    for (card, stage) in selected {
-        if let Some(q) =
+    for (card, stage, practice) in selected {
+        if let Some(mut q) =
             build_question_for_stage(card, distractor_pool, stage, typing_mode, &mut prng)
         {
+            q.practice = practice;
             questions.push(q);
         }
     }
@@ -1539,6 +1596,7 @@ pub fn build_subset_srs_session(
         correct_count: 0,
         wrong_guids: Vec::new(),
         finished: false,
+        answered: false,
     })
 }
 
@@ -1587,22 +1645,22 @@ pub fn build_lesson_free_session(
         correct_count: 0,
         wrong_guids: Vec::new(),
         finished: false,
+        answered: false,
     })
 }
 
-/// Builds a Listening Drill session (M3 T3.7, `QType::Listening`).
-/// Prioritizes learned/due Kotoba cards, then other Kotoba cards.
+/// Listening drill over Kotoba. Due cards and new cards within today's quota count toward SRS;
+/// the rest of the session is filled with practice questions (`srs_counted = 0`).
 pub fn build_listening_session(
     cards: &[Card],
     reviews: &[ReviewEvent],
     now_ms: i64,
-    session_size: usize,
+    config: &DrillConfig,
     seed: u64,
     session_id: String,
 ) -> Option<SessionState> {
     let by_card = group_reviews_by_card(reviews);
-    let mut learned: Vec<&Card> = Vec::new();
-    let mut others: Vec<&Card> = Vec::new();
+    let (mut due, mut new, mut early) = (Vec::new(), Vec::new(), Vec::new());
     for c in cards {
         if c.kind != Kind::Kotoba {
             continue;
@@ -1611,33 +1669,42 @@ pub fn build_listening_session(
             .get(c.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let st = derive_state_with_mode(evs, now_ms, SrsMode::Classic);
+        let st = derive_state_with_mode(evs, now_ms, config.srs_mode);
         if is_known_suspended(&st) {
             continue;
         }
-        if st.stage > 0 {
-            learned.push(c);
+        if st.is_due {
+            due.push(c);
+        } else if st.is_new {
+            new.push(c);
         } else {
-            others.push(c);
+            early.push(c);
         }
     }
 
     let mut prng = Prng::new(seed);
-    prng.shuffle(&mut learned);
-    prng.shuffle(&mut others);
+    prng.shuffle(&mut due);
+    prng.shuffle(&mut new);
+    prng.shuffle(&mut early);
 
-    let selected: Vec<&Card> = learned
-        .into_iter()
-        .chain(others)
-        .take(session_size.max(1))
-        .collect();
-    if selected.is_empty() {
-        return None;
-    }
+    let quota = config
+        .new_per_day
+        .saturating_add(config.extra_new_today)
+        .saturating_sub(new_cards_learned_today(
+            reviews,
+            now_ms,
+            config.tz_offset_minutes,
+        ));
+    let over_quota = new.split_off(quota.min(new.len()));
+    let counted = due.into_iter().chain(new).map(|c| (c, false));
+    let practice = early.into_iter().chain(over_quota).map(|c| (c, true));
 
-    let mut questions = Vec::with_capacity(selected.len());
-    for card in selected {
-        if let Some(q) = build_question_with_qtype(card, cards, QType::Listening, &mut prng, None) {
+    let mut questions = Vec::new();
+    for (card, is_practice) in counted.chain(practice).take(config.session_size.max(1)) {
+        if let Some(mut q) =
+            build_question_with_qtype(card, cards, QType::Listening, &mut prng, None)
+        {
+            q.practice = is_practice;
             questions.push(q);
         }
     }
@@ -1654,6 +1721,7 @@ pub fn build_listening_session(
         correct_count: 0,
         wrong_guids: Vec::new(),
         finished: false,
+        answered: false,
     })
 }
 
@@ -1847,5 +1915,6 @@ pub fn build_particle_drill_session(
         correct_count: 0,
         wrong_guids: Vec::new(),
         finished: false,
+        answered: false,
     })
 }

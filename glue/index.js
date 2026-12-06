@@ -603,7 +603,7 @@ const app = {
     window.open(url, '_blank');
   },
   async loadContent() {
-    const res = await fetch('./content.json?v=0114', { cache: 'no-store' });
+    const res = await fetch('./content.json?v=01200', { cache: 'no-store' });
     if (!res.ok) throw toErr('CONTENT_LOAD', new Error(`HTTP ${res.status}`));
     return await res.text();
   },

@@ -130,6 +130,21 @@ fn item(
     }
 }
 
+/// Three distinct wrong options for an AI-written question, topped up when the AI gave too few.
+pub fn fill_distractors(answer: &str, given: &[String]) -> [String; 3] {
+    let mut out: Vec<&str> = Vec::with_capacity(3);
+    for d in given
+        .iter()
+        .map(|d| d.trim())
+        .chain(["を", "で", "と", "に"])
+    {
+        if out.len() < 3 && !d.is_empty() && d != answer && !out.contains(&d) {
+            out.push(d);
+        }
+    }
+    std::array::from_fn(|i| out.get(i).copied().unwrap_or_default().to_string())
+}
+
 /// Returns 36 curated, 100% unambiguous JLPT N5 particle cloze questions (3 per core N5 particle).
 /// Distractors are carefully chosen so no two options are grammatically interchangeable.
 pub fn builtin_n5_particles() -> Vec<ParticleItem> {
@@ -154,7 +169,7 @@ pub fn builtin_n5_particles() -> Vec<ParticleItem> {
         item(
             "p03",
             "は",
-            ["を", "で", "から"],
+            ["を", "で", "へ"],
             "{今日|きょう}【 ＿＿ 】とても{暑|あつ}いですね。",
             "Hari ini sangat panas ya.",
             "Kata keterangan waktu sebagai topik kalimat ditandai dengan は.",
@@ -196,7 +211,7 @@ pub fn builtin_n5_particles() -> Vec<ParticleItem> {
         item(
             "p08",
             "を",
-            ["へ", "で", "から"],
+            ["へ", "か", "に"],
             "{夜|よる}は{日本語|にほんご}【 ＿＿ 】{勉強|べんきょう}します。",
             "Malam hari belajar bahasa Jepang.",
             "Objek dari 勉強します ditandai dengan partikel を.",
@@ -288,7 +303,7 @@ pub fn builtin_n5_particles() -> Vec<ParticleItem> {
         item(
             "p19",
             "と",
-            ["を", "で", "へ"],
+            ["を", "か", "へ"],
             "{日曜日|にちようび}に{家族|かぞく}【 ＿＿ 】{出|で}かけます。",
             "Hari Minggu pergi keluar bersama keluarga.",
             "Melakukan kegiatan bersama seseorang ditandai dengan partikel と.",

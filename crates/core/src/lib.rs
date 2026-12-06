@@ -4,6 +4,7 @@ pub mod card;
 pub mod conjugation;
 pub mod drill;
 pub mod furigana;
+pub mod grammar;
 pub mod pack;
 pub mod particles;
 pub mod prng;

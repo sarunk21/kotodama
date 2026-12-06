@@ -9,7 +9,7 @@ use kotodama_core::backup::{
     export_backup, merge_reviews, parse_backup,
 };
 use kotodama_core::card::{
-    Card, KanjiComponent, Kind, QType, ReviewEvent, SessionKind, effective_reviews, void_marker_for,
+    Card, KanjiComponent, Kind, QType, ReviewEvent, SessionKind, effective_reviews,
 };
 use kotodama_core::drill::{
     CommuteSource, CommuteTrack, DrillConfig, SessionState, advance_session,
@@ -21,8 +21,14 @@ use kotodama_core::drill::{
     make_unmark_known_event, prune_session_known_cards, submit_answer, submit_typed_answer,
 };
 use kotodama_core::furigana::{parse_furigana, should_hide_furigana_for_base, strip_furigana};
+use kotodama_core::grammar::{
+    GRAMMAR_PREFIX, build_conjugation_session, build_grammar_session, conjugation_base,
+    is_virtual_guid, missed_summary,
+};
 use kotodama_core::pack::{PackEntry, apply_private_pack, parse_pack_csv};
-use kotodama_core::particles::{ParticleItem, builtin_n5_particles, n5_particle_guides};
+use kotodama_core::particles::{
+    ParticleItem, builtin_n5_particles, fill_distractors, n5_particle_guides,
+};
 use kotodama_core::romaji_ime::romaji_to_hiragana_live;
 use kotodama_core::srs::{SrsMode, derive_state_with_mode, local_day_index};
 use kotodama_core::stats::{
@@ -201,9 +207,87 @@ fn render_ruby_segments(
                 && show_rt
             {
                 view! { <ruby>{seg.base}<rt>{rt}</rt></ruby> }.into_any()
+            } else if seg.base.contains(CLOZE_BLANK) {
+                seg.base
+                    .split(CLOZE_BLANK)
+                    .enumerate()
+                    .map(|(i, part)| {
+                        view! {
+                            {(i > 0).then(|| view! { <span class="cloze-blank"></span> })}
+                            <span>{part.to_string()}</span>
+                        }
+                    })
+                    .collect_view()
+                    .into_any()
             } else {
                 view! { <span>{seg.base}</span> }.into_any()
             }
+        })
+        .collect_view()
+}
+
+/// Instruction shown above a question (T1-T5): one question style for every type.
+fn drill_instruction(
+    q: &kotodama_core::drill::DrillQuestion,
+    card: Option<&kotodama_core::card::Card>,
+) -> String {
+    let script = match card.and_then(|c| c.kana_script_tag()) {
+        Some("hiragana") => "hiragana",
+        Some("katakana") => "katakana",
+        _ => "kana",
+    };
+    match q.qtype {
+        QType::KanaToRomaji => i18n::ins_kana_to_romaji(script),
+        QType::RomajiToKana => i18n::ins_romaji_to_kana(script),
+        QType::KanjiToMeaning | QType::TermToMeaning => i18n::INS_MEANING.into(),
+        QType::MeaningToKanji => i18n::INS_PICK_KANJI.into(),
+        QType::MeaningToTerm => i18n::INS_PICK_TERM.into(),
+        QType::KanjiToReading | QType::TermToReading => i18n::INS_READING.into(),
+        QType::KanjiInWordReading => i18n::INS_WORD_READING.into(),
+        QType::ClozeSentence => i18n::INS_CLOZE.into(),
+        QType::ParticleCloze => i18n::INS_PARTICLE.into(),
+        QType::GrammarCloze => i18n::INS_PATTERN.into(),
+        QType::Listening => i18n::INS_LISTENING.into(),
+        // shortcut: conjugation keeps core's "Ubah ke bentuk て" (it carries the form), move to i18n if wording changes.
+        QType::Conjugation | QType::MarkKnown | QType::UnmarkKnown => q.prompt_sub.clone(),
+    }
+}
+
+/// The blank that core writes into cloze prompts.
+const CLOZE_BLANK: &str = "【 ＿＿ 】";
+
+/// True when the text has kana or kanji, so it should be drawn as Japanese.
+fn has_japanese(s: &str) -> bool {
+    s.chars()
+        .any(|c| matches!(c as u32, 0x3040..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF))
+}
+
+/// A particle guide sentence: ruby as usual, with the particle being taught marked in plain text.
+fn render_particle_example(
+    text: &str,
+    particle: &'static str,
+    fmode: &str,
+    revealed: bool,
+    mastered_kanji: &HashSet<char>,
+) -> impl IntoView + use<> {
+    parse_furigana(text)
+        .into_iter()
+        .map(|seg| {
+            if seg.reading.is_some() {
+                let raw = format!("{{{}|{}}}", seg.base, seg.reading.unwrap_or_default());
+                return render_ruby_segments(&raw, fmode, revealed, mastered_kanji).into_any();
+            }
+            seg.base
+                .split(particle)
+                .enumerate()
+                .map(|(i, part)| {
+                    view! {
+                        {(i > 0).then(|| view! { <span class="particle-mark">{particle}</span> })}
+                        <span>{part.to_string()}</span>
+                    }
+                })
+                .collect_view()
+                .into_any()
         })
         .collect_view()
 }
@@ -384,8 +468,6 @@ fn App() -> impl IntoView {
     let (pack_shadowed, set_pack_shadowed) = signal(HashSet::<String>::new());
     let (custom_cards, set_custom_cards) = signal(Vec::<Card>::new());
     let (reviews, set_reviews) = signal(Vec::<ReviewEvent>::new());
-    // Session before the answer on screen + the event it produced; lets "Batalkan" revert it (v0.11.7).
-    let (undo_snapshot, set_undo_snapshot) = signal(None::<(SessionState, ReviewEvent)>);
     let (user_notes, set_user_notes) = signal(BTreeMap::<String, UserNote>::new());
     let (note_draft, set_note_draft) = signal(String::new());
     let (tts_jp_ok, set_tts_jp_ok) = signal(true);
@@ -1426,17 +1508,30 @@ fn App() -> impl IntoView {
     };
 
     let start_missed_review = move |wrong_guids: Vec<String>| {
+        stop_commute_if_active();
         let now = platform::now_ms();
         let sid = format!("fp_missed_{now}");
         let seed = (now as u64) ^ 0xBAD0_C0DE;
         let cards_vec = all_cards_untracked();
-        if let Some(sess) = build_missed_review_session(&wrong_guids, &cards_vec, now, seed, sid) {
+        let asked = summary_session
+            .get_untracked()
+            .map(|s| s.questions)
+            .unwrap_or_default();
+        if let Some(sess) =
+            build_missed_review_session(&wrong_guids, &asked, &cards_vec, now, seed, sid)
+        {
             platform::haptic_tap();
+            set_confirm_exit_drill.set(false);
             set_feedback.set(None);
+            set_confuser_ai_tip.set(None);
+            set_furi_revealed.set(false);
             set_last_spoken_key.set(String::new());
-            set_active_session.set(Some(sess));
+            set_active_session.set(Some(sess.clone()));
             schedule_recall_reveal();
             set_screen.set(Screen::Drill);
+            spawn_local(async move {
+                let _ = platform::db_save_session(&sess).await;
+            });
         }
     };
 
@@ -1451,9 +1546,21 @@ fn App() -> impl IntoView {
         let seed = (now as u64) ^ 0x1157_E100;
         let all_vec = all_cards_untracked();
         let revs_vec = reviews.get_untracked();
-        if let Some(sess) =
-            build_listening_session(&all_vec, &revs_vec, now, session_size(), seed, sid)
-        {
+        if let Some(sess) = build_listening_session(
+            &all_vec,
+            &revs_vec,
+            now,
+            &DrillConfig {
+                session_size: session_size(),
+                new_per_day: new_per_day(),
+                tz_offset_minutes: platform::tz_offset_minutes(),
+                extra_new_today: extra_new_today.get_untracked(),
+                srs_mode: srs_mode_untracked(),
+                typing_mode: false,
+            },
+            seed,
+            sid,
+        ) {
             platform::haptic_tap();
             set_drill_return.set(Screen::Home);
             set_feedback.set(None);
@@ -1497,6 +1604,45 @@ fn App() -> impl IntoView {
     };
 
     let start_particle_drill = move || start_particle_drill_for(None, Screen::Browse);
+
+    let start_grammar_drill = move |conjugation: bool| {
+        stop_commute_if_active();
+        let now = platform::now_ms();
+        let cfg = DrillConfig {
+            session_size: session_size(),
+            new_per_day: new_per_day(),
+            tz_offset_minutes: platform::tz_offset_minutes(),
+            extra_new_today: extra_new_today.get_untracked(),
+            srs_mode: srs_mode_untracked(),
+            typing_mode: typing_mode_untracked(),
+        };
+        let revs = reviews.get_untracked();
+        let seed = (now as u64) ^ 0x6A4A_4D41;
+        let built = if conjugation {
+            let pool = filtered_pool_untracked();
+            build_conjugation_session(&pool, &revs, now, &cfg, seed, format!("conj_{now}"))
+        } else {
+            build_grammar_session(&revs, now, &cfg, seed, format!("gram_{now}"))
+        };
+        let Some(sess) = built else {
+            set_banner_msg.set(Some(i18n::GRAMMAR_EMPTY.to_string()));
+            return;
+        };
+        platform::haptic_tap();
+        set_drill_return.set(Screen::Browse);
+        set_last_drill_cards.set(Vec::new());
+        set_confirm_exit_drill.set(false);
+        set_feedback.set(None);
+        set_confuser_ai_tip.set(None);
+        set_furi_revealed.set(false);
+        set_last_spoken_key.set(String::new());
+        set_active_session.set(Some(sess.clone()));
+        schedule_recall_reveal();
+        set_screen.set(Screen::Drill);
+        spawn_local(async move {
+            let _ = platform::db_save_session(&sess).await;
+        });
+    };
 
     let on_ai_generate_particles = move |_| {
         let key = deepseek_key_untracked();
@@ -1546,12 +1692,7 @@ ATURAN KETAT: (1) Kalimat WAJIB memiliki tepat satu '【 ＿＿ 】' di posisi p
                             if part.is_empty() || !r.sentence_furigana.contains("＿＿") {
                                 continue;
                             }
-                            let mut d_arr = ["を".to_string(), "で".to_string(), "と".to_string()];
-                            for (j, d) in r.distractors.into_iter().take(3).enumerate() {
-                                if !d.trim().is_empty() && d.trim() != part {
-                                    d_arr[j] = d.trim().to_string();
-                                }
-                            }
+                            let d_arr = fill_distractors(&part, &r.distractors);
                             list.insert(
                                 0,
                                 ParticleItem {
@@ -2223,12 +2364,52 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
         });
     };
 
+    let go_next_question = move || {
+        platform::haptic_tap();
+        spawn_local(async move {
+            platform::tts_stop().await;
+        });
+        let Some(mut sess) = active_session.get_untracked() else {
+            set_screen.set(Screen::Home);
+            return;
+        };
+        advance_session(&mut sess);
+        set_feedback.set(None);
+        set_confuser_ai_tip.set(None);
+        set_typed_answer.set(String::new());
+        set_force_mcq.set(false);
+
+        if sess.finished {
+            platform::clear_timeout(recall_timer_handle.get_untracked());
+            set_recall_timer_handle.set(0);
+            let sid = sess.session_id.clone();
+            let ended_at = platform::now_ms();
+            set_summary_session.set(Some(sess));
+            set_active_session.set(None);
+            set_screen.set(Screen::Summary);
+            spawn_local(async move {
+                let _ = platform::db_finish_session(&sid, ended_at).await;
+            });
+        } else {
+            set_active_session.set(Some(sess.clone()));
+            schedule_recall_reveal();
+            spawn_local(async move {
+                let _ = platform::db_save_session(&sess).await;
+            });
+        }
+    };
+
     let resume_session = move || {
         platform::haptic_tap();
         set_feedback.set(None);
         set_last_spoken_key.set(String::new());
-        schedule_recall_reveal();
         set_screen.set(Screen::Drill);
+        // Left on the feedback screen: that answer is already logged, so continue after it.
+        if active_session.with_untracked(|s| s.as_ref().is_some_and(|s| s.answered)) {
+            go_next_question();
+        } else {
+            schedule_recall_reveal();
+        }
     };
 
     let finish_answer = move |sess: SessionState,
@@ -2372,15 +2553,21 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                 } else {
                     Vec::new()
                 };
-            let is_standalone_particle =
-                found.is_none() && qu.card_guid.starts_with("kotodama:particle:");
-            let fallback_term = if is_standalone_particle {
+            let is_sentence = found.is_none()
+                && (qu.card_guid.starts_with("kotodama:particle:")
+                    || qu.card_guid.starts_with(GRAMMAR_PREFIX));
+            let conj_base = conjugation_base(&qu.card_guid, &cards_vec);
+            let fallback_term = if is_sentence {
                 strip_furigana(&qu.prompt.replace("【 ＿＿ 】", &qu.answer))
+            } else if conj_base.is_some() {
+                qu.answer.clone()
             } else {
                 qu.prompt.clone()
             };
-            let fallback_reading = if is_standalone_particle {
+            let fallback_reading = if is_sentence {
                 qu.cloze_translation.clone().unwrap_or_default()
+            } else if let Some(base) = conj_base {
+                format!("{} · {}", base.term, base.display_meaning())
             } else {
                 String::new()
             };
@@ -2481,8 +2668,8 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
         let derived = derive_state_with_mode(&card_events, now, srs_mode_untracked());
 
         set_active_session.set(Some(sess.clone()));
-        let is_standalone_particle = guid.starts_with("kotodama:particle:");
-        let speak_items: Vec<String> = if is_standalone_particle {
+        let is_standalone = guid.starts_with("kotodama:particle:") || is_virtual_guid(&guid);
+        let speak_items: Vec<String> = if is_standalone {
             if card_term.is_empty() {
                 Vec::new()
             } else {
@@ -2556,12 +2743,10 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
         let now = platform::now_ms();
         let cards_vec = all_cards_untracked();
         let retry_seed = (now as u64) ^ ((sess.current_index as u64).wrapping_mul(0x517C_C1B7));
-        let before = sess.clone();
         let Some((is_correct, ev)) = submit_answer(&mut sess, idx, now, &cards_vec, retry_seed)
         else {
             return;
         };
-        set_undo_snapshot.set(Some((before, ev.clone())));
         finish_answer(sess, is_correct, ev, Some(idx), None, now, cards_vec);
     };
 
@@ -2582,85 +2767,17 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
         let now = platform::now_ms();
         let cards_vec = all_cards_untracked();
         let retry_seed = (now as u64) ^ ((sess.current_index as u64).wrapping_mul(0x517C_C1B7));
-        let before = sess.clone();
         let Some((is_correct, ev)) =
             submit_typed_answer(&mut sess, &raw, now, &cards_vec, retry_seed)
         else {
             return;
         };
-        set_undo_snapshot.set(Some((before, ev.clone())));
         let converted = kotodama_core::romaji_ime::romaji_to_hiragana_final(&raw);
         set_typed_answer.set(String::new());
         finish_answer(sess, is_correct, ev, None, Some(converted), now, cards_vec);
     };
 
-    // Reverts the answer on the feedback screen: the event stays in the log but is neutralized
-    // by a `void:<ts>` marker, so SRS, streak, and backup merge stay consistent.
-    let on_undo_answer = move |_| {
-        let Some((before, target)) = undo_snapshot.get_untracked() else {
-            return;
-        };
-        if feedback.get_untracked().is_none() {
-            return;
-        }
-        platform::haptic_tap();
-        spawn_local(async move {
-            platform::tts_stop().await;
-        });
-        let marker = void_marker_for(&target, platform::now_ms());
-        set_undo_snapshot.set(None);
-        set_reviews.update(|r| {
-            r.retain(|e| {
-                !(e.card_guid == target.card_guid
-                    && e.ts == target.ts
-                    && e.session_id == target.session_id)
-            });
-        });
-        set_feedback.set(None);
-        set_confuser_ai_tip.set(None);
-        set_typed_answer.set(String::new());
-        set_active_session.set(Some(before.clone()));
-        schedule_recall_reveal();
-        spawn_local(async move {
-            let _ = platform::db_insert_review(&marker).await;
-            let _ = platform::db_save_session(&before).await;
-        });
-    };
-
-    let on_next_question = move |_| {
-        platform::haptic_tap();
-        spawn_local(async move {
-            platform::tts_stop().await;
-        });
-        let Some(mut sess) = active_session.get_untracked() else {
-            set_screen.set(Screen::Home);
-            return;
-        };
-        advance_session(&mut sess);
-        set_feedback.set(None);
-        set_confuser_ai_tip.set(None);
-        set_typed_answer.set(String::new());
-        set_force_mcq.set(false);
-
-        if sess.finished {
-            platform::clear_timeout(recall_timer_handle.get_untracked());
-            set_recall_timer_handle.set(0);
-            let sid = sess.session_id.clone();
-            let ended_at = platform::now_ms();
-            set_summary_session.set(Some(sess));
-            set_active_session.set(None);
-            set_screen.set(Screen::Summary);
-            spawn_local(async move {
-                let _ = platform::db_finish_session(&sid, ended_at).await;
-            });
-        } else {
-            set_active_session.set(Some(sess.clone()));
-            schedule_recall_reveal();
-            spawn_local(async move {
-                let _ = platform::db_save_session(&sess).await;
-            });
-        }
-    };
+    let on_next_question = move |_| go_next_question();
 
     let on_pick_pack = move |_| {
         spawn_local(async move {
@@ -2987,7 +3104,10 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                     let leech_cnt = summary.leech_count;
                     let resume_info = active_session
                         .get()
-                        .map(|s| (s.current_index + 1, s.questions.len()));
+                        .map(|s| {
+                            let len = s.questions.len();
+                            ((s.current_index + 1 + usize::from(s.answered)).min(len), len)
+                        });
                     let lv_suffix = match cur_lf {
                         JlptFilter::All => "",
                         JlptFilter::N5 => " N5",
@@ -3781,7 +3901,6 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 let fmode = furigana_mode();
                                 let mastered_k = mastered_kanji_set();
                                 let furi_rev = furi_revealed.get();
-                                let is_tap_furi = fmode == "tap" || fmode == "smart";
                                 let custom_cnt = custom_p_list.len();
                                 let show_ai = show_particle_ai.get();
                                 let busy_ai = ai_busy_particles.get();
@@ -3859,18 +3978,31 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                             </div>
                                         })}
                                     </div>
+                                    <div class="card compact-drill-card">
+                                        <div class="eyebrow accent-text">{i18n::GRAMMAR_EYEBROW}</div>
+                                        <div class="muted-sm mt-6">{i18n::GRAMMAR_DESC}</div>
+                                        <div class="lesson-actions mt-10" style="flex-direction:row;">
+                                            <button class="btn btn-primary btn-sm" style="flex:1;" on:click=move |_| start_grammar_drill(true)>{i18n::CONJ_CTA}</button>
+                                            <button class="btn btn-primary btn-sm" style="flex:1;" on:click=move |_| start_grammar_drill(false)>{i18n::PATTERN_CTA}</button>
+                                        </div>
+                                    </div>
                                     <div class="eyebrow mt-6">{i18n::PARTICLE_GUIDE_EYEBROW}</div>
                                     <div class="opt-stack">
                                         {guides.into_iter().map(|g| {
                                             let speak_ex = strip_furigana(g.example_furigana);
-                                            let ex_furi = g.example_furigana;
+                                            let hidden = parse_furigana(g.example_furigana).iter().any(|seg| {
+                                                seg.reading.is_some()
+                                                    && (fmode == "tap"
+                                                        || (fmode == "smart"
+                                                            && should_hide_furigana_for_base(&seg.base, &mastered_k)))
+                                            });
                                             view! {
                                                 <div class="card particle-card">
                                                     <div class="particle-head">
-                                                        <span class="lesson-num">{g.particle}</span>
-                                                        <div class="particle-meta">
-                                                            <div class="card-title">{i18n::particle_title(g.particle, g.romaji)}</div>
-                                                            <div class="muted-sm particle-role">{g.role_id}</div>
+                                                        <span class="particle-glyph">{g.particle}</span>
+                                                        <div class="particle-meta muted-sm">
+                                                            <div>{i18n::particle_reading(g.romaji)}</div>
+                                                            <div class="particle-role">{g.role_id}</div>
                                                         </div>
                                                         <button
                                                             class="icon-mini particle-speak"
@@ -3885,17 +4017,29 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                             <span inner_html=ICON_VOLUME></span>
                                                         </button>
                                                     </div>
-                                                    <div
-                                                        class=if is_tap_furi { "fb-ex-jp furi-tap-box mt-10" } else { "fb-ex-jp mt-10" }
-                                                        on:click=move |_| {
-                                                            if is_tap_furi {
-                                                                set_furi_revealed.update(|v| *v = !*v);
-                                                            }
-                                                        }
-                                                    >
-                                                        {render_ruby_segments(ex_furi, &fmode, furi_rev, &mastered_k)}
-                                                    </div>
-                                                    <div class="muted-sm mt-6">{g.example_id}</div>
+                                                    {if hidden {
+                                                        view! {
+                                                            <button
+                                                                type="button"
+                                                                lang="ja"
+                                                                class="particle-sentence tappable"
+                                                                aria-pressed=if furi_rev { "true" } else { "false" }
+                                                                on:click=move |_| set_furi_revealed.update(|v| *v = !*v)
+                                                            >
+                                                                {render_particle_example(g.example_furigana, g.particle, &fmode, furi_rev, &mastered_k)}
+                                                            </button>
+                                                        }.into_any()
+                                                    } else {
+                                                        view! {
+                                                            <div lang="ja" class="particle-sentence">
+                                                                {render_particle_example(g.example_furigana, g.particle, &fmode, furi_rev, &mastered_k)}
+                                                            </div>
+                                                        }.into_any()
+                                                    }}
+                                                    <div class="muted-sm">{g.example_id}</div>
+                                                    {hidden.then(|| view! {
+                                                        <div class="muted-sm mt-6" style="font-size:11px;">{if fmode == "smart" { i18n::FURIGANA_HINT_SMART } else { i18n::FURIGANA_HINT_TAP }}</div>
+                                                    })}
                                                 </div>
                                             }
                                         }).collect_view()}
@@ -4557,16 +4701,25 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 <span inner_html=ICON_VOLUME></span>
                                             </button>
                                         </div>
-                                        <div
-                                            class=if can_tap_furi { "fb-ex-jp furi-tap-box selectable" } else { "fb-ex-jp selectable" }
-                                            on:click=move |_| {
-                                                if can_tap_furi {
-                                                    set_furi_revealed.update(|v| *v = !*v);
-                                                }
-                                            }
-                                        >
-                                            {render_ruby_segments(&jp, &fmode, furi_rev, &mastered_k)}
-                                        </div>
+                                        {if can_tap_furi {
+                                            view! {
+                                                <button
+                                                    type="button"
+                                                    lang="ja"
+                                                    class="fb-ex-jp furi-tap-box"
+                                                    aria-pressed=if furi_rev { "true" } else { "false" }
+                                                    on:click=move |_| set_furi_revealed.update(|v| *v = !*v)
+                                                >
+                                                    {render_ruby_segments(&jp, &fmode, furi_rev, &mastered_k)}
+                                                </button>
+                                            }.into_any()
+                                        } else {
+                                            view! {
+                                                <div lang="ja" class="fb-ex-jp selectable">
+                                                    {render_ruby_segments(&jp, &fmode, furi_rev, &mastered_k)}
+                                                </div>
+                                            }.into_any()
+                                        }}
                                         {if can_tap_furi && furi_hidden {
                                             view! { <div class="muted-sm" style="font-size:11px;">{if fmode == "smart" { i18n::FURIGANA_HINT_SMART } else { i18n::FURIGANA_HINT_TAP }}</div> }.into_any()
                                         } else {
@@ -4805,14 +4958,14 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                     let revealed = options_revealed.get() || fb.is_some();
                     let is_free_practice = sess.session_id.starts_with("fp_");
                     let is_listening = q.qtype == QType::Listening;
+                    let asks_reading = matches!(
+                        q.qtype,
+                        QType::TermToReading | QType::KanjiInWordReading
+                    );
                     let can_speak_prompt = matches!(
                         q.qtype,
-                        QType::KanaToRomaji
-                            | QType::TermToMeaning
-                            | QType::TermToReading
-                            | QType::KanjiInWordReading
-                            | QType::Listening
-                    );
+                        QType::KanaToRomaji | QType::TermToMeaning | QType::Listening
+                    ) || (asks_reading && fb.is_some());
                     let prompt_speak_text = if q.qtype == QType::KanjiInWordReading {
                         q.answer.clone()
                     } else if is_listening {
@@ -4831,10 +4984,25 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                             })
                             .unwrap_or_else(|| q.prompt.clone())
                     };
-                    let hero_cls = if q.prompt.chars().count() > 6 {
-                        "hero-kana hero-kana-sm"
+                    let q_card = all_cards_untracked()
+                        .into_iter()
+                        .find(|c| c.guid == q.card_guid);
+                    let instruction = drill_instruction(&q, q_card.as_ref());
+                    let prompt_jp = has_japanese(&q.prompt);
+                    let prompt_len = q.prompt.chars().count();
+                    let hero_cls = match (prompt_jp, prompt_len) {
+                        (true, 0..=3) => "hero-kana",
+                        (true, 4..=6) => "hero-kana hero-kana-md",
+                        (true, _) => "hero-kana hero-kana-sm",
+                        (false, 0..=4) => "hero-text hero-text-lg",
+                        (false, 5..=14) => "hero-text",
+                        (false, _) => "hero-text hero-text-sm",
+                    };
+                    // Kanji-in-word questions colour the kanji being tested inside the word.
+                    let marked: Vec<char> = if q.qtype == QType::KanjiInWordReading {
+                        q_card.as_ref().map(|c| c.term.chars().collect()).unwrap_or_default()
                     } else {
-                        "hero-kana"
+                        Vec::new()
                     };
 
                     view! {
@@ -4849,10 +5017,14 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 {if is_listening {
                                     i18n::DRILL_LISTENING_BADGE
                                 } else if q.qtype == QType::ParticleCloze {
-                                    i18n::BROWSE_PARTICLE
+                                    i18n::DRILL_PARTICLE_CLOZE_BADGE
+                                } else if q.qtype == QType::Conjugation {
+                                    i18n::DRILL_CONJ_BADGE
+                                } else if q.qtype == QType::GrammarCloze {
+                                    i18n::DRILL_PATTERN_BADGE
                                 } else if q.qtype == QType::ClozeSentence {
                                     i18n::DRILL_CLOZE_BADGE
-                                } else if is_free_practice {
+                                } else if is_free_practice || q.practice {
                                     i18n::DRILL_FREE_BADGE
                                 } else if q.is_retry {
                                     i18n::DRILL_RETRY_BADGE
@@ -4871,7 +5043,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 }}
                             </span>
                         </header>
-                        <main class="content">
+                        <main class="content drill-content">
                             <div class="progress-track">
                                 <div class="progress-fill" style=format!("width:{pct}%;")></div>
                             </div>
@@ -4903,12 +5075,33 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         <span inner_html=if f.is_correct { ICON_CHECK } else { ICON_XCIRCLE }></span>
                                         <div style="flex:1;min-width:0;">
                                             <div class="banner-title">{if f.is_correct { i18n::DRILL_CORRECT } else { i18n::DRILL_WRONG }}</div>
-                                            <div class="banner-sub">{i18n::feedback_answer(&f.answer)}</div>
-                                            {(!f.is_correct).then(|| f.chosen_label.clone().map(|cl| view! {
-                                                <div class="banner-sub">{i18n::feedback_choice(&cl)}</div>
-                                            }))}
-                                            {f.typed_input.clone().map(|ti| view! {
-                                                <div class="banner-sub">{i18n::feedback_typed(&ti)}</div>
+                                            {(!f.is_correct || f.typed_input.is_some()).then(|| {
+                                                let mine = f
+                                                    .typed_input
+                                                    .clone()
+                                                    .map(|t| (i18n::FEEDBACK_TYPED_LABEL, t))
+                                                    .or_else(|| f.chosen_label.clone().map(|c| (i18n::FEEDBACK_CHOICE_LABEL, c)));
+                                                let answer = f.answer.clone();
+                                                let answer_lang = if has_japanese(&answer) { "ja" } else { "id" };
+                                                view! {
+                                                    <div class="fb-pair">
+                                                        {mine.map(|(lbl, v)| {
+                                                            let lang = if has_japanese(&v) { "ja" } else { "id" };
+                                                            view! {
+                                                                <div class="fb-pair-col">
+                                                                    <span class="banner-sub">{lbl}</span>
+                                                                    <span class="fb-val" lang=lang>{v}</span>
+                                                                </div>
+                                                            }
+                                                        })}
+                                                        {(!f.is_correct).then(|| view! {
+                                                            <div class="fb-pair-col">
+                                                                <span class="banner-sub">{i18n::FEEDBACK_ANSWER_LABEL}</span>
+                                                                <span class="fb-val" lang=answer_lang>{answer}</span>
+                                                            </div>
+                                                        })}
+                                                    </div>
+                                                }
                                             })}
                                         </div>
                                         <button
@@ -4959,6 +5152,8 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         } else {
                                             let is_standalone_particle =
                                                 q.card_guid.starts_with("kotodama:particle:");
+                                            let is_sentence = is_standalone_particle
+                                                || q.qtype == QType::GrammarCloze;
                                             let sub_line = if f.card_romaji.is_empty() {
                                                 f.card_reading.clone()
                                             } else if f.card_reading.is_empty() {
@@ -4969,11 +5164,11 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                             view! {
                                                 <div class="row-between">
                                                     <div style="min-width:0;flex:1;">
-                                                        <div class=if is_standalone_particle { "fb-ex-jp" } else { "fb-term" }>{f.card_term.clone()}</div>
+                                                        <div class=if is_sentence { "fb-ex-jp" } else { "fb-term" }>{f.card_term.clone()}</div>
                                                         {(!sub_line.is_empty()).then(|| view! {
                                                             <div class="muted-sm">{sub_line}</div>
                                                         })}
-                                                        {(!is_standalone_particle && !f.card_meaning.is_empty() && f.card_meaning != f.card_romaji).then(|| view! {
+                                                        {(!is_sentence && !f.card_meaning.is_empty() && f.card_meaning != f.card_romaji).then(|| view! {
                                                             <div class="card-title mt-6">{f.card_meaning.clone()}</div>
                                                         })}
                                                     </div>
@@ -4997,7 +5192,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         {if let Some(gtip) = f.grammar_tip.clone() {
                                             view! {
                                                 <div class="divider"></div>
-                                                <div class="eyebrow accent-text">{i18n::DRILL_PARTICLE_NOTE}</div>
+                                                <div class="eyebrow accent-text">{if matches!(q.qtype, QType::Conjugation | QType::GrammarCloze) { i18n::DRILL_GRAMMAR_NOTE } else { i18n::DRILL_PARTICLE_NOTE }}</div>
                                                 <div class="fb-note">{gtip}</div>
                                             }.into_any()
                                         } else {
@@ -5266,16 +5461,25 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                         <span inner_html=ICON_VOLUME></span>
                                                     </button>
                                                 </div>
-                                                <div
-                                                    class=if is_tap_furi { "fb-ex-jp furi-tap-box" } else { "fb-ex-jp" }
-                                                    on:click=move |_| {
-                                                        if is_tap_furi {
-                                                            set_furi_revealed.update(|v| *v = !*v);
-                                                        }
-                                                    }
-                                                >
-                                                    {render_ruby_segments(&jp, &fmode, furi_rev, &mastered_k)}
-                                                </div>
+                                                {if is_tap_furi {
+                                                    view! {
+                                                        <button
+                                                            type="button"
+                                                            lang="ja"
+                                                            class="fb-ex-jp furi-tap-box"
+                                                            aria-pressed=if furi_rev { "true" } else { "false" }
+                                                            on:click=move |_| set_furi_revealed.update(|v| *v = !*v)
+                                                        >
+                                                            {render_ruby_segments(&jp, &fmode, furi_rev, &mastered_k)}
+                                                        </button>
+                                                    }.into_any()
+                                                } else {
+                                                    view! {
+                                                        <div lang="ja" class="fb-ex-jp">
+                                                            {render_ruby_segments(&jp, &fmode, furi_rev, &mastered_k)}
+                                                        </div>
+                                                    }.into_any()
+                                                }}
                                                 {ex_id.map(|id| view! { <div class="muted-sm">{id}</div> })}
                                             }
                                         })}
@@ -5289,10 +5493,10 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                             } else if is_listening {
                                 let sp = prompt_speak_text.clone();
                                 view! {
-                                    <div class="card hero-card">
-                                        <div class="eyebrow">{q.prompt_sub.clone()}</div>
+                                    <div class="drill-stage">
+                                        <p class="drill-ins">{instruction.clone()}</p>
                                         <button
-                                            class="listen-btn mt-14"
+                                            class="listen-btn"
                                             aria-label=i18n::DRILL_SPEAK_LABEL
                                             on:click=move |_| {
                                                 platform::haptic_tap();
@@ -5305,45 +5509,75 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         </button>
                                     </div>
                                 }.into_any()
-                            } else if q.qtype == QType::ClozeSentence || q.qtype == QType::ParticleCloze {
+                            } else if matches!(
+                                q.qtype,
+                                QType::ClozeSentence
+                                    | QType::ParticleCloze
+                                    | QType::Conjugation
+                                    | QType::GrammarCloze
+                            ) {
                                 let trans = q.cloze_translation.clone();
+                                let conj = q.qtype == QType::Conjugation;
                                 let fmode = furigana_mode();
                                 let mastered_k = mastered_kanji_set();
                                 let furi_rev = furi_revealed.get();
-                                let is_tap_furi = fmode == "tap" || fmode == "smart";
+                                let furi_hidden = parse_furigana(&q.prompt).iter().any(|seg| {
+                                    seg.reading.is_some()
+                                        && (fmode == "tap"
+                                            || (fmode == "smart"
+                                                && should_hide_furigana_for_base(&seg.base, &mastered_k)))
+                                });
                                 view! {
-                                    <div class="card hero-card">
-                                        <div class="eyebrow">{q.prompt_sub.clone()}</div>
-                                        <div
-                                            class=if is_tap_furi { "cloze-prompt furi-tap-box mt-10" } else { "cloze-prompt mt-10" }
-                                            on:click=move |_| {
-                                                if is_tap_furi {
-                                                    set_furi_revealed.update(|v| *v = !*v);
-                                                }
-                                            }
-                                        >
-                                            {render_ruby_segments(&q.prompt, &fmode, furi_rev, &mastered_k)}
-                                        </div>
-                                        {if is_tap_furi {
-                                            view! { <div class="muted-sm mt-10" style="font-size:11px;">{i18n::FURIGANA_HINT_TAP}</div> }.into_any()
+                                    <div class=if conj { "drill-stage cloze-stage conj-stage" } else { "drill-stage cloze-stage" }>
+                                        <p class="drill-ins">{instruction.clone()}</p>
+                                        {if furi_hidden {
+                                            view! {
+                                                <button
+                                                    type="button"
+                                                    lang="ja"
+                                                    class=if conj { "cloze-prompt conj-prompt furi-tap-box" } else { "cloze-prompt furi-tap-box" }
+                                                    aria-pressed=if furi_rev { "true" } else { "false" }
+                                                    on:click=move |_| set_furi_revealed.update(|v| *v = !*v)
+                                                >
+                                                    {render_ruby_segments(&q.prompt, &fmode, furi_rev, &mastered_k)}
+                                                </button>
+                                                <p class="drill-hint">{if fmode == "smart" { i18n::FURIGANA_HINT_SMART } else { i18n::FURIGANA_HINT_TAP }}</p>
+                                            }.into_any()
                                         } else {
-                                            view! { <span></span> }.into_any()
+                                            view! {
+                                                <div lang="ja" class=if conj { "cloze-prompt conj-prompt" } else { "cloze-prompt" }>
+                                                    {render_ruby_segments(&q.prompt, &fmode, furi_rev, &mastered_k)}
+                                                </div>
+                                            }.into_any()
                                         }}
                                         {trans.map(|tr| view! {
-                                            <div class="muted-sm mt-10">{tr}</div>
+                                            <p class="drill-trans">{tr}</p>
                                         })}
                                     </div>
                                 }.into_any()
                             } else {
+                                let hero_lang = if prompt_jp { "ja" } else { "id" };
+                                let hero_body = if marked.is_empty() {
+                                    view! { <span>{q.prompt.clone()}</span> }.into_any()
+                                } else {
+                                    q.prompt
+                                        .chars()
+                                        .map(|ch| {
+                                            let cls = if marked.contains(&ch) { "accent-text" } else { "" };
+                                            view! { <span class=cls>{ch.to_string()}</span> }
+                                        })
+                                        .collect_view()
+                                        .into_any()
+                                };
                                 view! {
-                                    <div class="card hero-card">
-                                        <div class="eyebrow">{q.prompt_sub.clone()}</div>
-                                        <div class=hero_cls>{q.prompt.clone()}</div>
+                                    <div class="drill-stage">
+                                        <p class="drill-ins">{instruction.clone()}</p>
+                                        <div class=hero_cls lang=hero_lang>{hero_body}</div>
                                         {if can_speak_prompt {
                                             let sp = prompt_speak_text.clone();
                                             view! {
                                                 <button
-                                                    class="speak-pill mt-14"
+                                                    class="speak-pill"
                                                     aria-label=i18n::DRILL_SPEAK_LABEL
                                                     on:click=move |_| {
                                                         let t = sp.clone();
@@ -5404,6 +5638,8 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     None
                                 };
                                 view! {
+                                    <div class="drill-bottom recall-wrap">
+                                    <p class="drill-hint">{i18n::DRILL_RECALL_HINT}</p>
                                     <button class="btn btn-secondary recall-box" on:click=move |_| {
                                         platform::haptic_tap();
                                         platform::clear_timeout(recall_timer_handle.get_untracked());
@@ -5417,16 +5653,26 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                             </div>
                                         })}
                                     </button>
+                                    </div>
                                 }.into_any()
                             } else if fb.is_none() {
+                                let all_jp = q.options.iter().all(|o| has_japanese(&o.label));
+                                let glyphs = all_jp && q.options.iter().all(|o| o.label.chars().count() <= 2);
+                                let (stack_cls, label_cls) = if glyphs {
+                                    ("opt-grid drill-bottom", "opt-label opt-glyph")
+                                } else if all_jp {
+                                    ("opt-stack drill-bottom", "opt-label opt-jp")
+                                } else {
+                                    ("opt-stack drill-bottom", "opt-label")
+                                };
+                                let lang = if all_jp { "ja" } else { "id" };
                                 view! {
-                                    <div class="opt-stack">
+                                    <div class=stack_cls>
                                         {q.options.iter().enumerate().map(|(i, opt)| {
                                             let lbl = opt.label.clone();
                                             view! {
                                                 <button class="opt-card" on:click=move |_| on_choose_option(i)>
-                                                    <span class="opt-num">{i + 1}</span>
-                                                    <span class="opt-label" style="flex:1;">{lbl}</span>
+                                                    <span class=label_cls lang=lang>{lbl}</span>
                                                 </button>
                                             }
                                         }).collect_view()}
@@ -5442,15 +5688,6 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     <button class="btn btn-primary" on:click=on_next_question>
                                         {if is_last { i18n::DRILL_FINISH } else { i18n::DRILL_NEXT }}
                                     </button>
-                                    {if undo_snapshot.get().is_some() {
-                                        view! {
-                                            <button class="btn btn-link" on:click=on_undo_answer>
-                                                {i18n::DRILL_UNDO}
-                                            </button>
-                                        }.into_any()
-                                    } else {
-                                        view! { <span></span> }.into_any()
-                                    }}
                                 </div>
                             }.into_any()
                         } else {
@@ -5482,19 +5719,18 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
 
                 Screen::Summary => {
                     let s = summary_session.get();
-                    let is_particle_sess = s
-                        .as_ref()
-                        .is_some_and(|sess| sess.session_id.starts_with("part_"));
+                    let sess_prefix = |p: &str| s.as_ref().is_some_and(|sess| sess.session_id.starts_with(p));
+                    let is_particle_sess = sess_prefix("part_");
+                    let is_conj_sess = sess_prefix("conj_");
+                    let is_pattern_sess = sess_prefix("gram_");
                     let (correct, total, wrong_cards, wrong_guids) = if let Some(sess) = s {
                         let first_pass_total = sess.questions.iter().filter(|q| !q.is_retry).count();
                         let cards_vec = all_cards();
-                        let missed: Vec<Card> = sess
-                            .wrong_guids
-                            .iter()
-                            .filter_map(|g| cards_vec.iter().find(|c| &c.guid == g).cloned())
-                            .collect();
-                        let real_wrong_guids: Vec<String> =
-                            missed.iter().map(|c| c.guid.clone()).collect();
+                        let (real_wrong_guids, missed): (Vec<String>, Vec<(String, String, String)>) =
+                            sess.wrong_guids
+                                .iter()
+                                .filter_map(|g| missed_summary(g, &sess.questions, &cards_vec).map(|item| (g.clone(), item)))
+                                .unzip();
                         (sess.correct_count as usize, first_pass_total, missed, real_wrong_guids)
                     } else {
                         (0, 0, vec![], vec![])
@@ -5521,9 +5757,8 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                     view! {
                         <header class="app-bar">
                             <h1 class="app-title">{i18n::SUMMARY_TITLE}</h1>
-                            <span class="badge">{i18n::SUMMARY_BADGE}</span>
                         </header>
-                        <main class="content">
+                        <main class="content drill-content">
                             <div class="card hero-card">
                                 <span class="success-icon" inner_html=ICON_CHECK></span>
                                 <div class="summary-score">{if total > 0 { i18n::score_line(correct, total) } else { i18n::SUMMARY_DONE.to_string() }}</div>
@@ -5540,12 +5775,11 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 view! {
                                     <div class="eyebrow">{format!("{} ({})", i18n::SUMMARY_MISSED_HEADER, wrong_cards.len())}</div>
                                     <div class="card missed-list">
-                                        {wrong_cards.into_iter().map(|c| {
-                                            let meaning = c.display_meaning().to_string();
-                                            let sub = extra_reading(&meaning, &c.reading_romaji);
+                                        {wrong_cards.into_iter().map(|(term, reading, meaning)| {
+                                            let sub = extra_reading(&meaning, &reading);
                                             view! {
                                                 <div class="missed-row">
-                                                    <span class="missed-term">{c.term}</span>
+                                                    <span class="missed-term" lang="ja">{term}</span>
                                                     <span class="muted-sm">{sub}</span>
                                                     <span class="missed-meaning">{meaning}</span>
                                                 </div>
@@ -5585,6 +5819,12 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         view! {
                                             <button class="btn btn-secondary" on:click=move |_| start_particle_drill()>
                                                 {i18n::SUMMARY_AGAIN_PARTICLE}
+                                            </button>
+                                        }.into_any()
+                                    } else if is_conj_sess || is_pattern_sess {
+                                        view! {
+                                            <button class="btn btn-secondary" on:click=move |_| start_grammar_drill(is_conj_sess)>
+                                                {if is_conj_sess { i18n::SUMMARY_AGAIN_CONJ } else { i18n::SUMMARY_AGAIN_PATTERN }}
                                             </button>
                                         }.into_any()
                                     } else if !subset.is_empty() {
@@ -6719,8 +6959,12 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                             </div>
                         </main>
                         <div class="footer-cta">
-                            <button class="btn btn-primary" on:click=move |_| set_screen.set(Screen::Home)>
-                                {i18n::CSV_DONE_GO_HOME}
+                            <button class="btn btn-primary" on:click=move |_| {
+                                // Home first: it stays there when nothing is left to drill today.
+                                set_screen.set(Screen::Home);
+                                start_new_session();
+                            }>
+                                {i18n::CSV_DONE_START}
                             </button>
                         </div>
                     }.into_any()
@@ -7005,6 +7249,30 @@ input, textarea, .selectable { -webkit-user-select: text; user-select: text; -we
 .hero-card { text-align: center; padding: 22px 16px; }
 .hero-kana { font-size: 64px; font-weight: 700; line-height: 1.25; margin-top: 10px; }
 .hero-kana-sm { font-size: 32px; line-height: 1.4; }
+.hero-kana-md { font-size: 48px; }
+.hero-text { font-size: 36px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.hero-text-sm { font-size: 26px; }
+.hero-text-lg { font-size: 56px; }
+.drill-stage { flex: 1 0 auto; min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 8px 0; }
+.drill-stage.cloze-stage { align-items: stretch; text-align: left; }
+.drill-stage .hero-kana { margin-top: 0; }
+.drill-stage .furi-tap-box { background: var(--surface); }
+.drill-stage.conj-stage { align-items: center; text-align: center; }
+.cloze-prompt.conj-prompt { font-size: 56px; line-height: 1.8; letter-spacing: 0; text-align: center; }
+ruby { ruby-align: center; }
+.drill-ins { margin: 0; font-size: 14px; font-weight: 500; color: var(--muted); }
+.drill-hint { margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
+.cloze-stage .drill-hint { text-align: left; }
+.drill-trans { margin: 0; font-size: 14px; color: var(--muted); }
+.recall-wrap { display: flex; flex-direction: column; gap: 8px; }
+.drill-content .eyebrow { text-transform: none; letter-spacing: 0; font-size: 12px; }
+button.furi-tap-box, button.particle-sentence { display: block; width: 100%; color: inherit; text-align: inherit; font-family: inherit; }
+button.particle-sentence { background: transparent; border: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--indicator); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .btn:active, .opt-card:active, .listen-btn:active, .kana-cell:active, .lesson-card:active { transform: none; }
+}
 .fb-term { font-size: 32px; font-weight: 700; line-height: 1.25; }
 .fb-ex-jp { font-size: 16px; font-weight: 500; margin: 4px 0; line-height: 1.5; }
 .fb-note { font-size: 13px; line-height: 1.55; margin-top: 4px; }
@@ -7023,7 +7291,19 @@ input, textarea, .selectable { -webkit-user-select: text; user-select: text; -we
   transition: transform 60ms ease, opacity 120ms ease;
 }
 .opt-card:active { transform: translateY(2px); }
-.opt-num { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 6px; background: var(--alt); color: var(--muted); display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+.opt-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.opt-jp { font-size: 22px; line-height: 1.35; }
+.opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.opt-grid .opt-card { min-height: 104px; justify-content: center; text-align: center; }
+.opt-glyph { flex: 0 1 auto; font-size: 40px; font-weight: 500; line-height: 1.2; }
+.drill-bottom { margin-top: auto; }
+.card.hero-card { border-bottom: 1px solid var(--border); }
+
+.cloze-blank { display: inline-block; width: 2.4em; height: 1.05em; margin: 0 4px; vertical-align: -0.2em; border-bottom: 3px solid var(--indicator); }
+.fb-pair { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 4px; }
+.fb-pair-col { display: flex; flex-direction: column; min-width: 0; }
+.fb-pair-col .banner-sub { margin-top: 0; }
+.fb-val { font-size: 22px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .opt-correct { background: var(--ok-bg); border-color: var(--ok); border-bottom-color: var(--ok-edge); color: var(--ok-text); }
 .opt-wrong { background: var(--err-bg); border-color: var(--err); border-bottom-color: var(--err-edge); color: var(--err-text); }
 .opt-dim { opacity: 0.52; }
@@ -7096,11 +7376,16 @@ input, textarea, .selectable { -webkit-user-select: text; user-select: text; -we
 }
 .note-area:focus { border-color: var(--indicator); }
 .furi-tap-box { cursor: pointer; padding: 11px 12px 9px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); line-height: 1.9; overflow-wrap: anywhere; }
-.particle-card { display: flex; flex-direction: column; }
-.particle-head { display: flex; align-items: flex-start; gap: 12px; width: 100%; min-width: 0; }
+.particle-card { display: flex; flex-direction: column; border-bottom: 1px solid var(--border); }
+.particle-glyph { flex: 0 0 auto; min-width: 32px; font-size: 28px; font-weight: 700; line-height: 1.25; color: var(--accent-text); }
+.particle-sentence { font-size: 22px; font-weight: 500; line-height: 2; margin: 8px 0 2px; overflow-wrap: anywhere; }
+.particle-sentence.tappable { cursor: pointer; }
+.particle-sentence rt { color: var(--muted); font-weight: 400; font-size: 11px; }
+.particle-mark { color: var(--accent-text); background: var(--learn-bg); border-bottom: 2px solid var(--indicator); padding: 0 3px; font-weight: 700; }
+.particle-head { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; }
 .particle-meta { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 .particle-role { line-height: 1.4; }
-.particle-speak { flex: 0 0 auto; align-self: flex-start; margin-top: 2px; color: var(--accent-text); }
+.particle-speak { flex: 0 0 44px; width: 44px; height: 44px; color: var(--accent-text); }
 ruby { ruby-position: over; }
 ruby rt { font-size: max(0.55em, 10px); color: var(--accent-text); font-weight: 600; }
 .listen-btn {
@@ -7213,9 +7498,9 @@ body.kb-open .floating-toast { bottom: 12px; }
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .missed-term { font-size: 20px; font-weight: 700; }
 .missed-list { padding-top: 4px; padding-bottom: 4px; }
-.missed-row { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; }
+.missed-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 0; }
 .missed-row + .missed-row { border-top: 1px solid var(--border); }
-.missed-meaning { margin-left: auto; text-align: right; color: var(--muted); font-size: 14px; }
+.missed-meaning { color: var(--muted); font-size: 14px; }
 .footer-split { flex-direction: row; flex-wrap: wrap; }
 .footer-split > span { display: none; }
 .footer-split > .btn-secondary { flex: 1 1 40%; width: auto; }
@@ -7248,7 +7533,7 @@ body.kb-open .floating-toast { bottom: 12px; }
 }
 .confuser-wrong { border-color: var(--err); background: var(--err-bg); }
 .confuser-right { border-color: var(--ok); background: var(--ok-bg); }
-.confuser-tag { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; }
+.confuser-tag { font-size: 12px; font-weight: 700; }
 .confuser-kanji-btn {
   display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
   border: 0; background: transparent; padding: 2px 0; cursor: pointer; color: var(--ink);
@@ -7280,13 +7565,13 @@ body.kb-open .floating-toast { bottom: 12px; }
   padding: 8px 10px; border-radius: 10px; background: var(--bg);
   border: 1px solid var(--border); display: flex; flex-direction: column; gap: 3px;
 }
-.mn-tag { font-size: 10px; font-weight: 800; letter-spacing: 0.05em; color: var(--accent-text); }
+.mn-tag { font-size: 12px; font-weight: 700; color: var(--accent-text); }
 .mn-body { font-size: 13px; line-height: 1.45; color: var(--ink); }
 .fsrs-pill {
   display: inline-block; padding: 5px 10px; border-radius: 8px;
   background: var(--learn-bg); color: var(--accent-text); font-size: 12px; font-weight: 600;
 }
-.cloze-prompt { font-size: 22px; font-weight: 700; line-height: 1.55; letter-spacing: 0.02em; }
+.cloze-prompt { font-size: 22px; font-weight: 700; line-height: 1.55; letter-spacing: 0.02em; word-break: auto-phrase; line-break: strict; }
 .typing-card { display: flex; flex-direction: column; gap: 10px; }
 .typing-preview {
   text-align: center; font-size: 24px; font-weight: 700; min-height: 36px;
