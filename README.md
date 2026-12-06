@@ -8,17 +8,13 @@ Antarmukanya berbahasa Indonesia. Saya membuatnya untuk belajar sendiri, 5 sampa
 
 ## Tampilan
 
-Gambar di bawah adalah ekspor desain di [`design/`](design/), bukan tangkapan layar HP.
+Tangkapan layar dari aplikasi yang berjalan di layar 390 x 844, dengan data awal tanpa riwayat latihan.
 
-| Beranda | Progres | Mode Motor |
-| :---: | :---: | :---: |
-| ![Beranda](design/exports/screens/01%20Beranda.png) | ![Progres](design/exports/screens/15%20Progres.png) | ![Mode Motor](design/exports/screens/10%20Mode%20Motor%20%28Shadowing%29.png) |
+| Beranda | Latihan | Konjugasi | Pola |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/beranda.png" width="200"> | <img src="docs/screenshots/latihan.png" width="200"> | <img src="docs/screenshots/konjugasi.png" width="200"> | <img src="docs/screenshots/pola.png" width="200"> |
 
-| Detail kanji | Partikel N5 | Umpan balik kanji |
-| :---: | :---: | :---: |
-| ![Detail kanji](design/exports/screens/13%20Detail%20Kanji.png) | ![Partikel N5](design/exports/screens/12%20Telusuri%20%E2%80%94%20Partikel%20N5.png) | ![Umpan balik kanji](design/exports/screens/14%20Drill%20Kanji%20%E2%80%94%20Umpan%20Balik.png) |
-
-Versi yang bisa diklik ada di [`design/prototype/index.html`](design/prototype/index.html). Unduh repo, lalu buka berkas itu di browser.
+Rancangan desainnya ada di [`design/`](design/). Prototype yang bisa diklik ada di [`design/prototype/index.html`](design/prototype/index.html). Unduh repo, lalu buka berkas itu di browser.
 
 ## Isi
 
@@ -40,6 +36,7 @@ Versi yang bisa diklik ada di [`design/prototype/index.html`](design/prototype/i
 - Opsi jawaban bisa disembunyikan dulu supaya kamu mengingat sebelum memilih.
 - Salah memilih kanji menampilkan perbandingan dua kanji. Daftar kartu lemah mencatat kanji yang tertukar.
 - Sesi lima soal untuk hari yang sibuk.
+- Latihan konjugasi (bentuk ます, て, ない, た) dan pola kalimat N5, dibuka dari Telusuri, tab Pola.
 
 ### Progres
 
