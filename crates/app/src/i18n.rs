@@ -43,7 +43,9 @@ pub const SETTINGS_NOTIF_SMART_HINT: &str = "Tidak dikirim kalau hari itu kamu s
 pub const SETTINGS_NOTIF_STATUS_SKIPPED: &str = "Sudah latihan hari ini, jadi pengingat dilewati";
 pub const SETTINGS_NOTIF_STATUS_ACTIVE: &str = "Belum latihan hari ini, pengingat aktif";
 pub const SETTINGS_SECTION_ADVANCED: &str = "Pengaturan lanjutan";
-pub const DETAIL_OPEN_NOTE_AI: &str = "Catatan & bantuan AI";
+pub const DETAIL_AI_ROW: &str = "Bantuan AI";
+pub const DETAIL_AI_ROW_SUB: &str = "Buat cerita atau contoh kalimat";
+pub const DETAIL_AI_ROW_GO: &str = "Buka";
 pub const BROWSE_ALL_KNOWN_MSG: &str = "Semua kartu di sini sudah hafal ✓";
 pub const DETAIL_USER_NOTE_EYEBROW: &str = "Cerita Saya";
 pub const DETAIL_BUILTIN_MNEMONIC_EYEBROW: &str = "Cara mengingat";
@@ -77,7 +79,6 @@ pub const DRILL_TYPING_HINT: &str = "Ketik nn untuk ん dan huruf ganda untuk �
 pub const DRILL_TYPING_SUBMIT: &str = "Periksa jawaban";
 pub const DRILL_SHOW_MCQ: &str = "Tampilkan 4 pilihan";
 pub const DETAIL_COMPONENTS_EYEBROW: &str = "Komponen kanji";
-pub const LESSON_AI_BTN: &str = "Tambah kartu (AI)";
 pub const LESSON_AI_SAVE: &str = "Simpan ke bab";
 pub const LESSON_AI_SAVED_OK: &str = "Kartu tersimpan di bab ini dan bisa dilatih tanpa internet.";
 pub const DETAIL_AI_MNEMONIC_BTN: &str = "Buatkan cerita (AI)";
@@ -174,7 +175,11 @@ pub fn voice_label(n: usize, offline: bool) -> String {
         format!("Suara {n} (Online)")
     }
 }
-pub const SETTINGS_SECTION_DAILY: &str = "Sesi harian";
+pub const SETTINGS_SECTION_DAILY: &str = "Sesi";
+pub const SETTINGS_SECTION_TARGET: &str = "Target";
+pub const SETTINGS_EXAM_TARGET: &str = "Target ujian";
+pub const SETTINGS_EXAM_CHANGE: &str = "Ubah";
+pub const SETTINGS_SECTION_LOOK: &str = "Tampilan";
 pub const SETTINGS_NEW_PER_DAY: &str = "Kartu baru per hari";
 pub const SETTINGS_SESSION_SIZE: &str = "Soal per sesi";
 pub const SETTINGS_THEME: &str = "Tema warna";
@@ -466,10 +471,7 @@ pub const CAB_RESET_SELECTION: &str = "Reset";
 pub const CAB_SELECT_ALL: &str = "Semua";
 pub const BROWSE_SELECT: &str = "Pilih";
 pub const BROWSE_PARTICLE: &str = "Pola";
-pub const GRAMMAR_EYEBROW: &str = "Konjugasi & pola kalimat N5";
-pub const GRAMMAR_DESC: &str = "Bentuk ます/て/ない/た, serta ～たい, ～てください, dan lainnya.";
-pub const CONJ_CTA: &str = "Latih konjugasi";
-pub const PATTERN_CTA: &str = "Latih pola";
+pub const GRAMMAR_EYEBROW: &str = "Konjugasi dan pola kalimat";
 pub const GRAMMAR_EMPTY: &str = "Belum ada kata kerja atau kata sifat di pilihan kartu ini.";
 pub const AI_BATCH_STOP: &str = "Hentikan";
 pub const KANJI_CTA_N5: &str = "Latih kanji N5";
@@ -481,16 +483,40 @@ pub const KANJI_STORY_ALL: &str = "Cerita AI semua kanji";
 pub const KANJI_FILTER_ALL: &str = "Semua 307";
 pub const AI_STORY_REGENERATE: &str = "Buat ulang cerita AI";
 pub const PARTICLE_EYEBROW: &str = "Tata bahasa N5 · kalimat rumpang";
-pub const PARTICLE_CTA: &str = "Latih partikel N5";
-pub const PARTICLE_AI_CLOSE: &str = "Tutup pembuat soal";
-pub const PARTICLE_AI_OPEN: &str = "Buat soal baru (AI)";
+pub const PARTICLE_CTA: &str = "Latih partikel";
+pub const PARTICLE_AI_ROW: &str = "Buat soal baru dengan AI";
+pub const PARTICLE_AI_ROW_SUB: &str = "Kalimat baru dari kata yang sudah kamu pelajari";
+pub const PARTICLE_AI_GO: &str = "Buat";
+pub const CONJ_ROW: &str = "Konjugasi";
+pub const CONJ_ROW_SUB: &str = "Bentuk ます、て、ない、た";
+pub const PATTERN_ROW: &str = "Pola kalimat";
+pub const PATTERN_ROW_SUB: &str = "〜たい、〜てください, dan lainnya";
+pub const ROW_PRACTICE: &str = "Latih";
 pub const PARTICLE_AI_EYEBROW: &str = "Soal partikel baru (DeepSeek)";
 pub const PARTICLE_AI_FOCUS_PLACEHOLDER: &str = "Fokus opsional (mis. に vs で, を, waktu)…";
 pub const PARTICLE_AI_BUSY: &str = "Membuat soal AI…";
 pub const PARTICLE_AI_SUBMIT: &str = "Buat & simpan";
 pub const PARTICLE_GUIDE_EYEBROW: &str = "Panduan 12 partikel inti N5";
 pub const LESSON_CTA: &str = "Latih bab ini";
-pub const LESSON_AI_CLOSE: &str = "Tutup panel AI";
+pub fn lesson_name(num: impl Display) -> String {
+    format!("Pelajaran {num}")
+}
+pub fn lesson_stats(total: impl Display, mastered: impl Display) -> String {
+    format!("{total} kata · {mastered} dikuasai")
+}
+pub const LESSON_NAV_LABEL: &str = "Pindah pelajaran";
+pub const LESSON_PREV: &str = "Pelajaran sebelumnya";
+pub const LESSON_NEXT: &str = "Pelajaran berikutnya";
+pub const LESSON_LEGEND_MASTERED: &str = "Dikuasai";
+pub const LESSON_LEGEND_LEARNING: &str = "Belajar";
+pub const LESSON_LEGEND_NEW: &str = "Baru";
+pub const LESSON_MARK_ALL: &str = "Tandai semua hafal";
+pub const LESSON_MARK_ALL_SUB: &str = "Untuk kata yang sudah kamu tahu";
+pub const LESSON_ROW_PICK: &str = "Pilih";
+pub const LESSON_ROW_OPEN: &str = "Buka";
+pub const LESSON_ROW_MAKE: &str = "Buat";
+pub const LESSON_AI_ROW: &str = "Tambah kartu (AI)";
+pub const LESSON_AI_ROW_SUB: &str = "Kartu baru dari kata di pelajaran ini";
 pub const LESSON_AI_EYEBROW: &str = "Kartu baru (DeepSeek)";
 pub const LESSON_AI_COUNT_5: &str = "5 kartu";
 pub const LESSON_AI_COUNT_10: &str = "10 kartu";
@@ -510,7 +536,10 @@ pub const DETAIL_PREV: &str = "‹ Sebelumnya";
 pub const DETAIL_NEXT: &str = "Berikutnya ›";
 pub const ACTION_LISTEN: &str = "Dengar";
 pub const DETAIL_EDIT_AI: &str = "Edit / AI";
-pub const DETAIL_CHANGE_AI: &str = "Ubah / AI";
+pub const DETAIL_USER_NOTE_EMPTY: &str = "Belum ada. Tulis dengan kata-katamu sendiri.";
+pub const DETAIL_USER_NOTE_WRITE: &str = "Tulis";
+pub const DETAIL_BUILTIN_STORY_SHOW: &str = "Lihat cerita bawaan";
+pub const DETAIL_BUILTIN_STORY_HIDE: &str = "Sembunyikan cerita bawaan";
 pub const FURIGANA_HINT_SMART: &str =
     "Ketuk kalimat untuk melihat furigana kanji yang sudah kamu hafal.";
 pub const FURIGANA_HINT_TAP: &str = "Ketuk kalimat untuk melihat furigana.";
@@ -720,9 +749,6 @@ pub fn learning_plus(learning: impl Display) -> String {
 pub fn lesson_story_label(lesson: impl Display) -> String {
     format!("Cerita AI {lesson}")
 }
-pub fn learning_in_progress(learning: impl Display) -> String {
-    format!("{learning} sedang dipelajari")
-}
 pub fn story_missing(count: impl Display) -> String {
     format!("Cerita AI ({count})")
 }
@@ -883,6 +909,10 @@ pub fn confused_pair(card: &str, other: &str) -> String {
 
 // Motor mode question and answer (v0.11.0).
 pub const COMMUTE_QUIZ: &str = "Tanya jawab (arti dulu)";
+pub const COMMUTE_FOLLOW_LABEL: &str = "Cara putar";
+pub const COMMUTE_FOLLOW_OFF: &str = "Dengar saja";
+pub const COMMUTE_FOLLOW_ON: &str = "Ikut bacaan";
+pub const COMMUTE_FOLLOW_HINT: &str = "Ikut bacaan hanya disarankan saat berhenti.";
 pub const COMMUTE_PHASE_ASK: &str = "Memutar pertanyaan";
 pub const COMMUTE_PHASE_ANSWER: &str = "Giliranmu menjawab";
 pub const COMMUTE_QUIZ_HIDDEN: &str = "Apa bahasa Jepangnya?";
@@ -912,6 +942,18 @@ pub fn pack_installed(level: &str, words: usize) -> String {
 
 pub fn err_pack(e: impl Display) -> String {
     format!("Paket gagal dipasang: {e}")
+}
+
+pub fn session_counter(current: impl Display, total: impl Display) -> String {
+    format!("{current} dari {total}")
+}
+
+pub const FB_STORY_SUB: &str = "Tulis cara mengingatnya dengan kata-katamu sendiri";
+pub fn fb_story_for(term: impl Display) -> String {
+    format!("Cerita Saya untuk {term}")
+}
+pub fn fb_story_sub_vs(other: impl Display) -> String {
+    format!("Tulis cara membedakannya dari {other}")
 }
 
 #[cfg(test)]

@@ -59,6 +59,7 @@ public class CommuteAudioService extends Service {
     public static final String EXTRA_VOICE_JP = "voiceJp";
     public static final String EXTRA_VOICE_ID = "voiceId";
     public static final String EXTRA_QUIZ_MODE = "quizMode";
+    public static final String EXTRA_FOLLOW_MODE = "followMode";
 
     private static final String CHANNEL_ID = "kotodama_commute";
     private static final int NOTIF_ID = 901;
@@ -99,6 +100,7 @@ public class CommuteAudioService extends Service {
     private int repeatJp = 1;
     private boolean includeExample = false;
     private boolean quizMode = false; // meaning first, pause to answer, then Japanese
+    private boolean followMode = false; // pause after the Japanese so the rider can repeat it aloud
     private int timerMinutes = 0;
     private String voiceJpName = "";
     private String voiceIdName = "";
@@ -331,6 +333,7 @@ public class CommuteAudioService extends Service {
             includeExample = intent.getBooleanExtra(EXTRA_INCLUDE_EXAMPLE, false);
             timerMinutes = Math.max(0, intent.getIntExtra(EXTRA_TIMER_MINUTES, 0));
             quizMode = intent.getBooleanExtra(EXTRA_QUIZ_MODE, false);
+            followMode = intent.getBooleanExtra(EXTRA_FOLLOW_MODE, false);
             String vJp = intent.getStringExtra(EXTRA_VOICE_JP);
             String vId = intent.getStringExtra(EXTRA_VOICE_ID);
             voiceJpName = vJp != null ? vJp : "";
@@ -382,6 +385,9 @@ public class CommuteAudioService extends Service {
             if (intent.hasExtra(EXTRA_TIMER_MINUTES)) {
                 timerMinutes = Math.max(0, intent.getIntExtra(EXTRA_TIMER_MINUTES, timerMinutes));
                 scheduleSleepTimer();
+            }
+            if (intent.hasExtra(EXTRA_FOLLOW_MODE)) {
+                followMode = intent.getBooleanExtra(EXTRA_FOLLOW_MODE, followMode);
             }
             if (intent.hasExtra(EXTRA_QUIZ_MODE)) {
                 quizMode = intent.getBooleanExtra(EXTRA_QUIZ_MODE, quizMode);
@@ -680,6 +686,10 @@ public class CommuteAudioService extends Service {
 
     private void enterShadowPause(int gen) {
         if (!isPlaying || gen != stepGen) return;
+        if (!followMode) {
+            speakIndonesianMeaning(gen);
+            return;
+        }
         currentPhase = "pause";
         emitState();
         scheduleStep(gen, pauseMs, () -> speakIndonesianMeaning(gen));

@@ -132,6 +132,9 @@ pub mod raw_commute {
         #[wasm_bindgen(catch, js_name = setQuiz)]
         pub async fn set_quiz(on: bool, live: bool) -> Result<JsValue, JsValue>;
 
+        #[wasm_bindgen(catch, js_name = setFollow)]
+        pub async fn set_follow(on: bool, live: bool) -> Result<JsValue, JsValue>;
+
         #[wasm_bindgen(js_name = onState)]
         pub fn on_state(cb: &js_sys::Function);
 
@@ -963,6 +966,11 @@ pub async fn commute_start(
 /// Question-and-answer order (meaning first). `live` applies it to the running playback.
 pub async fn commute_set_quiz(on: bool, live: bool) {
     let _ = raw_commute::set_quiz(on, live).await;
+}
+
+/// Pause after the Japanese so the rider can repeat it. `live` applies it to the running playback.
+pub async fn commute_set_follow(on: bool, live: bool) {
+    let _ = raw_commute::set_follow(on, live).await;
 }
 
 pub async fn commute_pause() {

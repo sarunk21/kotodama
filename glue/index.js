@@ -825,6 +825,7 @@ const webCommute = {
   repeatJp: 1,
   includeExample: false,
   quizMode: false,
+  followMode: false,
   gen: 0,
 };
 
@@ -888,9 +889,11 @@ async function runWebCommuteLoop(gen) {
     }
     if (!alive()) return;
     if (!quiz) {
-      phase('pause');
-      await sleepMs(webCommute.pauseMs);
-      if (!alive()) return;
+      if (webCommute.followMode) {
+        phase('pause');
+        await sleepMs(webCommute.pauseMs);
+        if (!alive()) return;
+      }
       phase('id');
       await meaning();
       if (!alive()) return;
@@ -909,6 +912,13 @@ const commute = {
     webCommute.quizMode = Boolean(on);
     if (live && isNative && CommuteAudioNative) {
       await CommuteAudioNative.updateConfig({ quizMode: webCommute.quizMode });
+    }
+  },
+  // Sent with the next start; `live` also pushes it to the running service.
+  async setFollow(on, live) {
+    webCommute.followMode = Boolean(on);
+    if (live && isNative && CommuteAudioNative) {
+      await CommuteAudioNative.updateConfig({ followMode: webCommute.followMode });
     }
   },
   onState(cb) {
@@ -939,6 +949,7 @@ const commute = {
         voiceJp: String(voiceJp || ''),
         voiceId: String(voiceId || ''),
         quizMode: webCommute.quizMode,
+        followMode: webCommute.followMode,
       });
       return;
     }
