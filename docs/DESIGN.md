@@ -1,4 +1,4 @@
-# DESIGN.md — Sistem Desain & Prototipe Kotodama (`Indigo Ink · v0.12.1`)
+| `15` | `15 Progres` | Kartu *Target ujian JLPT* di atas (N5/N4, tanggal, sisa kartu, laju), jatuh tempo 7 hari, hafal per jenis + retensi 30 hari. Bagian bawah ada di layar `22` || `06` | `06 Detail Kartu` | Papan nama (lingkaran level, bacaan, kata besar, romaji, `Dengar`) dengan pita *Pindah kartu* (kartu sebelumnya, posisi `2/16`, berikutnya), modul *Arti* + contoh kalimat, baris catatan & AI, status SRS, footer `Tandai hafal` + `Hafal & lanjut` || `05` | `05 Telusuri` | Pencarian, 6 pil filter geser (`Semua · Kana · Kanji · Kotoba · Pola · Lemah`; pil aktif berlatar lembut dengan garis indigo 2 px), badge jumlah + `Pilih`, baris modul dengan tangga tahap SRS (kotak `st0..st4`) || `04` | `04 Ringkasan Sesi` | Modul skor (`22 dari 24 benar`, menit, kemajuan rute + status jadwal), modul *Perlu diulang*, estimasi besok, CTA `Ulangi N kartu salah` + `Ke Beranda` || `03` | `03 Drill — Umpan Balik` | Banner `Belum tepat` + catatan kartu diulang, modul *Jawaban / Pilihanmu* berdampingan, *Contoh kalimat* dengan furigana, baris *Cerita Saya untuk …*, CTA `Lanjut` || `02` | `02 Drill` | App bar alat (tutup, progres, `7 dari 24`), bingkai soal (tahap SRS + `Dengar`, kata besar, pertanyaan), 4 opsi bernomor, dan tombol teks `Saya belum tahu` || `01` | `01 Beranda` | Papan Stasiun: chip streak, modul *Jalur ke JLPT N5* (rute 4 stasiun Kana, Kanji, Kotoba, Ujian + status *Sesuai jadwal*), papan *Hari ini* (jumlah kartu, estimasi menit, pita *Kemarin / Besok*, satu CTA `Mulai latihan`), dan modul *Latihan lain* (kartu lemah, `Latihan bebas`, `Mode Motor`, `Pola dan partikel`) |# DESIGN.md — Sistem Desain & Prototipe Kotodama (`Indigo Ink · v0.12.1`)
 
 Dokumen ini mendefinisikan **bahasa visual** Kotodama serta cara menyinkronkan berkas desain native FigCraft (`0.18.1`) dan prototipe HTML interaktifnya.
 
@@ -49,6 +49,18 @@ Seluruh pasangan teks & indikator UI diuji otomatis oleh `CONTRAST_CHECKS` di `d
 
 ---
 
+### Token tambahan Papan Stasiun
+| Token | Terang | Gelap | Pakai |
+| :--- | :--- | :--- | :--- |
+| `--band` | `#234AA0` | `#2B57B8` | Pita papan nama dan papan *Hari ini* |
+| `--line-strong` | `#C7D2E3` | `#34415E` | Garis stasiun rute, kotak nomor opsi |
+| `--weak` / `--weak-soft` | `#8F1F1F` / `#FBEBEB` | `#FFA0A0` / `#2D171A` | Kartu lemah, jawaban salah |
+| `--st0..--st4` | `#DCE3EE #B9C8E6 #86A2DA #3666CF #234AA0` | `#26334B #2E4470 #4A6BB0 #6B9BFF #8AB0FF` | Tangga tahap SRS (kotak, bukan titik) |
+
+Modul datar: garis 1 px, sudut 10 px, tanpa bayangan. Ilustrasi garis hanya lima (papan nama, rel kosong, karcis, kereta tiba, buku catatan) dan hanya di momen pertama, kosong, selesai, atau galat.
+
+---
+
 ## 3. Safe Layout & Grid Mobile (`390 × 844 px`)
 
 - **Top Safe Area:** `48 px` (`y: 0..48`) — hanya status bar, bebas elemen interaktif.
@@ -67,7 +79,7 @@ Seluruh pasangan teks & indikator UI diuji otomatis oleh `CONTRAST_CHECKS` di `d
 
 ---
 
-## 5. Katalog Layar Mobile (`v0.12.0`: 16 layar)
+## 5. Katalog Layar Mobile (redesign Papan Stasiun: 22 layar)
 
 | Layar | Nama | Ringkasan Komponen |
 | :--- | :--- | :--- |
@@ -87,6 +99,12 @@ Seluruh pasangan teks & indikator UI diuji otomatis oleh `CONTRAST_CHECKS` di `d
 | `14` | `14 Drill Kanji — Umpan Balik` | Banner `Belum tepat` + catatan *Kartu ini diulang di akhir sesi (jumlah soal +1)* + Pilihanmu/Jawaban, kartu 2 kolom **`KANJI TERTUKAR · BANDINGKAN`** (`待` vs `持` + `✨ Trik Bedakan (AI)`), **`CONTOH KOTOBA`** tap-to-speak, & CTA `Lanjut` |
 | `15` | `15 Progres` | Heatmap 16 minggu (label hari `Sen/Rab/Jum` + legenda `Sedikit–Banyak`), jatuh tempo 7 hari, hafal per jenis + retensi 30 hari (`N% dari n jawaban`), & daftar kartu lemah |
 | `16` | `16 Telusuri — Kanji` | Segmen `Semua / N5 / N4`, panel aksi, & grid kanji 5 kolom |
+| `17` | `17 Kartu baru` | Pengantar kartu sebelum diuji: papan nama (level, jenis, kata besar, `Dengar`) dengan pita kartu sebelumnya + *Kartu baru 3 dari 10*, modul fakta (Arti, Kun, On), *Contoh kotoba*, baris *Cerita Saya*, CTA `Uji kartu ini` |
+| `18` | `18 Pengantar` | Pertama kali buka: ilustrasi papan nama stasiun, judul `Mulai dari kana`, CTA `Mulai dari kana` dan `Aku sudah bisa kana` |
+| `19` | `19 Ringkasan, semua benar` | Ilustrasi kereta tiba, skor penuh, tanpa daftar *Perlu diulang*, CTA `Ke Beranda` |
+| `20` | `20 Latihan bebas` | Lembar dari Beranda: jumlah soal (5/10/20), tipe (`Biasa` / `Dengar saja`), sumber (`Semua` / `Kartu lemah`), CTA `Mulai latihan` |
+| `21` | `21 Kartu lemah, ajakan cerita` | Lembar setelah 8 kali salah tanpa cerita: ilustrasi buku catatan, `Tulis cerita` / `Nanti saja` |
+| `22` | `22 Progres, bagian bawah` | Kartu lemah (`Latih semua`) dan heatmap aktivitas 16 minggu di akhir halaman Progres |
 
 ---
 
