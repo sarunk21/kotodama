@@ -681,6 +681,42 @@ pub fn register_back_handler<F: Fn() + 'static>(cb: F) {
     closure.forget();
 }
 
+fn dark_media_query() -> Option<JsValue> {
+    let global = js_sys::global();
+    let mm = js_sys::Reflect::get(&global, &JsValue::from_str("matchMedia")).ok()?;
+    let func = mm.dyn_ref::<js_sys::Function>()?;
+    func.call1(&global, &JsValue::from_str("(prefers-color-scheme: dark)"))
+        .ok()
+}
+
+/// Whether the OS/WebView currently prefers a dark colour scheme.
+pub fn system_prefers_dark() -> bool {
+    dark_media_query()
+        .and_then(|mql| js_sys::Reflect::get(&mql, &JsValue::from_str("matches")).ok())
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+}
+
+/// Calls `cb` with the new value whenever the system colour scheme changes (registered once).
+pub fn watch_system_dark<F: Fn(bool) + 'static>(cb: F) {
+    let Some(mql) = dark_media_query() else {
+        return;
+    };
+    let closure = Closure::<dyn Fn(JsValue)>::new(move |ev: JsValue| {
+        let dark = js_sys::Reflect::get(&ev, &JsValue::from_str("matches"))
+            .ok()
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        cb(dark);
+    });
+    if let Ok(add) = js_sys::Reflect::get(&mql, &JsValue::from_str("addEventListener"))
+        && let Some(func) = add.dyn_ref::<js_sys::Function>()
+    {
+        let _ = func.call2(&mql, &JsValue::from_str("change"), closure.as_ref());
+    }
+    closure.forget();
+}
+
 /// Exits the Android app via `@capacitor/app`.
 pub fn exit_app() {
     raw_app::exit_app();

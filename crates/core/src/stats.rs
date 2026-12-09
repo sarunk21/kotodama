@@ -24,6 +24,8 @@ pub struct ProgressStats {
     pub mastery: [(Kind, usize, usize); 3],
     /// Share of correct SRS answers in the last 30 days.
     pub retention_pct: Option<u8>,
+    /// Number of SRS answers behind `retention_pct`.
+    pub retention_n: u32,
     /// `(card_guid, total_wrong)` for leech cards, most-missed first.
     pub leeches: Vec<(String, u32)>,
 }
@@ -166,6 +168,7 @@ pub fn compute_progress(
         retention_pct: (correct * 100 + answered / 2)
             .checked_div(answered)
             .map(|p| p.min(100) as u8),
+        retention_n: answered,
         leeches,
     }
 }

@@ -34,3 +34,6 @@ NTJ_*_anki_id.csv
 Thumbs.db
 .idea/
 .vscode/
+
+# Impeccable local critique/audit snapshots
+/.impeccable/

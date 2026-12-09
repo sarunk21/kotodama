@@ -11,6 +11,7 @@ use kotodama_core::backup::{
 use kotodama_core::card::{
     Card, KanjiComponent, Kind, QType, ReviewEvent, SessionKind, effective_reviews,
 };
+use kotodama_core::conjugation::WordClass;
 use kotodama_core::drill::{
     CommuteSource, CommuteTrack, DrillConfig, SessionState, advance_session,
     build_commute_playlist, build_confused_pairs_session, build_free_practice_session,
@@ -23,7 +24,7 @@ use kotodama_core::drill::{
 use kotodama_core::furigana::{parse_furigana, should_hide_furigana_for_base, strip_furigana};
 use kotodama_core::grammar::{
     GRAMMAR_PREFIX, build_conjugation_session, build_grammar_session, conjugation_base,
-    is_virtual_guid, missed_summary,
+    is_virtual_guid, missed_summary, word_class,
 };
 use kotodama_core::pack::{PackEntry, apply_private_pack, parse_pack_csv};
 use kotodama_core::particles::{
@@ -385,7 +386,33 @@ struct FeedbackState {
 #[derive(Debug, Clone)]
 enum KnownConfirmAction {
     Mark(Vec<String>),
+    /// Detail "Hafal & lanjut": mark one card, then open the next one.
+    MarkNext(String, String),
     Unmark(Vec<String>),
+}
+
+/// Home resume button text, named after the kind of session (by its id prefix).
+fn resume_label(session_id: &str) -> &'static str {
+    const LABELS: [(&str, &str); 7] = [
+        ("fp_missed_", i18n::HOME_RESUME_MISSED),
+        ("fp_", i18n::HOME_RESUME_FREE),
+        ("listen_", i18n::HOME_RESUME_LISTEN),
+        ("part_", i18n::HOME_RESUME_PARTICLE),
+        ("conj_", i18n::HOME_RESUME_CONJ),
+        ("gram_", i18n::HOME_RESUME_GRAMMAR),
+        ("leech_", i18n::HOME_RESUME_LEECH),
+    ];
+    LABELS
+        .iter()
+        .find(|(prefix, _)| session_id.starts_with(prefix))
+        .map_or(i18n::HOME_RESUME_EYEBROW_BTN, |(_, label)| label)
+}
+
+/// Replaces an optimistic "saved" toast with an error when the local write failed.
+fn toast_save_err(res: Result<(), String>, set_banner: WriteSignal<Option<String>>) {
+    if let Err(e) = res {
+        set_banner.set(Some(i18n::err_save_local(e)));
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -770,7 +797,20 @@ fn App() -> impl IntoView {
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| i18n::SETTINGS_NOTIF_DEFAULT_MSG.to_string())
     };
-    let is_dusk = move || settings.get().get("theme").is_some_and(|v| v == "dusk");
+    let (system_dark, set_system_dark) = signal(platform::system_prefers_dark());
+    platform::watch_system_dark(move |dark| set_system_dark.set(dark));
+    let theme_pref = move || {
+        settings
+            .get()
+            .get("theme")
+            .cloned()
+            .unwrap_or_else(|| "washi".to_string())
+    };
+    let is_dusk = move || match theme_pref().as_str() {
+        "dusk" => true,
+        "auto" => system_dark.get(),
+        _ => false,
+    };
     let furigana_mode = move || {
         settings
             .get()
@@ -902,6 +942,18 @@ fn App() -> impl IntoView {
         set_typed_answer.set(String::new());
         set_force_mcq.set(false);
         set_confirm_exit_drill.set(false);
+        // A session left before its first answer is not worth resuming.
+        if let Some(sess) = active_session.get_untracked()
+            && sess.current_index == 0
+            && !sess.answered
+        {
+            set_active_session.set(None);
+            let sid = sess.session_id;
+            let now = platform::now_ms();
+            spawn_local(async move {
+                let _ = platform::db_finish_session(&sid, now).await;
+            });
+        }
         set_screen.set(drill_return.get_untracked());
     };
 
@@ -1084,7 +1136,7 @@ fn App() -> impl IntoView {
                             None
                         };
                         spawn_local(async move {
-                            let _ = platform::db_insert_review(&ev).await;
+                            toast_save_err(platform::db_insert_review(&ev).await, set_banner_msg);
                             if let Some((h, m, days_csv, body)) = notif_cfg {
                                 let _ = platform::notif_sync_schedule(
                                     true, h, m, &days_csv, &body, true,
@@ -1886,7 +1938,10 @@ ATURAN KETAT: (1) DILARANG KERAS menulis kalimat kaku seperti 'Gabungan X dan Y 
                                         map.insert(n.card_guid.clone(), n);
                                     }
                                 });
-                                let _ = platform::db_save_user_notes_batch(&to_save).await;
+                                toast_save_err(
+                                    platform::db_save_user_notes_batch(&to_save).await,
+                                    set_banner_msg,
+                                );
                             }
                         }
                     }
@@ -1917,7 +1972,7 @@ ATURAN KETAT: (1) DILARANG KERAS menulis kalimat kaku seperti 'Gabungan X dan Y 
             .get_untracked()
             .trim()
             .chars()
-            .take(360)
+            .take(i18n::USER_NOTE_MAX)
             .collect();
         let now = platform::now_ms();
         platform::haptic_tap();
@@ -1935,9 +1990,17 @@ ATURAN KETAT: (1) DILARANG KERAS menulis kalimat kaku seperti 'Gabungan X dan Y 
                 );
             }
         });
-        set_banner_msg.set(Some(i18n::DETAIL_USER_NOTE_SAVED.to_string()));
+        let saved_msg = if trimmed.is_empty() {
+            i18n::DETAIL_USER_NOTE_DELETED
+        } else {
+            i18n::DETAIL_USER_NOTE_SAVED
+        };
+        set_banner_msg.set(Some(saved_msg.to_string()));
         spawn_local(async move {
-            let _ = platform::db_save_user_note(&guid, &trimmed, now).await;
+            toast_save_err(
+                platform::db_save_user_note(&guid, &trimmed, now).await,
+                set_banner_msg,
+            );
         });
     };
 
@@ -1947,7 +2010,7 @@ ATURAN KETAT: (1) DILARANG KERAS menulis kalimat kaku seperti 'Gabungan X dan Y 
         set_reviews.update(|r| r.push(ev.clone()));
         set_banner_msg.set(Some(i18n::DETAIL_RESET_DUE_OK.to_string()));
         spawn_local(async move {
-            let _ = platform::db_insert_review(&ev).await;
+            toast_save_err(platform::db_insert_review(&ev).await, set_banner_msg);
         });
     };
 
@@ -2238,8 +2301,13 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
     let execute_known_action = move |action: KnownConfirmAction| {
         platform::haptic_tap();
         let now = platform::now_ms();
+        let mut next_after: Option<String> = None;
         let (is_mark, guids) = match action {
             KnownConfirmAction::Mark(g) => (true, g),
+            KnownConfirmAction::MarkNext(g, next) => {
+                next_after = Some(next);
+                (true, vec![g])
+            }
             KnownConfirmAction::Unmark(g) => (false, g),
         };
         if guids.is_empty() {
@@ -2297,6 +2365,9 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
             i18n::unmarked_known_count(cnt)
         };
         set_banner_msg.set(Some(msg));
+        if let Some(next) = next_after {
+            navigate_detail_to(next);
+        }
         spawn_local(async move {
             if let Err(e) = platform::db_insert_reviews_batch(&events).await {
                 set_banner_msg.set(Some(i18n::err_save_known(&e)));
@@ -2719,7 +2790,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
 
         let should_speak = auto_tts() && !speak_items_async.is_empty();
         spawn_local(async move {
-            let _ = platform::db_insert_review(&ev).await;
+            toast_save_err(platform::db_insert_review(&ev).await, set_banner_msg);
             let _ = platform::db_save_session(&sess).await;
             if let Some((h, m, days_csv, body)) = notif_skip_cfg {
                 let _ = platform::notif_sync_schedule(true, h, m, &days_csv, &body, true).await;
@@ -3106,7 +3177,8 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                         .get()
                         .map(|s| {
                             let len = s.questions.len();
-                            ((s.current_index + 1 + usize::from(s.answered)).min(len), len)
+                            let label = resume_label(&s.session_id);
+                            ((s.current_index + 1 + usize::from(s.answered)).min(len), len, label)
                         });
                     let lv_suffix = match cur_lf {
                         JlptFilter::All => "",
@@ -3127,7 +3199,6 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                     view! {
                         <header class="app-bar">
                             <div class="title-block">
-                                <div class="app-kicker">{i18n::HOME_KICKER}</div>
                                 <h1 class="app-title">{i18n::APP_NAME}</h1>
                             </div>
                             <span class="badge streak-chip" aria-label=i18n::streak_label(summary.streak)>
@@ -3145,7 +3216,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     let ready = summary.due_count + summary.new_remaining;
                                     view! {
                                         <div class="today-title">{i18n::ready_title(ready)}</div>
-                                        <div class="muted-sm">{i18n::ready_detail(summary.due_count, summary.new_remaining, ready.min(session_size()))}</div>
+                                        <div class="muted-sm">{i18n::ready_detail(summary.due_count, summary.new_remaining, ready, session_size())}</div>
                                     }.into_any()
                                 } else {
                                     view! {
@@ -3155,19 +3226,19 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 }}
                                 <div class="seg-group mt-14">
                                     <button
-                                        class=if cur_mode == SessionKind::Mixed { "seg-btn active" } else { "seg-btn" }
+                                        aria-pressed=if cur_mode == SessionKind::Mixed { "true" } else { "false" } class=if cur_mode == SessionKind::Mixed { "seg-btn active" } else { "seg-btn" }
                                         on:click=move |_| set_selected_mode.set(SessionKind::Mixed)
                                     >{i18n::MODE_MIXED}</button>
                                     <button
-                                        class=if cur_mode == SessionKind::Kana { "seg-btn active" } else { "seg-btn" }
+                                        aria-pressed=if cur_mode == SessionKind::Kana { "true" } else { "false" } class=if cur_mode == SessionKind::Kana { "seg-btn active" } else { "seg-btn" }
                                         on:click=move |_| set_selected_mode.set(SessionKind::Kana)
                                     >{i18n::MODE_KANA}</button>
                                     <button
-                                        class=if cur_mode == SessionKind::Kanji { "seg-btn active" } else { "seg-btn" }
+                                        aria-pressed=if cur_mode == SessionKind::Kanji { "true" } else { "false" } class=if cur_mode == SessionKind::Kanji { "seg-btn active" } else { "seg-btn" }
                                         on:click=move |_| set_selected_mode.set(SessionKind::Kanji)
                                     >{i18n::MODE_KANJI}</button>
                                     <button
-                                        class=if cur_mode == SessionKind::Kotoba { "seg-btn active" } else { "seg-btn" }
+                                        aria-pressed=if cur_mode == SessionKind::Kotoba { "true" } else { "false" } class=if cur_mode == SessionKind::Kotoba { "seg-btn active" } else { "seg-btn" }
                                         on:click=move |_| set_selected_mode.set(SessionKind::Kotoba)
                                     >{i18n::MODE_KOTOBA}</button>
                                 </div>
@@ -3175,15 +3246,15 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     view! {
                                         <div class="seg-group mt-10">
                                             <button
-                                                class=if cur_kf == KanaFilter::All { "seg-btn active" } else { "seg-btn" }
+                                                aria-pressed=if cur_kf == KanaFilter::All { "true" } else { "false" } class=if cur_kf == KanaFilter::All { "seg-btn active" } else { "seg-btn" }
                                                 on:click=move |_| set_kana_filter.set(KanaFilter::All)
                                             >{i18n::KANA_ALL}</button>
                                             <button
-                                                class=if cur_kf == KanaFilter::Hiragana { "seg-btn active" } else { "seg-btn" }
+                                                aria-pressed=if cur_kf == KanaFilter::Hiragana { "true" } else { "false" } class=if cur_kf == KanaFilter::Hiragana { "seg-btn active" } else { "seg-btn" }
                                                 on:click=move |_| set_kana_filter.set(KanaFilter::Hiragana)
                                             >{i18n::KANA_HIRA}</button>
                                             <button
-                                                class=if cur_kf == KanaFilter::Katakana { "seg-btn active" } else { "seg-btn" }
+                                                aria-pressed=if cur_kf == KanaFilter::Katakana { "true" } else { "false" } class=if cur_kf == KanaFilter::Katakana { "seg-btn active" } else { "seg-btn" }
                                                 on:click=move |_| set_kana_filter.set(KanaFilter::Katakana)
                                             >{i18n::KANA_KATA}</button>
                                         </div>
@@ -3192,15 +3263,15 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     view! {
                                         <div class="seg-group mt-10">
                                             <button
-                                                class=if cur_lf == JlptFilter::All { "seg-btn active" } else { "seg-btn" }
+                                                aria-pressed=if cur_lf == JlptFilter::All { "true" } else { "false" } class=if cur_lf == JlptFilter::All { "seg-btn active" } else { "seg-btn" }
                                                 on:click=move |_| set_level_filter.set(JlptFilter::All)
                                             >{i18n::LEVEL_ALL}</button>
                                             <button
-                                                class=if cur_lf == JlptFilter::N5 { "seg-btn active" } else { "seg-btn" }
+                                                aria-pressed=if cur_lf == JlptFilter::N5 { "true" } else { "false" } class=if cur_lf == JlptFilter::N5 { "seg-btn active" } else { "seg-btn" }
                                                 on:click=move |_| set_level_filter.set(JlptFilter::N5)
                                             >{i18n::LEVEL_N5}</button>
                                             <button
-                                                class=if cur_lf == JlptFilter::N4 { "seg-btn active" } else { "seg-btn" }
+                                                aria-pressed=if cur_lf == JlptFilter::N4 { "true" } else { "false" } class=if cur_lf == JlptFilter::N4 { "seg-btn active" } else { "seg-btn" }
                                                 on:click=move |_| set_level_filter.set(JlptFilter::N4)
                                             >{i18n::LEVEL_N4}</button>
                                         </div>
@@ -3209,10 +3280,13 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     view! { <span></span> }.into_any()
                                 }}
                                 {match resume_info {
-                                    Some((cur, total)) => view! {
+                                    Some((cur, total, resume_label)) => view! {
                                         <button class="btn btn-primary mt-14" on:click=move |_| resume_session()>
-                                            {format!("{} · {cur} / {total}", i18n::HOME_RESUME_EYEBROW_BTN)}
+                                            {format!("{resume_label} · {cur} / {total}")}
                                         </button>
+                                        {(!has_work).then(|| view! {
+                                            <button class="btn btn-secondary mt-6" on:click=add_bonus_quota>{i18n::HOME_ADD_QUOTA}</button>
+                                        })}
                                         <button class="btn btn-link mt-6" on:click=move |_| {
                                             if has_work { start_new_session() } else { start_free_practice() }
                                         }>
@@ -3245,7 +3319,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 </button>
                             })}
 
-                            <div class="quick-grid three">
+                            <div class="quick-grid">
                                 <button class="card quick-tile" on:click=move |_| {
                                     platform::haptic_tap();
                                     set_screen.set(Screen::Commute);
@@ -3267,6 +3341,17 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     <span class="accent-text" inner_html=ICON_BOLT></span>
                                     <span class="quick-title">{i18n::HOME_QUICK_FLASH}</span>
                                     <span class="quick-sub">{i18n::HOME_QUICK_FLASH_SUB}</span>
+                                </button>
+                                <button class="card quick-tile" on:click=move |_| {
+                                    platform::haptic_tap();
+                                    set_browse_filter.set(BrowseFilter::Particles);
+                                    set_browse_lesson.set(None);
+                                    set_select_mode.set(false);
+                                    set_screen.set(Screen::Browse);
+                                }>
+                                    <span class="accent-text" inner_html=ICON_BROWSE></span>
+                                    <span class="quick-title">{i18n::HOME_QUICK_GRAMMAR}</span>
+                                    <span class="quick-sub">{i18n::HOME_QUICK_GRAMMAR_SUB}</span>
                                 </button>
                             </div>
 
@@ -3538,7 +3623,6 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                             view! {
                                 <header class="app-bar">
                                     <div class="title-block">
-                                        <div class="app-kicker">{i18n::BROWSE_KICKER}</div>
                                         <h1 class="app-title">{i18n::BROWSE_TITLE}</h1>
                                     </div>
                                     <div class="row-right">
@@ -3572,12 +3656,12 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 />
                             </div>
                             <div class="chip-row">
-                                <button class=if bf == BrowseFilter::All { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::All); set_browse_lesson.set(None); set_browse_limit.set(50); }>{i18n::BROWSE_FILTER_ALL}</button>
-                                <button class=if bf == BrowseFilter::Kana { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::Kana); set_browse_lesson.set(None); set_browse_limit.set(50); }>{i18n::MODE_KANA}</button>
-                                <button class=if bf == BrowseFilter::Kanji { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::Kanji); set_browse_lesson.set(None); set_browse_limit.set(50); }>{i18n::MODE_KANJI}</button>
-                                <button class=if bf == BrowseFilter::Kotoba { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::Kotoba); set_browse_lesson.set(None); set_browse_limit.set(50); }>{i18n::MODE_KOTOBA}</button>
-                                <button class=if bf == BrowseFilter::Particles { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::Particles); set_browse_lesson.set(None); set_select_mode.set(false); }>{i18n::BROWSE_PARTICLE}</button>
-                                <button class=if bf == BrowseFilter::Leech { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::Leech); set_browse_lesson.set(None); set_browse_limit.set(50); }>{i18n::BROWSE_FILTER_LEECH}</button>
+                                <button aria-pressed=if bf == BrowseFilter::All { "true" } else { "false" } class=if bf == BrowseFilter::All { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::All); set_browse_lesson.set(None); set_browse_limit.set(50); }>{i18n::BROWSE_FILTER_ALL}</button>
+                                <button aria-pressed=if bf == BrowseFilter::Kana { "true" } else { "false" } class=if bf == BrowseFilter::Kana { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::Kana); set_browse_lesson.set(None); set_browse_limit.set(50); }>{i18n::MODE_KANA}</button>
+                                <button aria-pressed=if bf == BrowseFilter::Kanji { "true" } else { "false" } class=if bf == BrowseFilter::Kanji { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::Kanji); set_browse_lesson.set(None); set_browse_limit.set(50); }>{i18n::MODE_KANJI}</button>
+                                <button aria-pressed=if bf == BrowseFilter::Kotoba { "true" } else { "false" } class=if bf == BrowseFilter::Kotoba { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::Kotoba); set_browse_lesson.set(None); set_browse_limit.set(50); }>{i18n::MODE_KOTOBA}</button>
+                                <button aria-pressed=if bf == BrowseFilter::Particles { "true" } else { "false" } class=if bf == BrowseFilter::Particles { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::Particles); set_browse_lesson.set(None); set_select_mode.set(false); }>{i18n::BROWSE_PARTICLE}</button>
+                                <button aria-pressed=if bf == BrowseFilter::Leech { "true" } else { "false" } class=if bf == BrowseFilter::Leech { "chip-btn active" } else { "chip-btn" } on:click=move |_| { set_browse_filter.set(BrowseFilter::Leech); set_browse_lesson.set(None); set_browse_limit.set(50); }>{i18n::BROWSE_FILTER_LEECH}</button>
                             </div>
                             {if let Some((b_done, b_total)) = ai_batch_progress.get() {
                                 let b_lbl = ai_batch_label.get();
@@ -3639,13 +3723,13 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 let kana_ctx = group_all_guids.clone();
                                 view! {
                                     <div class="seg-group">
-                                        <button class=if b_script != KanaFilter::Katakana { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_script.set(KanaFilter::Hiragana)>{i18n::KANA_HIRA}</button>
-                                        <button class=if b_script == KanaFilter::Katakana { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_script.set(KanaFilter::Katakana)>{i18n::KANA_KATA}</button>
+                                        <button aria-pressed=if b_script != KanaFilter::Katakana { "true" } else { "false" } class=if b_script != KanaFilter::Katakana { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_script.set(KanaFilter::Hiragana)>{i18n::KANA_HIRA}</button>
+                                        <button aria-pressed=if b_script == KanaFilter::Katakana { "true" } else { "false" } class=if b_script == KanaFilter::Katakana { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_script.set(KanaFilter::Katakana)>{i18n::KANA_KATA}</button>
                                     </div>
                                     <div class="seg-group">
-                                        <button class=if b_group == KanaGroup::Basic { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_group.set(KanaGroup::Basic)>{i18n::KANA_GROUP_BASIC}</button>
-                                        <button class=if b_group == KanaGroup::Dakuten { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_group.set(KanaGroup::Dakuten)>{i18n::KANA_GROUP_DAKUTEN}</button>
-                                        <button class=if b_group == KanaGroup::Yoon { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_group.set(KanaGroup::Yoon)>{i18n::KANA_GROUP_YOON}</button>
+                                        <button aria-pressed=if b_group == KanaGroup::Basic { "true" } else { "false" } class=if b_group == KanaGroup::Basic { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_group.set(KanaGroup::Basic)>{i18n::KANA_GROUP_BASIC}</button>
+                                        <button aria-pressed=if b_group == KanaGroup::Dakuten { "true" } else { "false" } class=if b_group == KanaGroup::Dakuten { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_group.set(KanaGroup::Dakuten)>{i18n::KANA_GROUP_DAKUTEN}</button>
+                                        <button aria-pressed=if b_group == KanaGroup::Yoon { "true" } else { "false" } class=if b_group == KanaGroup::Yoon { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_browse_kana_group.set(KanaGroup::Yoon)>{i18n::KANA_GROUP_YOON}</button>
                                     </div>
                                     {(!in_select).then(|| view! {
                                         <div class="card compact-drill-card">
@@ -3785,9 +3869,9 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 };
                                 view! {
                                     <div class="seg-group">
-                                        <button class=if b_kanji_lv == JlptFilter::All { "seg-btn active" } else { "seg-btn" } on:click=move |_| { set_browse_kanji_level.set(JlptFilter::All); set_browse_limit.set(50); }>{i18n::KANJI_FILTER_ALL}</button>
-                                        <button class=if b_kanji_lv == JlptFilter::N5 { "seg-btn active" } else { "seg-btn" } on:click=move |_| { set_browse_kanji_level.set(JlptFilter::N5); set_browse_limit.set(50); }>"N5 · 108"</button>
-                                        <button class=if b_kanji_lv == JlptFilter::N4 { "seg-btn active" } else { "seg-btn" } on:click=move |_| { set_browse_kanji_level.set(JlptFilter::N4); set_browse_limit.set(50); }>"N4 · 199"</button>
+                                        <button aria-pressed=if b_kanji_lv == JlptFilter::All { "true" } else { "false" } class=if b_kanji_lv == JlptFilter::All { "seg-btn active" } else { "seg-btn" } on:click=move |_| { set_browse_kanji_level.set(JlptFilter::All); set_browse_limit.set(50); }>{i18n::KANJI_FILTER_ALL}</button>
+                                        <button aria-pressed=if b_kanji_lv == JlptFilter::N5 { "true" } else { "false" } class=if b_kanji_lv == JlptFilter::N5 { "seg-btn active" } else { "seg-btn" } on:click=move |_| { set_browse_kanji_level.set(JlptFilter::N5); set_browse_limit.set(50); }>"N5 · 108"</button>
+                                        <button aria-pressed=if b_kanji_lv == JlptFilter::N4 { "true" } else { "false" } class=if b_kanji_lv == JlptFilter::N4 { "seg-btn active" } else { "seg-btn" } on:click=move |_| { set_browse_kanji_level.set(JlptFilter::N4); set_browse_limit.set(50); }>"N4 · 199"</button>
                                     </div>
                                     {(!in_select).then(|| view! {
                                         <div class="card compact-drill-card">
@@ -3954,7 +4038,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                     {[3_usize, 5, 8].into_iter().map(|n| view! {
                                                         <button
                                                             type="button"
-                                                            class=if p_cnt == n { "seg-btn active" } else { "seg-btn" }
+                                                            aria-pressed=if p_cnt == n { "true" } else { "false" } class=if p_cnt == n { "seg-btn active" } else { "seg-btn" }
                                                             on:click=move |_| set_ai_particle_count.set(n)
                                                         >
                                                             {i18n::question_count(n)}
@@ -3982,8 +4066,8 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         <div class="eyebrow accent-text">{i18n::GRAMMAR_EYEBROW}</div>
                                         <div class="muted-sm mt-6">{i18n::GRAMMAR_DESC}</div>
                                         <div class="lesson-actions mt-10" style="flex-direction:row;">
-                                            <button class="btn btn-primary btn-sm" style="flex:1;" on:click=move |_| start_grammar_drill(true)>{i18n::CONJ_CTA}</button>
-                                            <button class="btn btn-primary btn-sm" style="flex:1;" on:click=move |_| start_grammar_drill(false)>{i18n::PATTERN_CTA}</button>
+                                            <button class="btn btn-secondary btn-sm" style="flex:1;" on:click=move |_| start_grammar_drill(true)>{i18n::CONJ_CTA}</button>
+                                            <button class="btn btn-secondary btn-sm" style="flex:1;" on:click=move |_| start_grammar_drill(false)>{i18n::PATTERN_CTA}</button>
                                         </div>
                                     </div>
                                     <div class="eyebrow mt-6">{i18n::PARTICLE_GUIDE_EYEBROW}</div>
@@ -4216,8 +4300,8 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 <div class="card add-form">
                                                     <div class="eyebrow accent-text">{i18n::LESSON_AI_EYEBROW}</div>
                                                     <div class="seg-group">
-                                                        <button class=if cur_cnt == 5 { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_ai_lesson_count.set(5)>{i18n::LESSON_AI_COUNT_5}</button>
-                                                        <button class=if cur_cnt == 10 { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_ai_lesson_count.set(10)>{i18n::LESSON_AI_COUNT_10}</button>
+                                                        <button aria-pressed=if cur_cnt == 5 { "true" } else { "false" } class=if cur_cnt == 5 { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_ai_lesson_count.set(5)>{i18n::LESSON_AI_COUNT_5}</button>
+                                                        <button aria-pressed=if cur_cnt == 10 { "true" } else { "false" } class=if cur_cnt == 10 { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_ai_lesson_count.set(10)>{i18n::LESSON_AI_COUNT_10}</button>
                                                     </div>
                                                     <input
                                                         class="field-input"
@@ -4271,7 +4355,12 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 view! {
                                     {lesson_banner}
                                     {if page_items.is_empty() {
-                                        view! { <div class="card muted-sm">{i18n::BROWSE_EMPTY}</div> }.into_any()
+                                        let empty_msg = if bf == BrowseFilter::Leech && q_lower.is_empty() {
+                                            i18n::BROWSE_EMPTY_LEECH
+                                        } else {
+                                            i18n::BROWSE_EMPTY
+                                        };
+                                        view! { <div class="card muted-sm">{empty_msg}</div> }.into_any()
                                     } else {
                                         view! {
                                             <div class="opt-stack">
@@ -4280,7 +4369,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                     let is_sel = in_select && sel_set.contains(&guid);
                                                     let meaning = c.display_meaning().to_string();
                                                     let tag = c.source_name.clone().unwrap_or_else(|| c.jlpt_display.clone());
-                                                    let stage_lbl = if stage == 0 { i18n::STAGE_NEW } else if mastered { i18n::STAGE_MASTERED } else { i18n::STAGE_LEARNING };
+                                                    let stage_lbl = if stage == 0 { i18n::STAGE_NEW.to_string() } else if mastered { i18n::STAGE_MASTERED.to_string() } else { i18n::stage_learning(stage) };
                                                     let row_ctx = row_ctx_guids.clone();
                                                     view! {
                                                         <button class=if is_sel { "card-row row-selected" } else { "card-row" } on:click=move |_| {
@@ -4304,15 +4393,15 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                             <div style="min-width:0;flex:1;">
                                                                 <div class="row-term">{c.term.clone()} <span class="muted-sm">{extra_reading(&c.term, &c.reading_kana)}</span></div>
                                                                 <div class="row-meaning">{meaning}</div>
-                                                                <div class=if mastered { "stage-row mastered" } else { "stage-row" }>
+                                                            </div>
+                                                            <div class="row-right">
+                                                                <div class=if mastered { "stage-row row-stage mastered" } else { "stage-row row-stage" }>
                                                                     <span>{stage_lbl}</span>
                                                                     <span class="dots">
                                                                         {(0..5_u8).map(|d| view! { <span class=if d < stage { "dot on" } else { "dot" }></span> }).collect_view()}
                                                                     </span>
                                                                 </div>
-                                                            </div>
-                                                            <div class="row-right">
-                                                                {(!tag.starts_with("OpenJLPT")).then(|| view! { <span class="badge">{tag.clone()}</span> })}
+                                                                {(!tag.starts_with("OpenJLPT") && tag != "N5").then(|| view! { <span class="badge">{tag.clone()}</span> })}
                                                                 {(!in_select).then(|| view! { <span class="muted" inner_html=ICON_CHEVRON></span> })}
                                                             </div>
                                                         </button>
@@ -4385,11 +4474,11 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                         .collect();
                     let st = derive_state_with_mode(&card_evs, platform::now_ms(), srs_mode());
                     let stage_lbl = if st.stage == 0 {
-                        i18n::STAGE_NEW
+                        i18n::STAGE_NEW.to_string()
                     } else if st.mastered {
-                        i18n::STAGE_MASTERED
+                        i18n::STAGE_MASTERED.to_string()
                     } else {
-                        i18n::STAGE_LEARNING
+                        i18n::stage_learning(st.stage)
                     };
                     let schedule_lbl = match st.due_at {
                         _ if is_known_suspended(&st) => i18n::DETAIL_NOT_SCHEDULED.to_string(),
@@ -4494,7 +4583,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                     view! {
                         <header class="app-bar">
                             <div class="app-bar-left">
-                                <button class="icon-btn" on:click=move |_| handle_back()>
+                                <button class="icon-btn" aria-label=i18n::ACTION_BACK on:click=move |_| handle_back()>
                                     <span inner_html=ICON_BACK></span>
                                 </button>
                                 <h1 class="app-title">{i18n::DETAIL_TITLE}</h1>
@@ -4786,12 +4875,14 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 </div>
                                                 <textarea
                                                     class="note-area"
-                                                    maxlength="360"
+                                                    maxlength=i18n::USER_NOTE_MAX.to_string()
                                                     rows="4"
+                                                    aria-label=i18n::DETAIL_USER_NOTE_EYEBROW
                                                     placeholder=i18n::DETAIL_USER_NOTE_PLACEHOLDER
                                                     prop:value=move || note_draft.get()
                                                     on:input=move |ev| set_note_draft.set(event_target_value(&ev))
                                                 ></textarea>
+                                                <div class="muted-sm note-count">{move || i18n::note_count(note_draft.get().chars().count())}</div>
                                                 <div class="lesson-actions">
                                                     <button class="btn btn-primary btn-sm" on:click=move |_| {
                                                         save_user_note(guid_for_note.clone());
@@ -4819,7 +4910,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     } else if !has_any_mn {
                                         view! {
                                             <div class="card add-form">
-                                                <button class="accordion-row" on:click=move |_| {
+                                                <button class="accordion-row" aria-expanded="false" on:click=move |_| {
                                                     platform::haptic_tap();
                                                     set_detail_note_open.set(true);
                                                 }>
@@ -4876,32 +4967,8 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 {i18n::DETAIL_MARK_KNOWN}
                                             </button>
                                             <button class="btn btn-primary" style="flex:1.15;" on:click=move |_| {
-                                                let now = platform::now_ms();
-                                                let ev = make_mark_known_event(g_cur_2.clone(), now);
-                                                let mut marked_set = HashSet::new();
-                                                marked_set.insert(g_cur_2.clone());
-                                                set_reviews.update(|r| r.push(ev.clone()));
-                                                let sess_upd = active_session.get_untracked().map(|mut sess| {
-                                                    if prune_session_known_cards(&mut sess, &marked_set) {
-                                                        set_active_session.set(Some(sess.clone()));
-                                                        Ok(sess)
-                                                    } else {
-                                                        let sid = sess.session_id.clone();
-                                                        set_active_session.set(None);
-                                                        Err(sid)
-                                                    }
-                                                });
-                                                spawn_local(async move {
-                                                    let _ = platform::db_insert_reviews_batch(&[ev]).await;
-                                                    if let Some(upd) = sess_upd {
-                                                        match upd {
-                                                            Ok(s) => { let _ = platform::db_save_session(&s).await; }
-                                                            Err(sid) => { let _ = platform::db_finish_session(&sid, now).await; }
-                                                        }
-                                                    }
-                                                });
-                                                set_banner_msg.set(Some(i18n::DETAIL_MARKED_OK.to_string()));
-                                                navigate_detail_to(next_g.clone());
+                                                platform::haptic_tap();
+                                                set_known_confirm.set(Some(KnownConfirmAction::MarkNext(g_cur_2.clone(), next_g.clone())));
                                             }>
                                                 {i18n::DRILL_KNOWN_NEXT}
                                             </button>
@@ -5024,6 +5091,8 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     i18n::DRILL_PATTERN_BADGE
                                 } else if q.qtype == QType::ClozeSentence {
                                     i18n::DRILL_CLOZE_BADGE
+                                } else if sess.session_id.starts_with("fp_missed_") {
+                                    i18n::DRILL_RETRY_BADGE
                                 } else if is_free_practice || q.practice {
                                     i18n::DRILL_FREE_BADGE
                                 } else if q.is_retry {
@@ -5052,11 +5121,11 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 let speak_fb_items = f.speak_items.clone();
                                 let stage = f.new_stage;
                                 let stage_lbl = if stage == 0 {
-                                    i18n::STAGE_NEW
+                                    i18n::STAGE_NEW.to_string()
                                 } else if f.mastered {
-                                    i18n::STAGE_MASTERED
+                                    i18n::STAGE_MASTERED.to_string()
                                 } else {
-                                    i18n::STAGE_LEARNING
+                                    i18n::stage_learning(stage)
                                 };
                                 let ex_jp = f.example_jp.clone();
                                 let ex_id = f.example_id.clone();
@@ -5071,10 +5140,11 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 let is_tap_furi = fmode == "tap" || fmode == "smart";
                                 let word_ctx = f.word_context.clone();
                                 view! {
-                                    <div class=if f.is_correct { "banner banner-success" } else { "banner banner-error" }>
-                                        <span inner_html=if f.is_correct { ICON_CHECK } else { ICON_XCIRCLE }></span>
+                                    <div class=if f.is_correct { "banner banner-success" } else { "banner banner-error" } role="alert">
+                                        <span aria-hidden="true" inner_html=if f.is_correct { ICON_CHECK } else { ICON_XCIRCLE }></span>
                                         <div style="flex:1;min-width:0;">
                                             <div class="banner-title">{if f.is_correct { i18n::DRILL_CORRECT } else { i18n::DRILL_WRONG }}</div>
+                                            {(!f.is_correct && !q.is_retry).then(|| view! { <div class="banner-sub fb-requeue">{i18n::FEEDBACK_REQUEUE}</div> })}
                                             {(!f.is_correct || f.typed_input.is_some()).then(|| {
                                                 let mine = f
                                                     .typed_input
@@ -5318,7 +5388,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                             class="btn btn-secondary btn-sm mt-6"
                                                             on:click=move |_| {
                                                                 platform::haptic_tap();
-                                                                let trimmed: String = tip_save.chars().take(280).collect();
+                                                                let trimmed: String = tip_save.chars().take(i18n::USER_NOTE_MAX).collect();
                                                                 let now = platform::now_ms();
                                                                 let g = g_save.clone();
                                                                 set_user_notes.update(|map| {
@@ -5330,7 +5400,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                                 });
                                                                 set_banner_msg.set(Some(i18n::CONFUSER_SAVED.to_string()));
                                                                 spawn_local(async move {
-                                                                    let _ = platform::db_save_user_note(&g, &trimmed, now).await;
+                                                                    toast_save_err(platform::db_save_user_note(&g, &trimmed, now).await, set_banner_msg);
                                                                 });
                                                             }
                                                         >
@@ -5450,6 +5520,12 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         }}
                                         {ex_jp.map(|jp| {
                                             let speak_ex = strip_furigana(&jp);
+                                            // Only a sentence with hidden readings gets the tap-to-reveal button.
+                                            let furi_hidden = parse_furigana(&jp).iter().any(|seg| {
+                                                seg.reading.is_some()
+                                                    && (fmode == "tap"
+                                                        || should_hide_furigana_for_base(&seg.base, &mastered_k))
+                                            });
                                             view! {
                                                 <div class="divider"></div>
                                                 <div class="row-between">
@@ -5461,7 +5537,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                         <span inner_html=ICON_VOLUME></span>
                                                     </button>
                                                 </div>
-                                                {if is_tap_furi {
+                                                {if is_tap_furi && furi_hidden {
                                                     view! {
                                                         <button
                                                             type="button"
@@ -5518,6 +5594,13 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                             ) {
                                 let trans = q.cloze_translation.clone();
                                 let conj = q.qtype == QType::Conjugation;
+                                let verb_group = conj
+                                    .then(|| conjugation_base(&q.card_guid, &all_cards_untracked()).cloned())
+                                    .flatten()
+                                    .and_then(|b| match word_class(&b) {
+                                        Some(WordClass::Verb(v)) => Some(i18n::verb_group(v)),
+                                        _ => None,
+                                    });
                                 let fmode = furigana_mode();
                                 let mastered_k = mastered_kanji_set();
                                 let furi_rev = furi_revealed.get();
@@ -5550,6 +5633,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 </div>
                                             }.into_any()
                                         }}
+                                        {verb_group.map(|g| view! { <p class="drill-hint verb-group">{g}</p> })}
                                         {trans.map(|tr| view! {
                                             <p class="drill-trans">{tr}</p>
                                         })}
@@ -5683,9 +5767,14 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                             }}
                         </main>
                         {if fb.is_some() {
+                            // Move focus to Lanjut so keyboard and screen-reader users land on the next step.
+                            let next_ref: NodeRef<leptos::html::Button> = NodeRef::new();
+                            next_ref.on_load(|el| {
+                                let _ = el.focus();
+                            });
                             view! {
                                 <div class="footer-cta">
-                                    <button class="btn btn-primary" on:click=on_next_question>
+                                    <button class="btn btn-primary" node_ref=next_ref on:click=on_next_question>
                                         {if is_last { i18n::DRILL_FINISH } else { i18n::DRILL_NEXT }}
                                     </button>
                                 </div>
@@ -5875,13 +5964,12 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                     let cur_size = session_size();
                     let cur_recall = recall_mode();
                     let cur_tts = auto_tts();
-                    let cur_dusk = is_dusk();
+                    let cur_theme = theme_pref();
                     let custom_len = custom_cards.get().len();
 
                     view! {
                         <header class="app-bar">
                             <div class="title-block">
-                                <div class="app-kicker">{i18n::SETTINGS_KICKER}</div>
                                 <h1 class="app-title">{i18n::SETTINGS_TITLE}</h1>
                             </div>
                             <span class="badge">{format!("v{}", i18n::APP_VERSION)}</span>
@@ -5894,7 +5982,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     <div class="seg-group">
                                         {[5_usize, 10, 15, 20].into_iter().map(|n| view! {
                                             <button
-                                                class=if cur_new == n { "seg-btn active" } else { "seg-btn" }
+                                                aria-pressed=if cur_new == n { "true" } else { "false" } class=if cur_new == n { "seg-btn active" } else { "seg-btn" }
                                                 on:click=move |_| update_setting("new_per_day", n.to_string())
                                             >{n}</button>
                                         }).collect_view()}
@@ -5906,7 +5994,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     <div class="seg-group">
                                         {[10_usize, 15, 20, 30].into_iter().map(|n| view! {
                                             <button
-                                                class=if cur_size == n { "seg-btn active" } else { "seg-btn" }
+                                                aria-pressed=if cur_size == n { "true" } else { "false" } class=if cur_size == n { "seg-btn active" } else { "seg-btn" }
                                                 on:click=move |_| update_setting("session_size", n.to_string())
                                             >{i18n::question_count(n)}</button>
                                         }).collect_view()}
@@ -5917,11 +6005,15 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     <div class="setting-lbl">{i18n::SETTINGS_THEME}</div>
                                     <div class="seg-group">
                                         <button
-                                            class=if !cur_dusk { "seg-btn active" } else { "seg-btn" }
+                                            aria-pressed=if cur_theme == "auto" { "true" } else { "false" } class=if cur_theme == "auto" { "seg-btn active" } else { "seg-btn" }
+                                            on:click=move |_| update_setting("theme", "auto".into())
+                                        >{i18n::SETTINGS_THEME_AUTO}</button>
+                                        <button
+                                            aria-pressed=if cur_theme != "auto" && cur_theme != "dusk" { "true" } else { "false" } class=if cur_theme != "auto" && cur_theme != "dusk" { "seg-btn active" } else { "seg-btn" }
                                             on:click=move |_| update_setting("theme", "washi".into())
                                         >{i18n::SETTINGS_THEME_WASHI}</button>
                                         <button
-                                            class=if cur_dusk { "seg-btn active" } else { "seg-btn" }
+                                            aria-pressed=if cur_theme == "dusk" { "true" } else { "false" } class=if cur_theme == "dusk" { "seg-btn active" } else { "seg-btn" }
                                             on:click=move |_| update_setting("theme", "dusk".into())
                                         >{i18n::SETTINGS_THEME_DUSK}</button>
                                     </div>
@@ -5930,7 +6022,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                             </div>
 
                             <div class="setting-group">
-                                <button class="setting-row" on:click=move |_| update_setting("auto_tts", if cur_tts { "0".into() } else { "1".into() })>
+                                <button class="setting-row" role="switch" aria-checked=if cur_tts { "true" } else { "false" } on:click=move |_| update_setting("auto_tts", if cur_tts { "0".into() } else { "1".into() })>
                                     <span>{i18n::SETTINGS_AUTO_TTS}</span>
                                     <span class=if cur_tts { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
                                 </button>
@@ -6075,7 +6167,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 let fold = settings_fold.get();
                                 let n_summary = n_time.clone();
                                 view! {
-                                        <button class="setting-row" on:click=move |_| {
+                                        <button class="setting-row" role="switch" aria-checked=if n_on { "true" } else { "false" } on:click=move |_| {
                                             platform::haptic_tap();
                                             sync_notif_now(
                                                 !n_on,
@@ -6192,7 +6284,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 let busy = ai_busy_test.get();
                                 view! {
                                     <div class="setting-group">
-                                        <button class="setting-row" on:click=move |_| {
+                                        <button class="setting-row" aria-expanded=if adv_open { "true" } else { "false" } on:click=move |_| {
                                             platform::haptic_tap();
                                             set_settings_adv_open.update(|v| *v = !*v);
                                         }>
@@ -6203,34 +6295,34 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                             <div class="setting-block">
                                                 <div class="setting-lbl">{i18n::SETTINGS_SRS_MODE}</div>
                                                 <div class="seg-group">
-                                                    <button class=if cur_srs == SrsMode::Classic { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("srs_mode", "classic".into())>{i18n::SETTINGS_SRS_CLASSIC}</button>
-                                                    <button class=if cur_srs == SrsMode::Fsrs { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("srs_mode", "fsrs".into())>{i18n::SETTINGS_SRS_FSRS}</button>
+                                                    <button aria-pressed=if cur_srs == SrsMode::Classic { "true" } else { "false" } class=if cur_srs == SrsMode::Classic { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("srs_mode", "classic".into())>{i18n::SETTINGS_SRS_CLASSIC}</button>
+                                                    <button aria-pressed=if cur_srs == SrsMode::Fsrs { "true" } else { "false" } class=if cur_srs == SrsMode::Fsrs { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("srs_mode", "fsrs".into())>{i18n::SETTINGS_SRS_FSRS}</button>
                                                 </div>
                                             </div>
-                                            <button class="setting-row" on:click=move |_| update_setting("typing_mode", if cur_typing { "0".into() } else { "1".into() })>
+                                            <button class="setting-row" role="switch" aria-checked=if cur_typing { "true" } else { "false" } on:click=move |_| update_setting("typing_mode", if cur_typing { "0".into() } else { "1".into() })>
                                                 <span>{i18n::SETTINGS_TYPING_MODE}</span>
                                                 <span class=if cur_typing { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
                                             </button>
                                             <div class="setting-block">
                                                 <div class="setting-lbl">{i18n::SETTINGS_FURIGANA}</div>
                                                 <div class="seg-group">
-                                                    <button class=if cur_furi == "smart" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "smart".into())>{i18n::SETTINGS_FURI_SMART}</button>
-                                                    <button class=if cur_furi == "always" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "always".into())>{i18n::SETTINGS_FURI_ALWAYS}</button>
-                                                    <button class=if cur_furi == "tap" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "tap".into())>{i18n::SETTINGS_FURI_TAP}</button>
-                                                    <button class=if cur_furi == "off" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "off".into())>{i18n::SETTINGS_FURI_OFF}</button>
+                                                    <button aria-pressed=if cur_furi == "smart" { "true" } else { "false" } class=if cur_furi == "smart" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "smart".into())>{i18n::SETTINGS_FURI_SMART}</button>
+                                                    <button aria-pressed=if cur_furi == "always" { "true" } else { "false" } class=if cur_furi == "always" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "always".into())>{i18n::SETTINGS_FURI_ALWAYS}</button>
+                                                    <button aria-pressed=if cur_furi == "tap" { "true" } else { "false" } class=if cur_furi == "tap" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "tap".into())>{i18n::SETTINGS_FURI_TAP}</button>
+                                                    <button aria-pressed=if cur_furi == "off" { "true" } else { "false" } class=if cur_furi == "off" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("furigana_mode", "off".into())>{i18n::SETTINGS_FURI_OFF}</button>
                                                 </div>
                                             </div>
                                             <div class="setting-block">
                                                 <div class="setting-lbl">{i18n::SETTINGS_RECALL_FIRST}</div>
                                                 <div class="seg-group">
-                                                    <button class=if cur_recall == "off" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "off".into())>{i18n::SETTINGS_RECALL_OFF}</button>
-                                                    <button class=if cur_recall == "tap" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "tap".into())>{i18n::SETTINGS_RECALL_TAP}</button>
-                                                    <button class=if cur_recall == "2s" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "2s".into())>{i18n::SETTINGS_RECALL_2S}</button>
-                                                    <button class=if cur_recall == "3s" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "3s".into())>{i18n::SETTINGS_RECALL_3S}</button>
+                                                    <button aria-pressed=if cur_recall == "off" { "true" } else { "false" } class=if cur_recall == "off" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "off".into())>{i18n::SETTINGS_RECALL_OFF}</button>
+                                                    <button aria-pressed=if cur_recall == "tap" { "true" } else { "false" } class=if cur_recall == "tap" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "tap".into())>{i18n::SETTINGS_RECALL_TAP}</button>
+                                                    <button aria-pressed=if cur_recall == "2s" { "true" } else { "false" } class=if cur_recall == "2s" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "2s".into())>{i18n::SETTINGS_RECALL_2S}</button>
+                                                    <button aria-pressed=if cur_recall == "3s" { "true" } else { "false" } class=if cur_recall == "3s" { "seg-btn active" } else { "seg-btn" } on:click=move |_| update_setting("recall_mode", "3s".into())>{i18n::SETTINGS_RECALL_3S}</button>
                                                 </div>
                                             </div>
                                         })}
-                                        <button class="setting-row" on:click=move |_| {
+                                        <button class="setting-row" aria-expanded=if ai_open { "true" } else { "false" } on:click=move |_| {
                                             platform::haptic_tap();
                                             set_settings_ai_open.update(|v| *v = !*v);
                                         }>
@@ -6304,7 +6396,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         {stale.then(|| view! {
                                             <div class="setting-block"><div class="muted-sm">{i18n::PACK_REPICK}</div></div>
                                         })}
-                                        <button class="setting-row" on:click=move |_| update_setting(KEY_DECK_ONLY, if on { "0".into() } else { "1".into() })>
+                                        <button class="setting-row" role="switch" aria-checked=if on { "true" } else { "false" } on:click=move |_| update_setting(KEY_DECK_ONLY, if on { "0".into() } else { "1".into() })>
                                             <span>{i18n::PACK_DECK_ONLY}</span>
                                             <span class=if on { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
                                         </button>
@@ -6362,7 +6454,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         None => i18n::AUTO_BACKUP_NEVER.to_string(),
                                     };
                                     view! {
-                                        <button class="setting-row" on:click=move |_| update_setting(KEY_AUTO_BACKUP, if on { "0".into() } else { "1".into() })>
+                                        <button class="setting-row" role="switch" aria-checked=if on { "true" } else { "false" } on:click=move |_| update_setting(KEY_AUTO_BACKUP, if on { "0".into() } else { "1".into() })>
                                             <span>{i18n::AUTO_BACKUP_TOGGLE}</span>
                                             <span class=if on { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
                                         </button>
@@ -6396,7 +6488,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 {move || {
                                     let on = settings.with(|map| map.get(KEY_UPDATE_CHECK).is_none_or(|v| v != "0"));
                                     view! {
-                                        <button class="setting-row" on:click=move |_| update_setting(KEY_UPDATE_CHECK, if on { "0".into() } else { "1".into() })>
+                                        <button class="setting-row" role="switch" aria-checked=if on { "true" } else { "false" } on:click=move |_| update_setting(KEY_UPDATE_CHECK, if on { "0".into() } else { "1".into() })>
                                             <span>{i18n::UPDATE_TOGGLE}</span>
                                             <span class=if on { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
                                         </button>
@@ -6613,7 +6705,6 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 <span inner_html=ICON_BACK></span>
                             </button>
                             <div class="title-block" style="flex:1;min-width:0;">
-                                <div class="app-kicker">{i18n::COMMUTE_KICKER}</div>
                                 <h1 class="app-title">{i18n::COMMUTE_TITLE}</h1>
                             </div>
                             <span class="badge">
@@ -6709,9 +6800,9 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 <div class="setting-block">
                                     <div class="setting-lbl">{i18n::COMMUTE_SOURCE}</div>
                                     <div class="seg-group">
-                                        <button class=if src_kind == "learned" { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_commute_source_kind.set("learned".into())>{i18n::COMMUTE_SOURCE_LEARNED}</button>
-                                        <button class=if src_kind == "lesson" { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_commute_source_kind.set("lesson".into())>{i18n::COMMUTE_SOURCE_LESSON}</button>
-                                        <button class=if src_kind == "leech" { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_commute_source_kind.set("leech".into())>{i18n::COMMUTE_SOURCE_LEECH}</button>
+                                        <button aria-pressed=if src_kind == "learned" { "true" } else { "false" } class=if src_kind == "learned" { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_commute_source_kind.set("learned".into())>{i18n::COMMUTE_SOURCE_LEARNED}</button>
+                                        <button aria-pressed=if src_kind == "lesson" { "true" } else { "false" } class=if src_kind == "lesson" { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_commute_source_kind.set("lesson".into())>{i18n::COMMUTE_SOURCE_LESSON}</button>
+                                        <button aria-pressed=if src_kind == "leech" { "true" } else { "false" } class=if src_kind == "leech" { "seg-btn active" } else { "seg-btn" } on:click=move |_| set_commute_source_kind.set("leech".into())>{i18n::COMMUTE_SOURCE_LEECH}</button>
                                     </div>
                                     {(src_kind == "lesson").then(|| {
                                         let cur_val = effective_les.clone();
@@ -6762,7 +6853,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                     {[(0.85_f32, "0.85x"), (1.0_f32, "1.0x"), (1.2_f32, "1.2x")].into_iter().map(|(r, lbl)| {
                                                         let active = (cur_rate - r).abs() < 0.05;
                                                         view! {
-                                                            <button class=if active { "seg-btn active" } else { "seg-btn" } on:click=move |_| {
+                                                            <button aria-pressed=if active { "true" } else { "false" } class=if active { "seg-btn active" } else { "seg-btn" } on:click=move |_| {
                                                                 set_commute_rate.set(r);
                                                                 push_live_cfg(r, cur_id_rate, cur_pause, cur_rep, cur_ex, cur_timer);
                                                             }>{lbl}</button>
@@ -6777,7 +6868,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                     {[(1.0_f32, "1.0x"), (1.2_f32, "1.2x"), (1.4_f32, "1.4x"), (1.6_f32, "1.6x")].into_iter().map(|(ir, lbl)| {
                                                         let active = (cur_id_rate - ir).abs() < 0.05;
                                                         view! {
-                                                            <button class=if active { "seg-btn active" } else { "seg-btn" } on:click=move |_| {
+                                                            <button aria-pressed=if active { "true" } else { "false" } class=if active { "seg-btn active" } else { "seg-btn" } on:click=move |_| {
                                                                 update_setting("commute_id_rate", format!("{ir:.1}"));
                                                                 push_live_cfg(cur_rate, ir, cur_pause, cur_rep, cur_ex, cur_timer);
                                                             }>{lbl}</button>
@@ -6791,7 +6882,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 <div class="seg-group">
                                                     {[(2000_u32, i18n::COMMUTE_PAUSE_2), (2500_u32, i18n::COMMUTE_PAUSE_2_5), (3000_u32, i18n::COMMUTE_PAUSE_3), (4000_u32, i18n::COMMUTE_PAUSE_4)].into_iter().map(|(ms, lbl)| {
                                                         view! {
-                                                            <button class=if cur_pause == ms { "seg-btn active" } else { "seg-btn" } on:click=move |_| {
+                                                            <button aria-pressed=if cur_pause == ms { "true" } else { "false" } class=if cur_pause == ms { "seg-btn active" } else { "seg-btn" } on:click=move |_| {
                                                                 set_commute_pause_ms.set(ms);
                                                                 push_live_cfg(cur_rate, cur_id_rate, ms, cur_rep, cur_ex, cur_timer);
                                                             }>{lbl}</button>
@@ -6804,11 +6895,11 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 <div class="setting-lbl">{i18n::COMMUTE_REPEAT}</div>
                                                 <div class="ai-btn-row">
                                                     <div class="seg-group" style="flex:1;">
-                                                        <button class=if cur_rep == 1 { "seg-btn active" } else { "seg-btn" } on:click=move |_| {
+                                                        <button aria-pressed=if cur_rep == 1 { "true" } else { "false" } class=if cur_rep == 1 { "seg-btn active" } else { "seg-btn" } on:click=move |_| {
                                                             set_commute_repeat_jp.set(1);
                                                             push_live_cfg(cur_rate, cur_id_rate, cur_pause, 1, cur_ex, cur_timer);
                                                         }>{i18n::COMMUTE_REPEAT_1}</button>
-                                                        <button class=if cur_rep == 2 { "seg-btn active" } else { "seg-btn" } on:click=move |_| {
+                                                        <button aria-pressed=if cur_rep == 2 { "true" } else { "false" } class=if cur_rep == 2 { "seg-btn active" } else { "seg-btn" } on:click=move |_| {
                                                             set_commute_repeat_jp.set(2);
                                                             push_live_cfg(cur_rate, cur_id_rate, cur_pause, 2, cur_ex, cur_timer);
                                                         }>{i18n::COMMUTE_REPEAT_2}</button>
@@ -6816,7 +6907,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                     <div class="seg-group" style="flex:1.4;">
                                                         {[(0_u32, i18n::COMMUTE_TIMER_OFF), (30_u32, "30m"), (60_u32, "60m")].into_iter().map(|(tm, lbl)| {
                                                             view! {
-                                                                <button class=if cur_timer == tm { "seg-btn active" } else { "seg-btn" } on:click=move |_| {
+                                                                <button aria-pressed=if cur_timer == tm { "true" } else { "false" } class=if cur_timer == tm { "seg-btn active" } else { "seg-btn" } on:click=move |_| {
                                                                     set_commute_timer_min.set(tm);
                                                                     push_live_cfg(cur_rate, cur_id_rate, cur_pause, cur_rep, cur_ex, tm);
                                                                 }>{lbl}</button>
@@ -6826,7 +6917,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 </div>
                                             </div>
 
-                                            <button class="setting-row" on:click=move |_| {
+                                            <button class="setting-row" role="switch" aria-checked=if cur_ex { "true" } else { "false" } on:click=move |_| {
                                                 let next = !cur_ex;
                                                 set_commute_include_ex.set(next);
                                                 push_live_cfg(cur_rate, cur_id_rate, cur_pause, cur_rep, next, cur_timer);
@@ -6834,7 +6925,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 <span>{i18n::COMMUTE_EXAMPLES}</span>
                                                 <span class=if cur_ex { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
                                             </button>
-                                            <button class="setting-row" on:click=move |_| {
+                                            <button class="setting-row" role="switch" aria-checked=if cur_quiz { "true" } else { "false" } on:click=move |_| {
                                                 let next = !cur_quiz;
                                                 update_setting(KEY_COMMUTE_QUIZ, if next { "1".into() } else { "0".into() });
                                                 let live = commute_state.get_untracked().active;
@@ -6843,7 +6934,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 <span>{i18n::COMMUTE_QUIZ}</span>
                                                 <span class=if cur_quiz { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
                                             </button>
-                                            <button class="setting-row" on:click=move |_| set_commute_shuffle.update(|v| *v = !*v)>
+                                            <button class="setting-row" role="switch" aria-checked=if cur_shuf { "true" } else { "false" } on:click=move |_| set_commute_shuffle.update(|v| *v = !*v)>
                                                 <span>{i18n::COMMUTE_SHUFFLE}</span>
                                                 <span class=if cur_shuf { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
                                             </button>
@@ -6880,7 +6971,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                     view! {
                         <header class="app-bar">
                             <div class="app-bar-left">
-                                <button class="icon-btn" on:click=move |_| set_screen.set(Screen::Settings)>
+                                <button class="icon-btn" aria-label=i18n::ACTION_BACK on:click=move |_| set_screen.set(Screen::Settings)>
                                     <span inner_html=ICON_BACK></span>
                                 </button>
                                 <h1 class="app-title">{i18n::CSV_TITLE}</h1>
@@ -6994,7 +7085,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 <span inner_html=ICON_HEADPHONES></span>
                                 <span class="mini-label">{format!("{label} ({}/{})", st.index + 1, st.total)}</span>
                             </button>
-                            <button class="mini-btn" on:click=move |_| {
+                            <button class="mini-btn" aria-label=if st.playing { i18n::MINI_PAUSE } else { i18n::MINI_PLAY } on:click=move |_| {
                                 platform::haptic_tap();
                                 if st.playing {
                                     spawn_local(async move { platform::commute_pause().await; });
@@ -7002,7 +7093,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     spawn_local(async move { platform::commute_resume().await; });
                                 }
                             }>{if st.playing { "⏸" } else { "▶" }}</button>
-                            <button class="mini-btn" on:click=move |_| {
+                            <button class="mini-btn" aria-label=i18n::MINI_STOP on:click=move |_| {
                                 platform::haptic_tap();
                                 spawn_local(async move { platform::commute_stop().await; });
                             }>"✕"</button>
@@ -7016,6 +7107,12 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                         i18n::KNOWN_ONE_TITLE.to_string(),
                         i18n::KNOWN_ONE_BODY.to_string(),
                         i18n::DETAIL_MARK_KNOWN.to_string(),
+                        false,
+                    ),
+                    KnownConfirmAction::MarkNext(..) => (
+                        i18n::KNOWN_ONE_TITLE.to_string(),
+                        i18n::KNOWN_ONE_BODY.to_string(),
+                        i18n::DRILL_KNOWN_NEXT.to_string(),
                         false,
                     ),
                     KnownConfirmAction::Mark(g) => (
@@ -7128,7 +7225,7 @@ input, textarea, .selectable { -webkit-user-select: text; user-select: text; -we
   --primary: #2B57B8; --primary-edge: #1C3D8A; --on-primary: #FFFFFF; --accent-text: #234AA0; --indicator: #3666CF;
   --ok: #1E7A56; --ok-edge: #13583D; --ok-bg: #E4F4ED; --ok-text: #14533A;
   --err: #C63636; --err-edge: #932222; --err-bg: #FBEAEA; --err-text: #8F1F1F;
-  --learn-bg: #EBF1FD; --learn-border: #7CA0E8;
+  --learn-bg: #EBF1FD; --learn-border: #7CA0E8; --live-dot: #4ADE80;
 }
 .theme-dusk {
   --bg: #0E131D; --surface: #161E2E; --alt: #202B40;
@@ -7136,7 +7233,7 @@ input, textarea, .selectable { -webkit-user-select: text; user-select: text; -we
   --primary: #3D6EE6; --primary-edge: #254BB0; --on-primary: #FFFFFF; --accent-text: #8AB0FF; --indicator: #6B9BFF;
   --ok: #2FA372; --ok-edge: #1D734F; --ok-bg: #132B23; --ok-text: #7BE0B3;
   --err: #E05252; --err-edge: #9F2B2B; --err-bg: #2D171A; --err-text: #FFA0A0;
-  --learn-bg: #1B2945; --learn-border: #4C7BF0;
+  --learn-bg: #1B2945; --learn-border: #4C7BF0; --live-dot: #4ADE80;
 }
 .app-shell {
   min-height: 100vh; height: 100vh; display: flex; flex-direction: column;
@@ -7150,10 +7247,6 @@ input, textarea, .selectable { -webkit-user-select: text; user-select: text; -we
 }
 .app-bar-left { display: flex; align-items: center; gap: 8px; }
 .title-block { display: flex; flex-direction: column; gap: 2px; }
-.app-kicker {
-  font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
-  color: var(--accent-text); text-transform: uppercase; line-height: 1.2;
-}
 .app-title { font-size: 22px; font-weight: 800; letter-spacing: -0.025em; margin: 0; line-height: 1.15; }
 .badge { padding: 5px 10px; border-radius: 999px; background: var(--alt); color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
 .content { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
@@ -7161,7 +7254,7 @@ input, textarea, .selectable { -webkit-user-select: text; user-select: text; -we
 .card { background: var(--surface); border: 1px solid var(--border); border-bottom: 3px solid var(--surface-edge); border-radius: 14px; padding: 16px; }
 .card-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
 .card-title-sm { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
-.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.eyebrow { font-size: 13px; font-weight: 700; color: var(--muted); }
 .accent-text { color: var(--accent-text); }
 .muted { color: var(--muted); font-size: 14px; }
 .muted-sm { color: var(--muted); font-size: 13px; }
@@ -7214,6 +7307,14 @@ input, textarea, .selectable { -webkit-user-select: text; user-select: text; -we
 .progress-link .progress-track { display: block; }
 .progress-link-cta { display: inline-flex; align-items: center; font-size: 12px; font-weight: 600; }
 .heat-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; }
+.heat-wrap { display: flex; gap: 6px; align-items: stretch; }
+.heat-wrap .heat-grid { flex: 1; min-width: 0; }
+.heat-days { display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; font-size: 11px; color: var(--muted); width: 24px; }
+.heat-days span { display: flex; align-items: center; }
+.heat-legend { display: flex; align-items: center; justify-content: flex-end; gap: 3px; margin-top: 8px; font-size: 11px; color: var(--muted); }
+.heat-legend .heat-cell { width: 12px; aspect-ratio: 1; }
+.heat-legend span:first-child { margin-right: 3px; }
+.heat-legend span:last-child { margin-left: 3px; }
 .heat-cell { aspect-ratio: 1; border-radius: 3px; background: var(--alt); }
 .heat-1, .heat-2, .heat-3, .heat-4 { background: var(--indicator); }
 .heat-1 { opacity: 0.3; }
@@ -7232,7 +7333,7 @@ input, textarea, .selectable { -webkit-user-select: text; user-select: text; -we
 .leech-sub { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .compact-drill-card { padding: 12px 14px; }
 .legend-inline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.accordion-row { width: 100%; border: none; background: transparent; padding: 2px 0; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font: inherit; font-size: 14px; text-align: left; }
+.accordion-row { width: 100%; min-height: 44px; border: none; background: transparent; padding: 0; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font: inherit; font-size: 14px; text-align: left; }
 .btn-ghost-sm { border: none; background: transparent; color: var(--accent-text); font: inherit; font-size: 12px; font-weight: 700; padding: 4px 6px; cursor: pointer; }
 .has-mini-player .content { padding-bottom: 90px; }
 .commute-hero { padding: 18px 16px; }
@@ -7241,11 +7342,11 @@ input, textarea, .selectable { -webkit-user-select: text; user-select: text; -we
 .commute-btn { width: 54px; height: 54px; border-radius: 999px; border: 1px solid var(--border); border-bottom: 3px solid var(--surface-edge); background: var(--bg); color: var(--ink); font-size: 20px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .commute-btn:disabled { opacity: 0.4; }
 .commute-play-btn { width: 72px; height: 72px; border-radius: 999px; border: none; border-bottom: 4px solid var(--primary-edge); background: var(--primary); color: var(--on-primary); font-size: 28px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(34, 65, 166, 0.30); }
-.mini-player { position: fixed; left: 12px; right: 12px; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); z-index: 45; background: var(--primary); color: var(--on-primary); border-bottom: 3px solid var(--primary-edge); border-radius: 14px; padding: 8px 10px; display: flex; align-items: center; gap: 6px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28); }
+.mini-player { position: fixed; left: 12px; right: 12px; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); z-index: 45; background: var(--primary); color: var(--on-primary); border-bottom: 3px solid var(--primary-edge); border-radius: 14px; padding: 6px 10px; display: flex; align-items: center; gap: 6px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28); }
 .mini-player-main { flex: 1; min-width: 0; border: none; background: transparent; color: inherit; display: flex; align-items: center; gap: 8px; cursor: pointer; text-align: left; font: inherit; padding: 4px; }
-.mini-dot { width: 8px; height: 8px; border-radius: 999px; background: #4ade80; flex-shrink: 0; }
+.mini-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--live-dot); flex-shrink: 0; }
 .mini-label { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mini-btn { min-width: 36px; height: 36px; border-radius: 10px; border: none; background: rgba(255,255,255,0.2); color: var(--on-primary); font-size: 15px; cursor: pointer; flex-shrink: 0; }
+.mini-btn { min-width: 44px; height: 44px; border-radius: 10px; border: none; background: rgba(255,255,255,0.2); color: var(--on-primary); font-size: 15px; cursor: pointer; flex-shrink: 0; }
 .hero-card { text-align: center; padding: 22px 16px; }
 .hero-kana { font-size: 64px; font-weight: 700; line-height: 1.25; margin-top: 10px; }
 .hero-kana-sm { font-size: 32px; line-height: 1.4; }
@@ -7263,9 +7364,10 @@ ruby { ruby-align: center; }
 .drill-ins { margin: 0; font-size: 14px; font-weight: 500; color: var(--muted); }
 .drill-hint { margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
 .cloze-stage .drill-hint { text-align: left; }
+.conj-stage .verb-group { text-align: center; }
 .drill-trans { margin: 0; font-size: 14px; color: var(--muted); }
 .recall-wrap { display: flex; flex-direction: column; gap: 8px; }
-.drill-content .eyebrow { text-transform: none; letter-spacing: 0; font-size: 12px; }
+.drill-content .eyebrow { font-size: 12px; }
 button.furi-tap-box, button.particle-sentence { display: block; width: 100%; color: inherit; text-align: inherit; font-family: inherit; }
 button.particle-sentence { background: transparent; border: 0; padding: 0; }
 :focus-visible { outline: 2px solid var(--indicator); outline-offset: 2px; }
@@ -7354,8 +7456,8 @@ button.particle-sentence { background: transparent; border: 0; padding: 0; }
 }
 .lesson-meta { flex: 1; min-width: 0; }
 .lesson-eyebrow {
-  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
-  color: var(--muted); text-transform: uppercase; margin-bottom: 2px;
+  font-size: 12px; font-weight: 700;
+  color: var(--muted); margin-bottom: 2px;
 }
 .lesson-topic {
   font-size: 15px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em;
@@ -7375,6 +7477,7 @@ button.particle-sentence { background: transparent; border: 0; padding: 0; }
   font-family: inherit; font-size: 14px; line-height: 1.45; resize: vertical; outline: none;
 }
 .note-area:focus { border-color: var(--indicator); }
+.note-count { text-align: right; margin-top: 4px; }
 .furi-tap-box { cursor: pointer; padding: 11px 12px 9px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); line-height: 1.9; overflow-wrap: anywhere; }
 .particle-card { display: flex; flex-direction: column; border-bottom: 1px solid var(--border); }
 .particle-glyph { flex: 0 0 auto; min-width: 32px; font-size: 28px; font-weight: 700; line-height: 1.25; color: var(--accent-text); }
@@ -7399,7 +7502,7 @@ ruby rt { font-size: max(0.55em, 10px); color: var(--accent-text); font-weight: 
 .ai-btn-row { display: flex; gap: 10px; }
 .btn-sm { min-height: 44px; font-size: 13px; padding: 0 12px; }
 .floating-toast {
-  position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom, 16px) + 76px);
+  position: fixed; left: 16px; right: 16px; top: calc(env(safe-area-inset-top, 12px) + 8px);
   z-index: 120; border-radius: 12px; padding: 12px 14px; border: 1px solid;
   display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600;
   cursor: pointer; line-height: 1.35;
@@ -7409,7 +7512,6 @@ ruby rt { font-size: max(0.55em, 10px); color: var(--accent-text); font-weight: 
 .toast-info { background: var(--surface); border-color: var(--indicator); color: var(--ink); }
 .toast-x { font-size: 18px; line-height: 1; opacity: 0.7; flex-shrink: 0; }
 body.kb-open .bottom-nav { display: none; }
-body.kb-open .floating-toast { bottom: 12px; }
 .back-pill {
   align-self: flex-start; min-height: 40px; padding: 0 14px; border-radius: 999px;
   background: var(--surface); border: 1px solid var(--border); border-bottom: 2px solid var(--surface-edge);
@@ -7421,7 +7523,7 @@ body.kb-open .floating-toast { bottom: 12px; }
 .banner-title { font-size: 15px; font-weight: 700; }
 .banner-sub { font-size: 13px; margin-top: 2px; }
 .banner-info { background: var(--surface); border: 1px solid var(--indicator); border-radius: 10px; padding: 10px 12px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.icon-mini { border: 0; background: transparent; color: var(--muted); font-size: 18px; min-width: 32px; min-height: 32px; cursor: pointer; }
+.icon-mini { border: 0; background: transparent; color: var(--muted); font-size: 18px; min-width: 44px; min-height: 44px; cursor: pointer; }
 .footer-cta { padding: 8px 20px calc(env(safe-area-inset-bottom, 16px) + 12px); display: flex; flex-direction: column; gap: 10px; }
 .bottom-safe { height: env(safe-area-inset-bottom, 16px); flex: 0 0 auto; }
 .bottom-nav {
@@ -7434,19 +7536,21 @@ body.kb-open .floating-toast { bottom: 12px; }
   background: var(--surface); border: 1px solid var(--border);
   display: flex; align-items: center; gap: 10px; color: var(--muted);
 }
+.search-box:focus-within { border-color: var(--indicator); box-shadow: 0 0 0 2px var(--indicator); }
 .search-box input {
   border: 0; background: transparent; color: var(--ink);
   font-size: 14px; width: 100%; outline: none; min-height: 44px;
 }
 .card-row {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 12px 14px; border-radius: 12px;
+  padding: 8px 14px; min-height: 64px; border-radius: 12px;
   background: var(--surface); border: 1px solid var(--border);
   cursor: pointer; width: 100%; text-align: left; color: inherit;
 }
 .row-term { font-size: 19px; font-weight: 700; }
-.row-meaning { font-size: 13px; margin: 2px 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-meaning { font-size: 13px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.row-stage { flex-direction: column; align-items: flex-end; gap: 4px; margin: 0; }
 .danger-text { color: var(--err-text); }
 .danger-btn { background: var(--err); color: var(--on-primary); }
 .nav-tab {
@@ -7461,7 +7565,7 @@ body.kb-open .floating-toast { bottom: 12px; }
 .setting-lbl { font-size: 14px; font-weight: 500; }
 .seg-group { display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
 .seg-btn {
-  flex: 1; min-width: 0; min-height: 40px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent;
+  flex: 1; min-width: 0; min-height: 44px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent;
   color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -7483,7 +7587,7 @@ body.kb-open .floating-toast { bottom: 12px; }
 .static-row { cursor: default; }
 .setting-val { font-size: 13px; font-weight: 600; color: var(--accent-text); }
 .switch {
-  width: 48px; height: 28px; border-radius: 999px; background: var(--alt); border: 1px solid var(--border);
+  width: 48px; height: 28px; border-radius: 999px; background: var(--alt); border: 1px solid var(--muted);
   padding: 2px; display: inline-flex; align-items: center; flex-shrink: 0; transition: background 140ms ease;
 }
 .switch.on { background: var(--primary); border-color: var(--primary); }
@@ -7542,10 +7646,10 @@ body.kb-open .floating-toast { bottom: 12px; }
 .confuser-mean { font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.3; }
 .detail-nav-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 6px 10px;
+  padding: 0;
 }
 .detail-nav-btn {
-  min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border);
+  min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border);
   background: var(--bg); color: var(--accent-text); font-size: 12px; font-weight: 700; cursor: pointer;
 }
 .detail-nav-btn:disabled { opacity: 0.38; cursor: default; }
@@ -7602,7 +7706,7 @@ body.kb-open .floating-toast { bottom: 12px; }
   color: var(--on-primary); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
 }
 .select-pill {
-  min-height: 34px; padding: 0 12px; border-radius: 999px;
+  min-height: 44px; padding: 0 12px; border-radius: 999px;
   border: 1px solid var(--border); background: var(--surface);
   color: var(--accent-text); font-size: 12px; font-weight: 700; cursor: pointer;
 }
@@ -7644,3 +7748,17 @@ body.kb-open .floating-toast { bottom: 12px; }
 svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 svg.ic-sm { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 "#;
+
+#[cfg(test)]
+mod tests {
+    use super::resume_label;
+    use crate::i18n;
+
+    #[test]
+    fn resume_label_names_the_session_kind() {
+        assert_eq!(resume_label("fp_missed_1"), i18n::HOME_RESUME_MISSED);
+        assert_eq!(resume_label("fp_1"), i18n::HOME_RESUME_FREE);
+        assert_eq!(resume_label("listen_1"), i18n::HOME_RESUME_LISTEN);
+        assert_eq!(resume_label("s_1"), i18n::HOME_RESUME_EYEBROW_BTN);
+    }
+}

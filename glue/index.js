@@ -561,14 +561,27 @@ if (isNative) {
 
 // Accurate Android WebView soft-keyboard detector via viewport height (never gets stuck on blur)
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  let maxViewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const viewportH = () => (window.visualViewport ? window.visualViewport.height : window.innerHeight);
+  let maxViewportH = viewportH();
+  // Only a focused text field can open the soft keyboard; a shrink without one (split screen,
+  // display-size change) must not hide the bottom nav.
+  const isEditing = () => {
+    const el = document.activeElement;
+    return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+  };
   const syncKeyboardClass = () => {
-    const curH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-    if (curH > maxViewportH) maxViewportH = curH;
-    const isKbOpen = maxViewportH - curH > 150;
+    const curH = viewportH();
+    if (curH > maxViewportH || !isEditing()) maxViewportH = curH;
+    const isKbOpen = isEditing() && maxViewportH - curH > 150;
     document.body.classList.toggle('kb-open', isKbOpen);
   };
   window.addEventListener('resize', syncKeyboardClass);
+  window.addEventListener('orientationchange', () => {
+    maxViewportH = viewportH();
+    syncKeyboardClass();
+  });
+  document.addEventListener('focusin', syncKeyboardClass);
+  document.addEventListener('focusout', () => setTimeout(syncKeyboardClass, 0));
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', syncKeyboardClass);
   }

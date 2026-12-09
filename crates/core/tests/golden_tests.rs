@@ -1255,6 +1255,7 @@ fn golden_v0100_progress_stats() {
     assert_eq!(st.heat.last(), Some(&1));
     assert_eq!(st.heat[st.heat.len() - 2], 2);
     assert_eq!(st.retention_pct, Some(50));
+    assert_eq!(st.retention_n, 4);
     assert_eq!(st.leeches, vec![(b.to_string(), 2)]);
     // `b` is stage 1 (due in 1 day from yesterday = today); `a` is stage 2 (due in 3 days).
     assert_eq!(st.forecast, [1, 0, 0, 1, 0, 0, 0]);
