@@ -1,7 +1,8 @@
 //! Progres tab (v0.10.0, D-033). Pure view over `kotodama_core::stats`.
 
+use crate::components::empty_state;
 use crate::i18n::{self, fmt_num};
-use crate::{ICON_CHEVRON, platform};
+use crate::{ICON_CHEVRON, illustrations, platform};
 use kotodama_core::card::{Card, Kind, ReviewEvent};
 use kotodama_core::srs::{SrsMode, local_day_index};
 use kotodama_core::stats::{
@@ -32,6 +33,17 @@ pub fn confused_key(guid: &str) -> String {
 const KEY_JLPT_DATE_N5: &str = "jlpt_target_date";
 const KEY_JLPT_DATE_N4: &str = "jlpt_target_date_n4";
 pub const KEY_JLPT_LEVEL: &str = "jlpt_target_level";
+
+/// `(include_n4, exam day)` from settings: the level picked in Progres and its date, if set.
+pub fn exam_target(settings: &BTreeMap<String, String>) -> (bool, Option<i64>) {
+    let n4 = settings.get(KEY_JLPT_LEVEL).is_some_and(|v| v == "N4");
+    let key = if n4 {
+        KEY_JLPT_DATE_N4
+    } else {
+        KEY_JLPT_DATE_N5
+    };
+    (n4, settings.get(key).and_then(|d| parse_iso_day(d)))
+}
 
 /// Exam countdown card, one target date per level; `on_set(key, value)` persists the date and level.
 pub fn target_card<F>(
@@ -138,7 +150,6 @@ where
     let header = view! {
         <header class="app-bar">
             <div class="title-block">
-                <div class="app-kicker">{i18n::PROGRESS_KICKER}</div>
                 <h1 class="app-title">{i18n::NAV_PROGRESS}</h1>
             </div>
         </header>
@@ -148,11 +159,13 @@ where
         return view! {
             {header}
             <main class="content">
-                <div class="card">
-                    <div class="card-title">{i18n::PROGRESS_EMPTY_TITLE}</div>
-                    <div class="muted-sm">{i18n::PROGRESS_EMPTY_SUB}</div>
-                    <button class="btn btn-primary mt-14" on:click=move |_| on_start()>{i18n::HOME_START_DRILL}</button>
-                </div>
+                {empty_state(
+                    illustrations::ILL_RAIL,
+                    200,
+                    i18n::PROGRESS_EMPTY_TITLE,
+                    i18n::PROGRESS_EMPTY_SUB,
+                    Some((i18n::HOME_START_DRILL, Box::new(on_start))),
+                )}
                 {target}
             </main>
         }
@@ -213,8 +226,10 @@ where
         .collect_view();
 
     let retention = match stats.retention_pct {
-        Some(p) if srs_mode == SrsMode::Fsrs => i18n::retention_with_target(p, FSRS_TARGET_PCT),
-        Some(p) => format!("{p}%"),
+        Some(p) if srs_mode == SrsMode::Fsrs => {
+            i18n::retention_with_target(p, FSRS_TARGET_PCT, stats.retention_n)
+        }
+        Some(p) => i18n::retention_plain(p, stats.retention_n),
         None => i18n::PROGRESS_NO_DATA.to_string(),
     };
 
@@ -290,13 +305,7 @@ where
     view! {
         {header}
         <main class="content">
-            <div class="card">
-                <div class="row-between">
-                    <span class="eyebrow">{i18n::PROGRESS_ACTIVITY}</span>
-                    <span class="muted-sm accent-text">{i18n::streak_best(stats.streak, stats.best_streak)}</span>
-                </div>
-                <div class="heat-grid mt-10" role="img" aria-label=heat_label>{heat_cells}</div>
-            </div>
+            {target}
             <div class="card">
                 <div class="eyebrow">{i18n::PROGRESS_FORECAST}</div>
                 <div class="fc-row mt-10">{bars}</div>
@@ -321,7 +330,23 @@ where
             })}
             {pairs_card}
             {particle_card}
-            {target}
+            <div class="card">
+                <div class="row-between">
+                    <span class="eyebrow">{i18n::PROGRESS_ACTIVITY}</span>
+                    <span class="muted-sm accent-text">{i18n::streak_best(stats.streak, stats.best_streak)}</span>
+                </div>
+                <div class="heat-wrap mt-10">
+                    <div class="heat-days" aria-hidden="true">
+                        <span>{i18n::HEAT_DAY_MON}</span><span></span><span>{i18n::HEAT_DAY_WED}</span><span></span><span>{i18n::HEAT_DAY_FRI}</span><span></span><span></span>
+                    </div>
+                    <div class="heat-grid" role="img" aria-label=heat_label>{heat_cells}</div>
+                </div>
+                <div class="heat-legend" aria-hidden="true">
+                    <span>{i18n::HEAT_LESS}</span>
+                    <i class="heat-cell"></i><i class="heat-cell heat-1"></i><i class="heat-cell heat-2"></i><i class="heat-cell heat-3"></i><i class="heat-cell heat-4"></i>
+                    <span>{i18n::HEAT_MORE}</span>
+                </div>
+            </div>
         </main>
     }
     .into_any()

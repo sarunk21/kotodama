@@ -30,7 +30,7 @@ pub fn n5_particle_guides() -> &'static [ParticleGuide] {
             romaji: "wa",
             role_id: "Penanda topik kalimat",
             example_furigana: "{私|わたし}は{学生|がくせい}です。",
-            example_id: "Saya adalah pelajar.",
+            example_id: "Saya pelajar.",
         },
         ParticleGuide {
             particle: "が",

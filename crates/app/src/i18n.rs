@@ -3,10 +3,7 @@
 use std::fmt::Display;
 
 pub const APP_NAME: &str = "Kotodama";
-pub const APP_VERSION: &str = "0.12.0";
-pub const HOME_KICKER: &str = "ことだま · LATIHAN HARIAN";
-pub const BROWSE_KICKER: &str = "探索 · KOLEKSI KARTU";
-pub const SETTINGS_KICKER: &str = "設定 · PREFERENSI";
+pub const APP_VERSION: &str = "0.12.1";
 
 // Bottom navigation (4 tabs)
 pub const NAV_HOME: &str = "Beranda";
@@ -15,7 +12,6 @@ pub const NAV_PROGRESS: &str = "Progres";
 pub const NAV_SETTINGS: &str = "Pengaturan";
 
 // Kana script sub-filter
-pub const KANA_ALL: &str = "Semua";
 pub const KANA_HIRA: &str = "Hiragana";
 pub const KANA_KATA: &str = "Katakana";
 
@@ -25,9 +21,11 @@ pub const BROWSE_SEARCH_PLACEHOLDER: &str = "Cari kata, bacaan, romaji, arti…"
 pub const BROWSE_FILTER_ALL: &str = "Semua";
 pub const BROWSE_FILTER_LEECH: &str = "Lemah";
 pub const BROWSE_LOAD_MORE: &str = "Muat 50 kartu lagi";
+pub const BROWSE_EMPTY_LEECH: &str =
+    "Belum ada kartu lemah. Kartu yang sering salah muncul di sini.";
 pub const BROWSE_EMPTY: &str = "Tidak ada kartu yang cocok. Coba kata atau arti lain.";
 pub const DETAIL_TITLE: &str = "Detail Kartu";
-pub const DETAIL_MEANING: &str = "ARTI";
+pub const DETAIL_MEANING: &str = "Arti";
 pub const DETAIL_RESET_DUE: &str = "Ulangi di sesi berikutnya";
 pub const DETAIL_RESET_DUE_OK: &str = "Kartu akan muncul lagi di sesi berikutnya.";
 pub const DETAIL_MARK_KNOWN: &str = "Tandai hafal";
@@ -51,9 +49,14 @@ pub const DETAIL_USER_NOTE_EYEBROW: &str = "Cerita Saya";
 pub const DETAIL_BUILTIN_MNEMONIC_EYEBROW: &str = "Cara mengingat";
 pub const DRILL_RELATED_KOTOBA_EYEBROW: &str = "Contoh kotoba";
 pub const DETAIL_USER_NOTE_PLACEHOLDER: &str =
-    "Tulis satu kalimat cerita untuk mengingat kartu ini (maks. 280 karakter)…";
+    "Tulis satu kalimat cerita untuk mengingat kartu ini…";
 pub const DETAIL_USER_NOTE_SAVE: &str = "Simpan cerita";
 pub const DETAIL_USER_NOTE_SAVED: &str = "Cerita tersimpan di HP.";
+pub const DETAIL_USER_NOTE_DELETED: &str = "Cerita dihapus.";
+pub const USER_NOTE_MAX: usize = 360;
+pub fn note_count(n: usize) -> String {
+    format!("{n}/{USER_NOTE_MAX}")
+}
 pub const HOME_LISTENING_UNAVAILABLE: &str =
     "HP ini belum punya suara Jepang. Unduh dulu di pengaturan text-to-speech Android.";
 pub const DRILL_LISTENING_BADGE: &str = "Dengar";
@@ -63,7 +66,6 @@ pub const SETTINGS_FURI_SMART: &str = "Anti-Manja";
 pub const SETTINGS_FURI_ALWAYS: &str = "Selalu";
 pub const SETTINGS_FURI_TAP: &str = "Ketuk";
 pub const SETTINGS_FURI_OFF: &str = "Mati";
-pub const COMMUTE_KICKER: &str = "通勤 · AUDIO SHADOWING";
 pub const COMMUTE_TITLE: &str = "Mode Motor";
 pub const SETTINGS_SRS_MODE: &str = "Cara menjadwalkan ulang";
 pub const SETTINGS_SRS_CLASSIC: &str = "Klasik 0–5";
@@ -96,21 +98,21 @@ pub const SETTINGS_DELETE_CSV_OK: &str = "Kartu CSV dihapus. Riwayat latihan tet
 // Home screen
 pub const HOME_START_DRILL: &str = "Mulai latihan";
 pub const HOME_DONE_TITLE: &str = "Selesai untuk hari ini";
-pub const HOME_DONE_SUB: &str =
-    "Target hari ini sudah tercapai. Masih mau latihan? Tambah kartu baru atau latihan bebas.";
 pub const HOME_ADD_QUOTA: &str = "Tambah 10 kartu baru";
+pub const HOME_RESUME_FREE: &str = "Lanjutkan latihan bebas";
+pub const HOME_RESUME_MISSED: &str = "Lanjutkan ulangi yang salah";
+pub const HOME_RESUME_LISTEN: &str = "Lanjutkan latihan Dengar";
+pub const HOME_RESUME_PARTICLE: &str = "Lanjutkan latihan partikel";
+pub const HOME_RESUME_CONJ: &str = "Lanjutkan latihan konjugasi";
+pub const HOME_RESUME_GRAMMAR: &str = "Lanjutkan latihan pola";
+pub const HOME_RESUME_LEECH: &str = "Lanjutkan kartu lemah";
 pub const HOME_FREE_PRACTICE: &str = "Latihan bebas";
-pub const HOME_PROGRESS_TITLE: &str = "Penguasaan kartu";
 
 // Mode pills
-pub const MODE_MIXED: &str = "Campur";
 pub const MODE_KANA: &str = "Kana";
 pub const MODE_KANJI: &str = "Kanji";
 pub const MODE_KOTOBA: &str = "Kotoba";
-pub const LEVEL_ALL: &str = "Semua";
-pub const LEVEL_N5: &str = "N5";
-pub const LEVEL_N4: &str = "N4";
-pub const DETAIL_RELATED_KOTOBA: &str = "KATA TERKAIT";
+pub const DETAIL_RELATED_KOTOBA: &str = "Kata terkait";
 
 // Drill screen
 pub const DRILL_RECALL_BTN: &str = "Tampilkan pilihan";
@@ -132,6 +134,11 @@ pub fn ins_romaji_to_kana(script: &str) -> String {
 }
 pub const DRILL_RETRY_BADGE: &str = "Ulangi";
 pub const DRILL_FREE_BADGE: &str = "Latihan bebas";
+pub const FEEDBACK_REQUEUE: &str = "Kartu ini muncul lagi sebelum sesi selesai.";
+pub const FEEDBACK_UNKNOWN_TITLE: &str = "Ini jawabannya";
+pub const MINI_PLAY: &str = "Putar";
+pub const MINI_PAUSE: &str = "Jeda";
+pub const MINI_STOP: &str = "Hentikan Mode Motor";
 pub const DRILL_CORRECT: &str = "Benar";
 pub const DRILL_WRONG: &str = "Belum tepat";
 pub const DRILL_NEXT: &str = "Lanjut";
@@ -144,7 +151,6 @@ pub const DRILL_NOTE_EYEBROW: &str = "Catatan";
 // Summary screen
 pub const SUMMARY_TITLE: &str = "Ringkasan sesi";
 pub const SUMMARY_MISSED_HEADER: &str = "Perlu diulang";
-pub const SUMMARY_ALL_PERFECT: &str = "Semua benar di sesi ini.";
 pub const SUMMARY_BACK_HOME: &str = "Kembali ke Beranda";
 pub const SUMMARY_START_AGAIN: &str = "Mulai sesi baru";
 
@@ -168,12 +174,13 @@ pub fn voice_label(n: usize, offline: bool) -> String {
         format!("Suara {n} (Online)")
     }
 }
-pub const SETTINGS_SECTION_DAILY: &str = "SESI HARIAN";
+pub const SETTINGS_SECTION_DAILY: &str = "Sesi harian";
 pub const SETTINGS_NEW_PER_DAY: &str = "Kartu baru per hari";
 pub const SETTINGS_SESSION_SIZE: &str = "Soal per sesi";
 pub const SETTINGS_THEME: &str = "Tema warna";
-pub const SETTINGS_THEME_WASHI: &str = "Indigo Terang";
-pub const SETTINGS_THEME_DUSK: &str = "Indigo Gelap";
+pub const SETTINGS_THEME_AUTO: &str = "Ikuti HP";
+pub const SETTINGS_THEME_WASHI: &str = "Terang";
+pub const SETTINGS_THEME_DUSK: &str = "Gelap";
 pub const SETTINGS_RECALL_FIRST: &str = "Sembunyikan pilihan dulu";
 pub const SETTINGS_RECALL_OFF: &str = "Mati";
 pub const SETTINGS_RECALL_TAP: &str = "Ketuk";
@@ -210,7 +217,7 @@ pub const CSV_STAT_ERROR: &str = "Gagal";
 pub const CSV_STAT_ERROR_SUB: &str = "baris ditolak";
 pub const CSV_WARN_TITLE: &str = "Hanya untuk pemakaian pribadi";
 pub const CSV_WARN_BODY: &str = "Kalau lisensi file ini belum jelas, pakai untuk dirimu sendiri. Impor tidak menimpa progres lama.";
-pub const CSV_PREVIEW_EYEBROW: &str = "PRATINJAU";
+pub const CSV_PREVIEW_EYEBROW: &str = "Pratinjau";
 pub const CSV_CANCEL: &str = "Batal";
 pub const CSV_DONE_TITLE: &str = "Impor selesai";
 pub const CSV_DONE_SUB: &str = "Kartu tersimpan di HP. Progres lama tetap utuh.";
@@ -218,32 +225,23 @@ pub const CSV_DONE_START: &str = "Latihan sekarang";
 
 // Beranda (v0.10.0)
 pub const HOME_RESUME_EYEBROW_BTN: &str = "Lanjutkan sesi";
-pub const HOME_TODAY_EYEBROW: &str = "HARI INI";
 pub const HOME_START_NEW: &str = "Mulai sesi baru";
 pub const HOME_LEECH_SUB: &str = "Sering salah, latih sebelum kartu baru";
 pub const HOME_LEECH_ACTION: &str = "Latih";
 pub const HOME_QUICK_COMMUTE: &str = "Mode Motor";
-pub const HOME_QUICK_COMMUTE_SUB: &str = "tanpa layar";
-pub const HOME_QUICK_LISTEN: &str = "Dengar";
-pub const HOME_QUICK_LISTEN_SUB: &str = "audio saja";
-pub const HOME_QUICK_LISTEN_OFF: &str = "TTS tidak ada";
-pub const HOME_QUICK_FLASH: &str = "Kilat 5 soal";
-pub const HOME_QUICK_FLASH_SUB: &str = "jaga streak";
-pub const HOME_SEE_PROGRESS: &str = "Lihat progres";
 
 // Progres tab (v0.10.0)
-pub const PROGRESS_KICKER: &str = "進歩 · PROGRES";
-pub const PROGRESS_ACTIVITY: &str = "AKTIVITAS 16 MINGGU";
-pub const PROGRESS_FORECAST: &str = "JATUH TEMPO 7 HARI KE DEPAN";
+pub const PROGRESS_ACTIVITY: &str = "Aktivitas 16 minggu";
+pub const PROGRESS_FORECAST: &str = "Jatuh tempo 7 hari ke depan";
 pub const PROGRESS_TODAY: &str = "Hari ini";
-pub const PROGRESS_MASTERY: &str = "HAFAL PER JENIS";
+pub const PROGRESS_MASTERY: &str = "Hafal per jenis";
 pub const PROGRESS_RETENTION: &str = "Retensi 30 hari";
 pub const PROGRESS_NO_DATA: &str = "Belum ada data";
-pub const PROGRESS_LEECH: &str = "KARTU LEMAH";
+pub const PROGRESS_LEECH: &str = "Kartu lemah";
 pub const PROGRESS_LEECH_ALL: &str = "Latih semua";
-pub const PROGRESS_EMPTY_TITLE: &str = "Belum ada progres";
+pub const PROGRESS_EMPTY_TITLE: &str = "Perjalanan belum dimulai";
 pub const PROGRESS_EMPTY_SUB: &str =
-    "Selesaikan satu sesi dulu. Setelah itu aktivitas dan jadwal ulangmu muncul di sini.";
+    "Grafik, retensi, dan kisi aktivitas muncul setelah sesi pertama.";
 pub const WEEKDAYS_SHORT: [&str; 7] = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
 pub fn streak_label(days: u32) -> String {
@@ -255,14 +253,121 @@ pub fn streak_chip(days: u32) -> String {
 pub fn streak_best(days: u32, best: u32) -> String {
     format!("{days} hari beruntun · terbaik {best}")
 }
-pub fn ready_title(ready: usize) -> String {
-    format!("{} kartu siap", fmt_num(ready))
+pub const DRILL_UNKNOWN: &str = "Saya belum tahu";
+pub const SUMMARY_TO_HOME: &str = "Ke Beranda";
+pub fn summary_time(minutes: u32, new_cards: usize) -> String {
+    if new_cards > 0 {
+        format!("{minutes} menit. {new_cards} kartu baru sudah dikenalkan.")
+    } else {
+        format!("{minutes} menit.")
+    }
 }
-pub fn ready_detail(due: usize, new: usize, session: usize) -> String {
-    format!(
-        "{} ulangan + {new} baru · sesi berisi {session} soal",
-        fmt_num(due)
-    )
+pub fn route_progress(before: usize, after: usize, total: usize) -> String {
+    if after > before {
+        format!("{before} → {after} dari {total}")
+    } else {
+        format!("{after} dari {total}")
+    }
+}
+pub fn summary_tomorrow(n: usize) -> String {
+    format!("Besok sekitar {n} kartu.")
+}
+pub const FREE_TITLE: &str = "Latihan bebas";
+pub const FREE_ROW_SUB: &str = "Pilih jumlah, tipe, dan sumber soal";
+pub const FREE_ROW_GO: &str = "Atur";
+pub const FREE_COUNT: &str = "Jumlah soal";
+pub const FREE_TYPE: &str = "Tipe";
+pub const FREE_TYPE_NORMAL: &str = "Biasa";
+pub const FREE_TYPE_LISTEN: &str = "Dengar saja";
+pub const FREE_SOURCE: &str = "Sumber";
+pub const FREE_SOURCE_ALL: &str = "Semua";
+pub const FREE_SOURCE_WEAK: &str = "Kartu lemah";
+pub const WELCOME_TITLE: &str = "Mulai dari kana";
+pub const WELCOME_BODY: &str =
+    "Kotodama melatih kana, kanji, kotoba, dan pola. Semua latihan jalan tanpa internet.";
+pub const WELCOME_START: &str = "Mulai dari kana";
+pub const WELCOME_SKIP: &str = "Aku sudah bisa kana";
+pub const WEAK_NOTE_BODY: &str =
+    "Ulangan yang sama belum menolong. Tulis cerita pendek dengan kata-katamu sendiri.";
+pub const WEAK_NOTE_WRITE: &str = "Tulis cerita";
+pub const WEAK_NOTE_LATER: &str = "Nanti saja";
+pub fn weak_note_title(wrong: u32) -> String {
+    format!("{wrong} kali salah")
+}
+pub const DETAIL_NAV_LABEL: &str = "Pindah kartu";
+pub const PACK_ERROR_TITLE: &str = "Berkas tidak dikenali";
+pub const INTRO_NEW_CARD: &str = "Kartu baru";
+pub const INTRO_READING: &str = "Bacaan";
+pub const INTRO_EXAMPLE: &str = "Contoh";
+pub const INTRO_STORY_EMPTY: &str = "Belum ada. Kamu bisa menulisnya di Detail kartu.";
+pub const INTRO_TEST: &str = "Uji kartu ini";
+pub fn intro_counter(n: usize, of: usize) -> String {
+    format!("{n} dari {of}")
+}
+pub fn intro_label(term: &str) -> String {
+    format!("Kartu baru {term}")
+}
+pub const TODAY_TITLE: &str = "Hari ini";
+pub const HOME_MORE_LABEL: &str = "Latihan lain";
+pub const TODAY_ALL_DONE: &str = "Semua beres.";
+pub const ROUTE_KANA: &str = "Kana";
+pub const ROUTE_EXAM: &str = "Ujian";
+pub const ROUTE_ON_TRACK: &str = "Sesuai jadwal";
+pub const ROUTE_ALL_SEEN: &str = "Semua kartu sudah dilihat";
+pub const ROUTE_NO_DATE: &str = "Tanggal ujian belum diatur";
+pub const ROUTE_SET_DATE: &str = "Atur tanggal";
+pub const ROUTE_TOO_MUCH: &str =
+    "Lebih dari 20 kartu baru sehari terlalu berat. Mundurkan tanggal ujian.";
+pub const ROW_COMMUTE_SUB: &str = "Dengar kartu tanpa melihat layar";
+pub const ROW_COMMUTE_GO: &str = "Putar";
+pub const ROW_GRAMMAR: &str = "Pola dan partikel";
+pub const ROW_GRAMMAR_SUB: &str = "Partikel, konjugasi, pola kalimat";
+pub const ROW_OPEN: &str = "Buka";
+pub fn route_title(level: &str) -> String {
+    format!("Jalur ke JLPT {level}")
+}
+pub fn route_station(kind: &str, level: &str) -> String {
+    format!("{kind} {level}")
+}
+pub fn route_days(days: i64) -> String {
+    if days <= 0 {
+        "Hari ujian".to_string()
+    } else {
+        format!("{days} hari")
+    }
+}
+pub fn route_need(per_day: usize) -> String {
+    format!("Perlu {per_day} kartu baru per hari")
+}
+pub fn route_behind(short: usize) -> String {
+    format!("Terlambat {short} kartu")
+}
+pub fn route_date(day: u32, month: u32, year: i64) -> String {
+    let m = MONTHS_SHORT
+        .get((month as usize).wrapping_sub(1))
+        .copied()
+        .unwrap_or("");
+    format!("{day} {m} {year}")
+}
+pub fn today_date(weekday: usize, day: u32, month: u32) -> String {
+    let w = WEEKDAYS_SHORT.get(weekday).copied().unwrap_or("");
+    let m = MONTHS_SHORT
+        .get((month as usize).wrapping_sub(1))
+        .copied()
+        .unwrap_or("");
+    format!("{w}, {day} {m}")
+}
+pub fn today_load(ready: usize, due: usize, new: usize, minutes: u32) -> String {
+    format!("{ready} kartu: {due} ulangan, {new} baru. Sekitar {minutes} menit.")
+}
+pub fn today_done_detail(answers: usize) -> String {
+    format!("{answers} jawaban hari ini.")
+}
+pub fn band_yesterday(n: usize) -> String {
+    format!("Kemarin {n} jawaban")
+}
+pub fn band_tomorrow(n: usize) -> String {
+    format!("Besok sekitar {n}")
 }
 pub fn leech_banner_title(count: usize) -> String {
     format!("{count} kartu lemah")
@@ -276,14 +381,14 @@ pub fn leech_row_confused(wrong: u32, other: &str) -> String {
 pub fn err_save_backup_cards(e: impl Display) -> String {
     format!("Gagal menyimpan kartu dari backup: {e}")
 }
-pub const DETAIL_STATUS: &str = "STATUS BELAJAR";
+pub const DETAIL_STATUS: &str = "Status belajar";
 pub const DETAIL_NEVER_PRACTICED: &str = "Belum pernah dilatih";
 pub const DETAIL_NOT_SCHEDULED: &str = "Sudah hafal. Tidak dijadwalkan ulang.";
-pub const DETAIL_KANJI_IN_WORD: &str = "KANJI DI KATA INI";
+pub const DETAIL_KANJI_IN_WORD: &str = "Kanji di kata ini";
 pub const MONTHS_SHORT: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
 ];
-pub const PROGRESS_PARTICLES: &str = "PARTIKEL";
+pub const PROGRESS_PARTICLES: &str = "Partikel";
 pub const PROGRESS_PARTICLE_WEAKEST: &str = "Latih terlemah";
 /// `ahead` is the number of local days until the review; zero or less means today.
 pub fn next_review(ahead: i64, weekday: &str, day: u32, month: &str) -> String {
@@ -300,19 +405,27 @@ pub fn particle_score(correct: u32, total: u32) -> String {
     let pct = (correct * 100 + total / 2).checked_div(total).unwrap_or(0);
     format!("{correct} dari {total} benar · {pct}%")
 }
-pub fn mastery_summary(mastered: usize, learning: usize, total: usize) -> String {
-    format!(
-        "{} hafal · {} sedang belajar · dari {} kartu",
-        fmt_num(mastered),
-        fmt_num(learning),
-        fmt_num(total)
-    )
+pub const HEAT_LESS: &str = "Sedikit";
+pub const HEAT_MORE: &str = "Banyak";
+pub const HEAT_DAY_MON: &str = "Sen";
+pub const HEAT_DAY_WED: &str = "Rab";
+pub const HEAT_DAY_FRI: &str = "Jum";
+pub fn verb_group(v: kotodama_core::conjugation::VerbClass) -> &'static str {
+    use kotodama_core::conjugation::VerbClass;
+    match v {
+        VerbClass::Godan => "Golongan 1 · godan",
+        VerbClass::Ichidan => "Golongan 2 · ichidan",
+        VerbClass::Suru | VerbClass::Kuru => "Golongan 3 · tak beraturan",
+    }
 }
 pub fn heat_label(active: usize, days: usize) -> String {
     format!("{active} hari latihan dalam {days} hari terakhir")
 }
-pub fn retention_with_target(pct: u8, target: u8) -> String {
-    format!("{pct}% · target FSRS {target}%")
+pub fn retention_with_target(pct: u8, target: u8, n: u32) -> String {
+    format!("{pct}% dari {n} jawaban · target FSRS {target}%")
+}
+pub fn retention_plain(pct: u8, n: u32) -> String {
+    format!("{pct}% dari {n} jawaban")
 }
 
 /// Formats a count with Indonesian thousands separators (`1819` -> `1.819`).
@@ -332,7 +445,7 @@ pub fn fmt_num(n: usize) -> String {
 pub const KANA_GROUP_NAME_BASIC: &str = "Dasar";
 pub const KANA_GROUP_NAME_DAKUTEN: &str = "Dakuten";
 pub const KANA_GROUP_NAME_YOON: &str = "Yōon";
-pub const LESSON_EYEBROW_OTHER: &str = "KOLEKSI KOTOBA";
+pub const LESSON_EYEBROW_OTHER: &str = "Koleksi kotoba";
 pub const MNEMONIC_TAG_VISUAL: &str = "Gambaran arti";
 pub const MNEMONIC_TAG_READING: &str = "Cara ingat bacaan";
 pub const PARTICLE_AI_BAD_FORMAT: &str = "Format soal dari AI tidak sesuai. Coba lagi.";
@@ -353,7 +466,7 @@ pub const CAB_RESET_SELECTION: &str = "Reset";
 pub const CAB_SELECT_ALL: &str = "Semua";
 pub const BROWSE_SELECT: &str = "Pilih";
 pub const BROWSE_PARTICLE: &str = "Pola";
-pub const GRAMMAR_EYEBROW: &str = "KONJUGASI & POLA KALIMAT N5";
+pub const GRAMMAR_EYEBROW: &str = "Konjugasi & pola kalimat N5";
 pub const GRAMMAR_DESC: &str = "Bentuk ます/て/ない/た, serta ～たい, ～てください, dan lainnya.";
 pub const CONJ_CTA: &str = "Latih konjugasi";
 pub const PATTERN_CTA: &str = "Latih pola";
@@ -367,18 +480,18 @@ pub const KANJI_STORY_N4: &str = "Cerita AI kanji N4";
 pub const KANJI_STORY_ALL: &str = "Cerita AI semua kanji";
 pub const KANJI_FILTER_ALL: &str = "Semua 307";
 pub const AI_STORY_REGENERATE: &str = "Buat ulang cerita AI";
-pub const PARTICLE_EYEBROW: &str = "TATA BAHASA N5 · KALIMAT RUMPANG";
+pub const PARTICLE_EYEBROW: &str = "Tata bahasa N5 · kalimat rumpang";
 pub const PARTICLE_CTA: &str = "Latih partikel N5";
 pub const PARTICLE_AI_CLOSE: &str = "Tutup pembuat soal";
 pub const PARTICLE_AI_OPEN: &str = "Buat soal baru (AI)";
-pub const PARTICLE_AI_EYEBROW: &str = "SOAL PARTIKEL BARU (DEEPSEEK)";
+pub const PARTICLE_AI_EYEBROW: &str = "Soal partikel baru (DeepSeek)";
 pub const PARTICLE_AI_FOCUS_PLACEHOLDER: &str = "Fokus opsional (mis. に vs で, を, waktu)…";
 pub const PARTICLE_AI_BUSY: &str = "Membuat soal AI…";
 pub const PARTICLE_AI_SUBMIT: &str = "Buat & simpan";
-pub const PARTICLE_GUIDE_EYEBROW: &str = "PANDUAN 12 PARTIKEL INTI N5";
+pub const PARTICLE_GUIDE_EYEBROW: &str = "Panduan 12 partikel inti N5";
 pub const LESSON_CTA: &str = "Latih bab ini";
 pub const LESSON_AI_CLOSE: &str = "Tutup panel AI";
-pub const LESSON_AI_EYEBROW: &str = "KARTU BARU (DEEPSEEK)";
+pub const LESSON_AI_EYEBROW: &str = "Kartu baru (DeepSeek)";
 pub const LESSON_AI_COUNT_5: &str = "5 kartu";
 pub const LESSON_AI_COUNT_10: &str = "10 kartu";
 pub const LESSON_AI_HINT_PLACEHOLDER: &str =
@@ -389,6 +502,10 @@ pub const ACTION_DELETE: &str = "Hapus";
 pub const STAGE_NEW: &str = "Baru";
 pub const STAGE_MASTERED: &str = "Dikuasai";
 pub const STAGE_LEARNING: &str = "Sedang belajar";
+/// Learning label that says what the stage dots mean (`stage` is 1..=5).
+pub fn stage_learning(stage: u8) -> String {
+    format!("Tahap {stage} dari 5")
+}
 pub const DETAIL_PREV: &str = "‹ Sebelumnya";
 pub const DETAIL_NEXT: &str = "Berikutnya ›";
 pub const ACTION_LISTEN: &str = "Dengar";
@@ -525,6 +642,9 @@ pub fn marked_known_count(cnt: impl Display) -> String {
 pub fn unmarked_known_count(cnt: impl Display) -> String {
     format!("Tanda hafal dibatalkan untuk {cnt} kartu.")
 }
+pub fn err_save_local(e: impl Display) -> String {
+    format!("Gagal menyimpan ke HP, perubahan ini bisa hilang saat aplikasi ditutup. ({e})")
+}
 pub fn err_save_known(e: impl Display) -> String {
     format!("Gagal menyimpan tanda hafal: {e}")
 }
@@ -607,7 +727,7 @@ pub fn story_missing(count: impl Display) -> String {
     format!("Cerita AI ({count})")
 }
 pub fn preview_eyebrow(count: impl Display) -> String {
-    format!("PRATINJAU ({count} KARTU)")
+    format!("Pratinjau ({count} kartu)")
 }
 pub fn save_with_count(label: impl Display, count: impl Display) -> String {
     format!("{label} ({count} kartu)")
@@ -629,9 +749,6 @@ pub const FEEDBACK_CHOICE_LABEL: &str = "Pilihanmu";
 pub const FEEDBACK_TYPED_LABEL: &str = "Ketikanmu";
 pub fn score_line(correct: impl Display, total: impl Display) -> String {
     format!("{correct} dari {total} benar")
-}
-pub fn accuracy_line(pct: impl Display) -> String {
-    format!("Akurasi {pct}%")
 }
 pub fn retry_wrong(count: impl Display) -> String {
     format!("Ulangi {count} yang salah")
@@ -722,7 +839,7 @@ pub fn err_auto_backup(e: impl Display) -> String {
 }
 
 // JLPT target date (v0.11.0).
-pub const JLPT_EYEBROW: &str = "TARGET UJIAN JLPT";
+pub const JLPT_EYEBROW: &str = "Target ujian JLPT";
 pub fn jlpt_date_label(level: &str) -> String {
     format!("Tanggal ujian {level}")
 }
@@ -757,7 +874,7 @@ pub fn jlpt_pace(per_day: usize, current: usize) -> String {
 pub const JLPT_ALL_SEEN: &str = "Semua kartu di level ini sudah pernah dipelajari.";
 
 // Mistaken pairs (v0.11.0).
-pub const PROGRESS_PAIRS: &str = "SERING TERTUKAR";
+pub const PROGRESS_PAIRS: &str = "Sering tertukar";
 pub const PROGRESS_PAIRS_START: &str = "Latih pasangan";
 
 pub fn confused_pair(card: &str, other: &str) -> String {

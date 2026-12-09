@@ -24,6 +24,8 @@ pub struct ProgressStats {
     pub mastery: [(Kind, usize, usize); 3],
     /// Share of correct SRS answers in the last 30 days.
     pub retention_pct: Option<u8>,
+    /// Number of SRS answers behind `retention_pct`.
+    pub retention_n: u32,
     /// `(card_guid, total_wrong)` for leech cards, most-missed first.
     pub leeches: Vec<(String, u32)>,
 }
@@ -93,6 +95,141 @@ pub fn jlpt_plan(
         total,
         per_day,
     }
+}
+
+/// Most new cards a day the app asks for, however close the exam is (D-049).
+pub const MAX_NEW_PER_DAY: usize = 20;
+/// Seconds per question when there is no history to measure (D-050).
+pub const DEFAULT_SECONDS_PER_QUESTION: u32 = 22;
+const PACE_WINDOW_DAYS: i64 = 7;
+const MAX_QUESTION_SECONDS: i64 = 120;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScheduleStatus {
+    OnTrack,
+    /// Cards short of `per_day * 7` over the last 7 local days.
+    Behind(usize),
+}
+
+/// New cards introduced per local day over the last 7 days, oldest first, today last.
+/// A card counts on the day of its first counted answer.
+pub fn new_cards_last_week(
+    reviews: &[ReviewEvent],
+    now_ms: i64,
+    tz_offset_minutes: i32,
+) -> [u32; 7] {
+    let today = local_day_index(now_ms, tz_offset_minutes);
+    let mut first: BTreeMap<&str, i64> = BTreeMap::new();
+    for ev in reviews
+        .iter()
+        .filter(|e| is_practice(e) && e.srs_counted == 1)
+    {
+        let slot = first.entry(ev.card_guid.as_str()).or_insert(ev.ts);
+        *slot = (*slot).min(ev.ts);
+    }
+    let mut out = [0_u32; 7];
+    for ts in first.into_values() {
+        let age = today - local_day_index(ts, tz_offset_minutes);
+        if (0..PACE_WINDOW_DAYS).contains(&age) {
+            out[(PACE_WINDOW_DAYS - 1 - age) as usize] += 1;
+        }
+    }
+    out
+}
+
+/// "Sesuai jadwal" when the last 7 days introduced at least `per_day * 7` new cards (D-047).
+pub fn schedule_status(
+    reviews: &[ReviewEvent],
+    now_ms: i64,
+    tz_offset_minutes: i32,
+    per_day: usize,
+) -> ScheduleStatus {
+    let done: usize = new_cards_last_week(reviews, now_ms, tz_offset_minutes)
+        .iter()
+        .map(|&n| n as usize)
+        .sum();
+    let want = per_day.saturating_mul(7);
+    if done >= want {
+        ScheduleStatus::OnTrack
+    } else {
+        ScheduleStatus::Behind(want - done)
+    }
+}
+
+/// Average seconds per question over the last 7 days: gaps between answers inside one session,
+/// each capped at 120 s so a pause does not count; 22 s when nothing can be measured (D-050).
+pub fn avg_seconds_per_question(reviews: &[ReviewEvent], now_ms: i64) -> u32 {
+    let since = now_ms - PACE_WINDOW_DAYS * 86_400_000;
+    let mut by_session: BTreeMap<&str, Vec<i64>> = BTreeMap::new();
+    for ev in reviews.iter().filter(|e| is_practice(e) && e.ts >= since) {
+        by_session
+            .entry(ev.session_id.as_str())
+            .or_default()
+            .push(ev.ts);
+    }
+    let (mut sum, mut n) = (0_i64, 0_i64);
+    for ts in by_session.values_mut() {
+        ts.sort_unstable();
+        for w in ts.windows(2) {
+            sum += ((w[1] - w[0]) / 1000).clamp(0, MAX_QUESTION_SECONDS);
+            n += 1;
+        }
+    }
+    if n == 0 {
+        DEFAULT_SECONDS_PER_QUESTION
+    } else {
+        u32::try_from((sum + n / 2) / n).unwrap_or(DEFAULT_SECONDS_PER_QUESTION)
+    }
+}
+
+/// SRS answers given `days_ago` local days before today (0 = today).
+pub fn answers_on_day(
+    reviews: &[ReviewEvent],
+    now_ms: i64,
+    tz_offset_minutes: i32,
+    days_ago: i64,
+) -> usize {
+    let day = local_day_index(now_ms, tz_offset_minutes) - days_ago;
+    reviews
+        .iter()
+        .filter(|e| {
+            is_practice(e) && e.srs_counted == 1 && local_day_index(e.ts, tz_offset_minutes) == day
+        })
+        .count()
+}
+
+/// `(mastered, total)` for one kind. Kana has no level; Kanji and Kotoba count N5, plus N4 when `include_n4`.
+pub fn kind_mastery(
+    cards: &[Card],
+    reviews: &[ReviewEvent],
+    kind: Kind,
+    include_n4: bool,
+    now_ms: i64,
+    mode: SrsMode,
+) -> (usize, usize) {
+    let by_card = group_reviews_by_card(reviews);
+    let (mut mastered, mut total) = (0, 0);
+    for card in cards.iter().filter(|c| c.kind == kind) {
+        let in_scope = kind == Kind::Kana
+            || card.jlpt_display == "N5"
+            || (include_n4 && card.jlpt_display == "N4");
+        if !in_scope {
+            continue;
+        }
+        total += 1;
+        let evs = by_card.get(card.guid.as_str()).map(Vec::as_slice);
+        mastered += usize::from(derive_state_with_mode(evs.unwrap_or(&[]), now_ms, mode).mastered);
+    }
+    (mastered, total)
+}
+
+/// Minutes for `cards` questions at `secs_per_question`, at least 1 when there is work.
+pub fn estimate_minutes(cards: usize, secs_per_question: u32) -> u32 {
+    if cards == 0 {
+        return 0;
+    }
+    let secs = cards as u64 * u64::from(secs_per_question);
+    u32::try_from(secs.div_ceil(60)).unwrap_or(u32::MAX).max(1)
 }
 
 /// Weekday of a local day index, Monday = 0 (day 0 = 1970-01-01, a Thursday).
@@ -166,6 +303,7 @@ pub fn compute_progress(
         retention_pct: (correct * 100 + answered / 2)
             .checked_div(answered)
             .map(|p| p.min(100) as u8),
+        retention_n: answered,
         leeches,
     }
 }

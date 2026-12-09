@@ -61,6 +61,9 @@ pub struct DrillQuestion {
     pub grammar_tip: Option<String>,
     #[serde(default)]
     pub allow_typing: bool,
+    /// Guids of new cards to show an introduction for before this question (never logged).
+    #[serde(default)]
+    pub intro_before: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -377,17 +380,24 @@ pub fn build_session(
 
     let mut prng = Prng::new(seed);
     let mut questions = Vec::with_capacity(selected.len());
+    let mut fresh = Vec::new();
     for card in selected {
         let evs = by_card
             .get(card.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let stage = derive_state_with_mode(evs, now_ms, config.srs_mode).stage;
-        if let Some(q) = build_question_for_stage(card, cards, stage, config.typing_mode, &mut prng)
+        let st = derive_state_with_mode(evs, now_ms, config.srs_mode);
+        if let Some(q) =
+            build_question_for_stage(card, cards, st.stage, config.typing_mode, &mut prng)
         {
-            questions.push(q);
+            if st.is_new {
+                fresh.push(q);
+            } else {
+                questions.push(q);
+            }
         }
     }
+    interleave_new_cards(&mut questions, fresh);
 
     if questions.is_empty() {
         return None;
@@ -404,6 +414,26 @@ pub fn build_session(
         finished: false,
         answered: false,
     })
+}
+
+/// Spreads new-card questions through the session instead of leaving them at the end, and attaches
+/// each card's introduction to a question 2 to 4 places before its test (or to the first question).
+fn interleave_new_cards(questions: &mut Vec<DrillQuestion>, fresh: Vec<DrillQuestion>) {
+    let mut tests = Vec::with_capacity(fresh.len());
+    for (k, q) in fresh.into_iter().enumerate() {
+        let at = (3 + 2 * k).min(questions.len());
+        // Earlier tests at or after `at` move one place later.
+        for t in tests.iter_mut().filter(|t: &&mut usize| **t >= at) {
+            *t += 1;
+        }
+        tests.push(at);
+        questions.insert(at, q);
+    }
+    for (k, test_at) in tests.into_iter().enumerate() {
+        let host = test_at.saturating_sub(2 + k % 3);
+        let guid = questions[test_at].card_guid.clone();
+        questions[host].intro_before.push(guid);
+    }
 }
 
 fn pick_qtype(card: &Card, prng: &mut Prng) -> QType {
@@ -639,6 +669,7 @@ fn build_particle_question_from_item(
         cloze_translation: (!item.translation_id.is_empty()).then(|| item.translation_id.clone()),
         grammar_tip: (!item.tip_id.is_empty()).then(|| item.tip_id.clone()),
         allow_typing: false,
+        intro_before: Vec::new(),
     })
 }
 
@@ -706,6 +737,22 @@ fn kanji_strokes(card: &Card) -> Option<i32> {
         .find_map(|t| t.strip_prefix("strokes:")?.parse::<i32>().ok())
 }
 
+/// True when `c` would also be a right answer to a `qtype` question about `target`
+/// (青 and 青い are both "biru"), so it must not be offered as a distractor.
+fn shares_prompt(c: &Card, target: &Card, qtype: QType) -> bool {
+    match qtype {
+        QType::MeaningToKanji | QType::MeaningToTerm | QType::ClozeSentence => {
+            c.display_meaning() == target.display_meaning()
+        }
+        QType::KanjiToMeaning
+        | QType::TermToMeaning
+        | QType::KanjiToReading
+        | QType::TermToReading => c.term == target.term,
+        QType::Listening => c.term == target.term || c.reading_kana == target.reading_kana,
+        _ => false,
+    }
+}
+
 fn build_question_with_qtype(
     target: &Card,
     all_cards: &[Card],
@@ -729,7 +776,8 @@ fn build_question_with_qtype(
             let mut tier1: Vec<&Card> = Vec::new();
             let mut tier2: Vec<&Card> = Vec::new();
             for c in all_cards {
-                if c.guid == word_card.guid || c.kind != Kind::Kotoba {
+                // Same written word, other reading (明日 あした/あす): also a right answer.
+                if c.guid == word_card.guid || c.kind != Kind::Kotoba || c.term == word_card.term {
                     continue;
                 }
                 if c.jlpt_display == word_card.jlpt_display {
@@ -783,6 +831,7 @@ fn build_question_with_qtype(
                     cloze_translation: None,
                     grammar_tip: None,
                     allow_typing: false,
+                    intro_before: Vec::new(),
                 });
             }
         }
@@ -851,7 +900,7 @@ fn build_question_with_qtype(
     let mut tier3: Vec<&Card> = Vec::new();
 
     for c in all_cards {
-        if c.guid == target.guid || c.kind != target.kind {
+        if c.guid == target.guid || c.kind != target.kind || shares_prompt(c, target, qtype) {
             continue;
         }
         if qtype == QType::RomajiToKana && c.is_kana_ambiguous_target() {
@@ -950,6 +999,7 @@ fn build_question_with_qtype(
         cloze_translation,
         grammar_tip: None,
         allow_typing: false,
+        intro_before: Vec::new(),
     })
 }
 
@@ -1029,12 +1079,34 @@ pub fn submit_answer(
     all_cards: &[Card],
     retry_seed: u64,
 ) -> Option<(bool, ReviewEvent)> {
+    submit_choice(session, Some(option_index), now_ms, all_cards, retry_seed)
+}
+
+/// "Saya belum tahu" (D-048): an ordinary wrong answer without picking an option, repeated later.
+pub fn submit_unknown(
+    session: &mut SessionState,
+    now_ms: i64,
+    all_cards: &[Card],
+    retry_seed: u64,
+) -> Option<(bool, ReviewEvent)> {
+    submit_choice(session, None, now_ms, all_cards, retry_seed)
+}
+
+fn submit_choice(
+    session: &mut SessionState,
+    option_index: Option<usize>,
+    now_ms: i64,
+    all_cards: &[Card],
+    retry_seed: u64,
+) -> Option<(bool, ReviewEvent)> {
     if session.answered {
         return None;
     }
     let q = session.questions.get(session.current_index)?.clone();
-    let chosen = q.options.get(option_index)?;
-    let is_correct = chosen.is_correct;
+    let is_correct = match option_index {
+        Some(i) => q.options.get(i)?.is_correct,
+        None => false,
+    };
     let prev_correct_idx = q.options.iter().position(|o| o.is_correct);
 
     let srs_counted = u8::from(!q.is_retry && !q.practice);
@@ -1250,14 +1322,15 @@ pub fn build_leech_session_with_mode(
     srs_mode: SrsMode,
 ) -> Option<SessionState> {
     let by_card = group_reviews_by_card(reviews);
-    let mut leeches: Vec<&Card> = cards
+    let mut leeches: Vec<(&Card, bool)> = cards
         .iter()
-        .filter(|c| {
+        .filter_map(|c| {
             let evs = by_card
                 .get(c.guid.as_str())
                 .map(Vec::as_slice)
                 .unwrap_or(&[]);
-            derive_state_with_mode(evs, now_ms, srs_mode).is_leech
+            let st = derive_state_with_mode(evs, now_ms, srs_mode);
+            st.is_leech.then_some((c, st.is_due))
         })
         .collect();
 
@@ -1269,8 +1342,10 @@ pub fn build_leech_session_with_mode(
     prng.shuffle(&mut leeches);
 
     let mut questions = Vec::new();
-    for card in leeches.into_iter().take(session_size.max(1)) {
-        if let Some(q) = build_question(card, cards, &mut prng) {
+    for (card, is_due) in leeches.into_iter().take(session_size.max(1)) {
+        if let Some(mut q) = build_question(card, cards, &mut prng) {
+            // Like D-045: a leech that is not due yet is practice, so repeats cannot master it in a day.
+            q.practice = !is_due;
             questions.push(q);
         }
     }

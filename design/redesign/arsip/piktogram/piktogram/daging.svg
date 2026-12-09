@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#FCFAF2"/><path d="M0 39H48A10 10 0 0 1 38 48H10A10 10 0 0 1 0 39Z" fill="#C73E3A"/><g transform="translate(24 39) scale(.86) translate(-24 -40)"><g transform="rotate(-30 24 24)">
+<path fill="#FCFAF2" d="M4.5 20.5a3.2 3.2 0 0 1 4.6-3.6 3.2 3.2 0 0 1 5.2 2.6v9a3.2 3.2 0 0 1-5.2 2.6 3.2 3.2 0 0 1-4.6-3.6 3 3 0 0 1 0-7z"/>
+<path fill="none" stroke="#B7770C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M4.5 20.5a3.2 3.2 0 0 1 4.6-3.6 3.2 3.2 0 0 1 5.2 2.6v9a3.2 3.2 0 0 1-5.2 2.6 3.2 3.2 0 0 1-4.6-3.6 3 3 0 0 1 0-7z"/>
+<path fill="#FCFAF2" d="M43.5 20.5a3.2 3.2 0 0 0-4.6-3.6 3.2 3.2 0 0 0-5.2 2.6v9a3.2 3.2 0 0 0 5.2 2.6 3.2 3.2 0 0 0 4.6-3.6 3 3 0 0 0 0-7z"/>
+<path fill="none" stroke="#B7770C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M43.5 20.5a3.2 3.2 0 0 0-4.6-3.6 3.2 3.2 0 0 0-5.2 2.6v9a3.2 3.2 0 0 0 5.2 2.6 3.2 3.2 0 0 0 4.6-3.6 3 3 0 0 0 0-7z"/>
+<ellipse fill="#C73E3A" cx="24" cy="24" rx="13" ry="11"/>
+<path fill="none" stroke="#FCFAF2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M17 19.5c3-2 7.6-2.4 11-.6"/></g></g><rect y="38.3" width="48" height="1.5" fill="#FCFAF2"/></svg>

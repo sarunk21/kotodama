@@ -18,6 +18,7 @@ Status saat ini:
 | `v0.11.8` | Perbaikan UI per layar (F) + aturan konsistensi UI (G) + sinkron FigCraft | Rencana (butuh `trunk` untuk cek visual) |
 | `v0.11.9` | Dikte (H) | Rencana |
 | `v0.12.0` | Drill konjugasi & pola kalimat N5 di tab Pola (D-043) | Selesai di kode dan diuji di browser; **APK terpasang di HP (06 Des 2026), menunggu tes HP + `LULUS`** |
+| `v0.12.x` (UI) | Kritik & audit UI/UX tahap 1–6 dan A–D (D-046): kicker dihapus, Beranda 2×2 + ubin Tata bahasa, baris Telusuri kompak, tema *Ikuti HP*, label heatmap, golongan kata kerja, ARIA, target sentuh 44 px, sinkron FigCraft | Selesai di kode dan diuji di browser; **belum ada APK, menunggu tes HP + `LULUS`** |
 | `v0.13.0` | Mode Baca + Simulasi JLPT | Rencana |
 | M5 | PWA persisten + offline | MENUNGGU / BERIKUTNYA |
 
