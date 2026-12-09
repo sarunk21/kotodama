@@ -1976,3 +1976,95 @@ fn golden_v0120_conjugation_and_grammar_drills() {
     let practice = build_grammar_session(&[], now, &none, 7, "gram_p".into()).expect("practice");
     assert!(practice.questions.iter().all(|q| q.is_retry));
 }
+
+#[test]
+fn golden_leech_session_not_due_is_practice_only() {
+    use kotodama_core::drill::build_leech_session;
+
+    let cards = load_kana_seed().expect("load kana");
+    let now = 1_795_700_000_000_i64;
+    let g = cards[1].guid.clone();
+    let mut revs = vec![
+        ev(&g, now - 2000, 0, 1, "w1"),
+        ev(&g, now - 1000, 0, 1, "w2"),
+    ];
+    let before = derive_state(&revs, now);
+    assert!(before.is_leech && !before.is_due);
+
+    // Repeating "Latih kartu lemah" within the hour must not advance the schedule.
+    for i in 0..3 {
+        let t = now + 600_000 * (i + 1);
+        let mut s = build_leech_session(&cards, &revs, t, 10, 7 + i as u64, format!("L{i}"))
+            .expect("leech session");
+        assert!(s.questions[0].practice);
+        let idx = s.questions[0]
+            .options
+            .iter()
+            .position(|o| o.is_correct)
+            .expect("correct option");
+        let (_, e) = submit_answer(&mut s, idx, t, &cards, 1).expect("answer");
+        assert_eq!(e.srs_counted, 0);
+        revs.push(e);
+    }
+    let after = derive_state(&revs, now + 3_600_000);
+    assert_eq!(after.stage, before.stage);
+    assert!(!after.mastered);
+
+    // Once due, the leech answer counts again.
+    let due_t = before.due_at.expect("due_at");
+    let s = build_leech_session(&cards, &revs, due_t, 10, 9, "Ldue".into()).expect("due leech");
+    assert!(!s.questions[0].practice);
+}
+
+#[test]
+fn golden_distractors_are_never_also_correct() {
+    use kotodama_core::parse_content_json;
+
+    let cards = parse_content_json(include_str!("../../app/assets/content.json"))
+        .expect("parse content.json");
+    let now = 1_800_000_000_000_i64;
+    let cfg = DrillConfig {
+        session_size: 20,
+        new_per_day: 20,
+        ..DrillConfig::default()
+    };
+    let mut checked = 0;
+    for kind in [SessionKind::Kotoba, SessionKind::Kanji] {
+        for seed in 0..300_u64 {
+            let Some(s) = build_session(&cards, &[], kind, now, &cfg, seed, "amb".into()) else {
+                continue;
+            };
+            for q in &s.questions {
+                let Some(target) = cards.iter().find(|c| c.guid == q.card_guid) else {
+                    continue;
+                };
+                for o in q.options.iter().filter(|o| !o.is_correct) {
+                    let also_right = cards.iter().any(|c| {
+                        c.kind == target.kind
+                            && c.guid != target.guid
+                            && match q.qtype {
+                                QType::MeaningToTerm | QType::MeaningToKanji => {
+                                    c.term == o.label
+                                        && c.display_meaning() == target.display_meaning()
+                                }
+                                QType::TermToMeaning | QType::KanjiToMeaning => {
+                                    c.term == target.term && c.display_meaning() == o.label
+                                }
+                                QType::KanjiInWordReading => {
+                                    c.term == q.prompt && c.reading_kana == o.label
+                                }
+                                _ => false,
+                            }
+                    });
+                    assert!(
+                        !also_right,
+                        "seed {seed}: {:?} prompt {:?} offers {:?} as wrong but it is right",
+                        q.qtype, q.prompt, o.label
+                    );
+                    checked += 1;
+                }
+            }
+        }
+    }
+    assert!(checked > 1000);
+}

@@ -706,6 +706,22 @@ fn kanji_strokes(card: &Card) -> Option<i32> {
         .find_map(|t| t.strip_prefix("strokes:")?.parse::<i32>().ok())
 }
 
+/// True when `c` would also be a right answer to a `qtype` question about `target`
+/// (青 and 青い are both "biru"), so it must not be offered as a distractor.
+fn shares_prompt(c: &Card, target: &Card, qtype: QType) -> bool {
+    match qtype {
+        QType::MeaningToKanji | QType::MeaningToTerm | QType::ClozeSentence => {
+            c.display_meaning() == target.display_meaning()
+        }
+        QType::KanjiToMeaning
+        | QType::TermToMeaning
+        | QType::KanjiToReading
+        | QType::TermToReading => c.term == target.term,
+        QType::Listening => c.term == target.term || c.reading_kana == target.reading_kana,
+        _ => false,
+    }
+}
+
 fn build_question_with_qtype(
     target: &Card,
     all_cards: &[Card],
@@ -729,7 +745,8 @@ fn build_question_with_qtype(
             let mut tier1: Vec<&Card> = Vec::new();
             let mut tier2: Vec<&Card> = Vec::new();
             for c in all_cards {
-                if c.guid == word_card.guid || c.kind != Kind::Kotoba {
+                // Same written word, other reading (明日 あした/あす): also a right answer.
+                if c.guid == word_card.guid || c.kind != Kind::Kotoba || c.term == word_card.term {
                     continue;
                 }
                 if c.jlpt_display == word_card.jlpt_display {
@@ -851,7 +868,7 @@ fn build_question_with_qtype(
     let mut tier3: Vec<&Card> = Vec::new();
 
     for c in all_cards {
-        if c.guid == target.guid || c.kind != target.kind {
+        if c.guid == target.guid || c.kind != target.kind || shares_prompt(c, target, qtype) {
             continue;
         }
         if qtype == QType::RomajiToKana && c.is_kana_ambiguous_target() {
@@ -1250,14 +1267,15 @@ pub fn build_leech_session_with_mode(
     srs_mode: SrsMode,
 ) -> Option<SessionState> {
     let by_card = group_reviews_by_card(reviews);
-    let mut leeches: Vec<&Card> = cards
+    let mut leeches: Vec<(&Card, bool)> = cards
         .iter()
-        .filter(|c| {
+        .filter_map(|c| {
             let evs = by_card
                 .get(c.guid.as_str())
                 .map(Vec::as_slice)
                 .unwrap_or(&[]);
-            derive_state_with_mode(evs, now_ms, srs_mode).is_leech
+            let st = derive_state_with_mode(evs, now_ms, srs_mode);
+            st.is_leech.then_some((c, st.is_due))
         })
         .collect();
 
@@ -1269,8 +1287,10 @@ pub fn build_leech_session_with_mode(
     prng.shuffle(&mut leeches);
 
     let mut questions = Vec::new();
-    for card in leeches.into_iter().take(session_size.max(1)) {
-        if let Some(q) = build_question(card, cards, &mut prng) {
+    for (card, is_due) in leeches.into_iter().take(session_size.max(1)) {
+        if let Some(mut q) = build_question(card, cards, &mut prng) {
+            // Like D-045: a leech that is not due yet is practice, so repeats cannot master it in a day.
+            q.practice = !is_due;
             questions.push(q);
         }
     }
