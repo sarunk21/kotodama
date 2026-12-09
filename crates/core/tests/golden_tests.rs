@@ -2068,3 +2068,157 @@ fn golden_distractors_are_never_also_correct() {
     }
     assert!(checked > 1000);
 }
+
+#[test]
+fn golden_schedule_status_and_minutes() {
+    use kotodama_core::card::ReviewEvent;
+    use kotodama_core::stats::{
+        DEFAULT_SECONDS_PER_QUESTION, ScheduleStatus, avg_seconds_per_question, estimate_minutes,
+        new_cards_last_week, schedule_status,
+    };
+    let day = 86_400_000_i64;
+    let now = 20_792 * day + 12 * 3_600_000;
+    let ev = |guid: &str, ts: i64, sid: &str| ReviewEvent {
+        card_guid: guid.into(),
+        ts,
+        correct: 1,
+        qtype: "meaning".into(),
+        hinted: 0,
+        srs_counted: 1,
+        session_id: sid.into(),
+    };
+
+    // No history: behind by the whole week's quota, default pace.
+    assert_eq!(schedule_status(&[], now, 0, 3), ScheduleStatus::Behind(21));
+    assert_eq!(
+        avg_seconds_per_question(&[], now),
+        DEFAULT_SECONDS_PER_QUESTION
+    );
+
+    // 21 distinct cards in the window with per_day 3: on track; a second answer is not a new card.
+    let mut revs: Vec<ReviewEvent> = (0..21)
+        .map(|i| ev(&format!("c{i}"), now - (i % 7) * day, "s"))
+        .collect();
+    revs.push(ev("c0", now - 1000, "s2"));
+    assert_eq!(new_cards_last_week(&revs, now, 0).iter().sum::<u32>(), 21);
+    assert_eq!(schedule_status(&revs, now, 0, 3), ScheduleStatus::OnTrack);
+    assert_eq!(schedule_status(&revs, now, 0, 4), ScheduleStatus::Behind(7));
+
+    // A card first answered 8 days ago is outside the window.
+    let old = vec![ev("x", now - 8 * day, "s")];
+    assert_eq!(new_cards_last_week(&old, now, 0), [0; 7]);
+
+    // Gaps: 10 s, then a 10-minute pause capped at 120 s, then 20 s -> (10+120+20)/3 = 50 s.
+    let t = now - 1000 * 3600;
+    let paced = vec![
+        ev("a", t, "p"),
+        ev("b", t + 10_000, "p"),
+        ev("c", t + 610_000, "p"),
+        ev("d", t + 630_000, "p"),
+    ];
+    assert_eq!(avg_seconds_per_question(&paced, now), 50);
+
+    let yesterday = vec![ev("y", now - day, "s"), ev("z", now - 2 * day, "s")];
+    assert_eq!(
+        kotodama_core::stats::answers_on_day(&yesterday, now, 0, 1),
+        1
+    );
+    assert_eq!(
+        kotodama_core::stats::answers_on_day(&yesterday, now, 0, 0),
+        0
+    );
+
+    assert_eq!(estimate_minutes(0, 22), 0);
+    assert_eq!(estimate_minutes(10, 22), 4);
+    assert_eq!(estimate_minutes(1, 5), 1);
+}
+
+#[test]
+fn golden_unknown_answer_is_wrong_and_repeats_the_card() {
+    use kotodama_core::drill::submit_unknown;
+    let cards = load_kana_seed().expect("load kana");
+    let cfg = DrillConfig {
+        session_size: 5,
+        new_per_day: 5,
+        tz_offset_minutes: 0,
+        ..DrillConfig::default()
+    };
+    let now = 1_795_700_000_000_i64;
+    let mut s =
+        build_session(&cards, &[], SessionKind::Kana, now, &cfg, 3, "u".into()).expect("session");
+    let before = s.questions.len();
+    let guid = s.questions[s.current_index].card_guid.clone();
+    let (ok, ev) = submit_unknown(&mut s, now, &cards, 9).expect("answer");
+    assert!(!ok);
+    assert_eq!((ev.correct, ev.srs_counted), (0, 1));
+    assert_eq!(s.correct_count, 0);
+    assert_eq!(s.wrong_guids, vec![guid.clone()]);
+    assert_eq!(s.questions.len(), before + 1);
+    assert!(
+        s.questions
+            .last()
+            .is_some_and(|q| q.is_retry && q.card_guid == guid)
+    );
+    // A second tap on the same question does nothing.
+    assert!(submit_unknown(&mut s, now, &cards, 9).is_none());
+}
+
+#[test]
+fn golden_new_cards_are_introduced_before_and_spread_through_session() {
+    let cards = load_kana_seed().expect("load kana");
+    let now = 1_795_700_000_000_i64;
+    let cfg = DrillConfig {
+        session_size: 20,
+        new_per_day: 5,
+        tz_offset_minutes: 0,
+        ..DrillConfig::default()
+    };
+    // 10 kana already studied a day ago (due), the rest new.
+    let seen: Vec<&str> = cards.iter().take(10).map(|c| c.guid.as_str()).collect();
+    let reviews: Vec<ReviewEvent> = seen
+        .iter()
+        .map(|g| ReviewEvent {
+            card_guid: (*g).into(),
+            ts: now - 3 * MS_PER_DAY,
+            correct: 1,
+            qtype: "meaning".into(),
+            hinted: 0,
+            srs_counted: 1,
+            session_id: "old".into(),
+        })
+        .collect();
+    let s = build_session(
+        &cards,
+        &reviews,
+        SessionKind::Kana,
+        now,
+        &cfg,
+        7,
+        "s".into(),
+    )
+    .expect("session");
+    let is_new = |g: &str| !seen.contains(&g);
+    let new_idx: Vec<usize> = (0..s.questions.len())
+        .filter(|&i| is_new(&s.questions[i].card_guid))
+        .collect();
+    assert_eq!(new_idx.len(), 5);
+    assert!(
+        new_idx[0] < s.questions.len() - 5,
+        "new cards must not all sit at the end"
+    );
+    for &t in &new_idx {
+        let guid = &s.questions[t].card_guid;
+        let hosts: Vec<usize> = (0..s.questions.len())
+            .filter(|&i| s.questions[i].intro_before.contains(guid))
+            .collect();
+        assert_eq!(hosts.len(), 1, "each new card is introduced exactly once");
+        assert!(hosts[0] <= t && t - hosts[0] <= 4);
+    }
+    // Due cards never get an introduction.
+    assert!(
+        s.questions
+            .iter()
+            .flat_map(|q| &q.intro_before)
+            .all(|g| is_new(g))
+    );
+}

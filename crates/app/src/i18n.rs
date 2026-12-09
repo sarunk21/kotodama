@@ -12,7 +12,6 @@ pub const NAV_PROGRESS: &str = "Progres";
 pub const NAV_SETTINGS: &str = "Pengaturan";
 
 // Kana script sub-filter
-pub const KANA_ALL: &str = "Semua";
 pub const KANA_HIRA: &str = "Hiragana";
 pub const KANA_KATA: &str = "Katakana";
 
@@ -99,8 +98,6 @@ pub const SETTINGS_DELETE_CSV_OK: &str = "Kartu CSV dihapus. Riwayat latihan tet
 // Home screen
 pub const HOME_START_DRILL: &str = "Mulai latihan";
 pub const HOME_DONE_TITLE: &str = "Selesai untuk hari ini";
-pub const HOME_DONE_SUB: &str =
-    "Target hari ini sudah tercapai. Masih mau latihan? Tambah kartu baru atau latihan bebas.";
 pub const HOME_ADD_QUOTA: &str = "Tambah 10 kartu baru";
 pub const HOME_RESUME_FREE: &str = "Lanjutkan latihan bebas";
 pub const HOME_RESUME_MISSED: &str = "Lanjutkan ulangi yang salah";
@@ -110,16 +107,11 @@ pub const HOME_RESUME_CONJ: &str = "Lanjutkan latihan konjugasi";
 pub const HOME_RESUME_GRAMMAR: &str = "Lanjutkan latihan pola";
 pub const HOME_RESUME_LEECH: &str = "Lanjutkan kartu lemah";
 pub const HOME_FREE_PRACTICE: &str = "Latihan bebas";
-pub const HOME_PROGRESS_TITLE: &str = "Penguasaan kartu";
 
 // Mode pills
-pub const MODE_MIXED: &str = "Campur";
 pub const MODE_KANA: &str = "Kana";
 pub const MODE_KANJI: &str = "Kanji";
 pub const MODE_KOTOBA: &str = "Kotoba";
-pub const LEVEL_ALL: &str = "Semua";
-pub const LEVEL_N5: &str = "N5";
-pub const LEVEL_N4: &str = "N4";
 pub const DETAIL_RELATED_KOTOBA: &str = "Kata terkait";
 
 // Drill screen
@@ -142,7 +134,8 @@ pub fn ins_romaji_to_kana(script: &str) -> String {
 }
 pub const DRILL_RETRY_BADGE: &str = "Ulangi";
 pub const DRILL_FREE_BADGE: &str = "Latihan bebas";
-pub const FEEDBACK_REQUEUE: &str = "Kartu ini diulang di akhir sesi (jumlah soal +1).";
+pub const FEEDBACK_REQUEUE: &str = "Kartu ini muncul lagi sebelum sesi selesai.";
+pub const FEEDBACK_UNKNOWN_TITLE: &str = "Ini jawabannya";
 pub const MINI_PLAY: &str = "Putar";
 pub const MINI_PAUSE: &str = "Jeda";
 pub const MINI_STOP: &str = "Hentikan Mode Motor";
@@ -158,7 +151,6 @@ pub const DRILL_NOTE_EYEBROW: &str = "Catatan";
 // Summary screen
 pub const SUMMARY_TITLE: &str = "Ringkasan sesi";
 pub const SUMMARY_MISSED_HEADER: &str = "Perlu diulang";
-pub const SUMMARY_ALL_PERFECT: &str = "Semua benar di sesi ini.";
 pub const SUMMARY_BACK_HOME: &str = "Kembali ke Beranda";
 pub const SUMMARY_START_AGAIN: &str = "Mulai sesi baru";
 
@@ -233,20 +225,10 @@ pub const CSV_DONE_START: &str = "Latihan sekarang";
 
 // Beranda (v0.10.0)
 pub const HOME_RESUME_EYEBROW_BTN: &str = "Lanjutkan sesi";
-pub const HOME_TODAY_EYEBROW: &str = "Hari ini";
 pub const HOME_START_NEW: &str = "Mulai sesi baru";
 pub const HOME_LEECH_SUB: &str = "Sering salah, latih sebelum kartu baru";
 pub const HOME_LEECH_ACTION: &str = "Latih";
 pub const HOME_QUICK_COMMUTE: &str = "Mode Motor";
-pub const HOME_QUICK_COMMUTE_SUB: &str = "tanpa layar";
-pub const HOME_QUICK_LISTEN: &str = "Dengar";
-pub const HOME_QUICK_LISTEN_SUB: &str = "audio saja";
-pub const HOME_QUICK_LISTEN_OFF: &str = "TTS tidak ada";
-pub const HOME_QUICK_FLASH: &str = "Kilat 5 soal";
-pub const HOME_QUICK_FLASH_SUB: &str = "jaga streak";
-pub const HOME_QUICK_GRAMMAR: &str = "Tata bahasa";
-pub const HOME_QUICK_GRAMMAR_SUB: &str = "konjugasi dan pola";
-pub const HOME_SEE_PROGRESS: &str = "Lihat progres";
 
 // Progres tab (v0.10.0)
 pub const PROGRESS_ACTIVITY: &str = "Aktivitas 16 minggu";
@@ -257,9 +239,9 @@ pub const PROGRESS_RETENTION: &str = "Retensi 30 hari";
 pub const PROGRESS_NO_DATA: &str = "Belum ada data";
 pub const PROGRESS_LEECH: &str = "Kartu lemah";
 pub const PROGRESS_LEECH_ALL: &str = "Latih semua";
-pub const PROGRESS_EMPTY_TITLE: &str = "Belum ada progres";
+pub const PROGRESS_EMPTY_TITLE: &str = "Perjalanan belum dimulai";
 pub const PROGRESS_EMPTY_SUB: &str =
-    "Selesaikan satu sesi dulu. Setelah itu aktivitas dan jadwal ulangmu muncul di sini.";
+    "Grafik, retensi, dan kisi aktivitas muncul setelah sesi pertama.";
 pub const WEEKDAYS_SHORT: [&str; 7] = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
 pub fn streak_label(days: u32) -> String {
@@ -271,16 +253,121 @@ pub fn streak_chip(days: u32) -> String {
 pub fn streak_best(days: u32, best: u32) -> String {
     format!("{days} hari beruntun · terbaik {best}")
 }
-pub fn ready_title(ready: usize) -> String {
-    format!("{} kartu siap", fmt_num(ready))
-}
-pub fn ready_detail(due: usize, new: usize, ready: usize, session: usize) -> String {
-    let tail = if ready > session {
-        format!("{session} soal per sesi")
+pub const DRILL_UNKNOWN: &str = "Saya belum tahu";
+pub const SUMMARY_TO_HOME: &str = "Ke Beranda";
+pub fn summary_time(minutes: u32, new_cards: usize) -> String {
+    if new_cards > 0 {
+        format!("{minutes} menit. {new_cards} kartu baru sudah dikenalkan.")
     } else {
-        "semua muat dalam satu sesi".to_string()
-    };
-    format!("{} ulangan + {new} baru · {tail}", fmt_num(due))
+        format!("{minutes} menit.")
+    }
+}
+pub fn route_progress(before: usize, after: usize, total: usize) -> String {
+    if after > before {
+        format!("{before} → {after} dari {total}")
+    } else {
+        format!("{after} dari {total}")
+    }
+}
+pub fn summary_tomorrow(n: usize) -> String {
+    format!("Besok sekitar {n} kartu.")
+}
+pub const FREE_TITLE: &str = "Latihan bebas";
+pub const FREE_ROW_SUB: &str = "Pilih jumlah, tipe, dan sumber soal";
+pub const FREE_ROW_GO: &str = "Atur";
+pub const FREE_COUNT: &str = "Jumlah soal";
+pub const FREE_TYPE: &str = "Tipe";
+pub const FREE_TYPE_NORMAL: &str = "Biasa";
+pub const FREE_TYPE_LISTEN: &str = "Dengar saja";
+pub const FREE_SOURCE: &str = "Sumber";
+pub const FREE_SOURCE_ALL: &str = "Semua";
+pub const FREE_SOURCE_WEAK: &str = "Kartu lemah";
+pub const WELCOME_TITLE: &str = "Mulai dari kana";
+pub const WELCOME_BODY: &str =
+    "Kotodama melatih kana, kanji, kotoba, dan pola. Semua latihan jalan tanpa internet.";
+pub const WELCOME_START: &str = "Mulai dari kana";
+pub const WELCOME_SKIP: &str = "Aku sudah bisa kana";
+pub const WEAK_NOTE_BODY: &str =
+    "Ulangan yang sama belum menolong. Tulis cerita pendek dengan kata-katamu sendiri.";
+pub const WEAK_NOTE_WRITE: &str = "Tulis cerita";
+pub const WEAK_NOTE_LATER: &str = "Nanti saja";
+pub fn weak_note_title(wrong: u32) -> String {
+    format!("{wrong} kali salah")
+}
+pub const DETAIL_NAV_LABEL: &str = "Pindah kartu";
+pub const PACK_ERROR_TITLE: &str = "Berkas tidak dikenali";
+pub const INTRO_NEW_CARD: &str = "Kartu baru";
+pub const INTRO_READING: &str = "Bacaan";
+pub const INTRO_EXAMPLE: &str = "Contoh";
+pub const INTRO_STORY_EMPTY: &str = "Belum ada. Kamu bisa menulisnya di Detail kartu.";
+pub const INTRO_TEST: &str = "Uji kartu ini";
+pub fn intro_counter(n: usize, of: usize) -> String {
+    format!("{n} dari {of}")
+}
+pub fn intro_label(term: &str) -> String {
+    format!("Kartu baru {term}")
+}
+pub const TODAY_TITLE: &str = "Hari ini";
+pub const HOME_MORE_LABEL: &str = "Latihan lain";
+pub const TODAY_ALL_DONE: &str = "Semua beres.";
+pub const ROUTE_KANA: &str = "Kana";
+pub const ROUTE_EXAM: &str = "Ujian";
+pub const ROUTE_ON_TRACK: &str = "Sesuai jadwal";
+pub const ROUTE_ALL_SEEN: &str = "Semua kartu sudah dilihat";
+pub const ROUTE_NO_DATE: &str = "Tanggal ujian belum diatur";
+pub const ROUTE_SET_DATE: &str = "Atur tanggal";
+pub const ROUTE_TOO_MUCH: &str =
+    "Lebih dari 20 kartu baru sehari terlalu berat. Mundurkan tanggal ujian.";
+pub const ROW_COMMUTE_SUB: &str = "Dengar kartu tanpa melihat layar";
+pub const ROW_COMMUTE_GO: &str = "Putar";
+pub const ROW_GRAMMAR: &str = "Pola dan partikel";
+pub const ROW_GRAMMAR_SUB: &str = "Partikel, konjugasi, pola kalimat";
+pub const ROW_OPEN: &str = "Buka";
+pub fn route_title(level: &str) -> String {
+    format!("Jalur ke JLPT {level}")
+}
+pub fn route_station(kind: &str, level: &str) -> String {
+    format!("{kind} {level}")
+}
+pub fn route_days(days: i64) -> String {
+    if days <= 0 {
+        "Hari ujian".to_string()
+    } else {
+        format!("{days} hari")
+    }
+}
+pub fn route_need(per_day: usize) -> String {
+    format!("Perlu {per_day} kartu baru per hari")
+}
+pub fn route_behind(short: usize) -> String {
+    format!("Terlambat {short} kartu")
+}
+pub fn route_date(day: u32, month: u32, year: i64) -> String {
+    let m = MONTHS_SHORT
+        .get((month as usize).wrapping_sub(1))
+        .copied()
+        .unwrap_or("");
+    format!("{day} {m} {year}")
+}
+pub fn today_date(weekday: usize, day: u32, month: u32) -> String {
+    let w = WEEKDAYS_SHORT.get(weekday).copied().unwrap_or("");
+    let m = MONTHS_SHORT
+        .get((month as usize).wrapping_sub(1))
+        .copied()
+        .unwrap_or("");
+    format!("{w}, {day} {m}")
+}
+pub fn today_load(ready: usize, due: usize, new: usize, minutes: u32) -> String {
+    format!("{ready} kartu: {due} ulangan, {new} baru. Sekitar {minutes} menit.")
+}
+pub fn today_done_detail(answers: usize) -> String {
+    format!("{answers} jawaban hari ini.")
+}
+pub fn band_yesterday(n: usize) -> String {
+    format!("Kemarin {n} jawaban")
+}
+pub fn band_tomorrow(n: usize) -> String {
+    format!("Besok sekitar {n}")
 }
 pub fn leech_banner_title(count: usize) -> String {
     format!("{count} kartu lemah")
@@ -317,14 +404,6 @@ pub fn particle_name(particle: &str) -> String {
 pub fn particle_score(correct: u32, total: u32) -> String {
     let pct = (correct * 100 + total / 2).checked_div(total).unwrap_or(0);
     format!("{correct} dari {total} benar · {pct}%")
-}
-pub fn mastery_summary(mastered: usize, learning: usize, total: usize) -> String {
-    format!(
-        "{} hafal · {} sedang belajar · dari {} kartu",
-        fmt_num(mastered),
-        fmt_num(learning),
-        fmt_num(total)
-    )
 }
 pub const HEAT_LESS: &str = "Sedikit";
 pub const HEAT_MORE: &str = "Banyak";
@@ -670,9 +749,6 @@ pub const FEEDBACK_CHOICE_LABEL: &str = "Pilihanmu";
 pub const FEEDBACK_TYPED_LABEL: &str = "Ketikanmu";
 pub fn score_line(correct: impl Display, total: impl Display) -> String {
     format!("{correct} dari {total} benar")
-}
-pub fn accuracy_line(pct: impl Display) -> String {
-    format!("Akurasi {pct}%")
 }
 pub fn retry_wrong(count: impl Display) -> String {
     format!("Ulangi {count} yang salah")

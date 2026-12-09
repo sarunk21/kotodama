@@ -487,6 +487,7 @@ pub fn question_for_guid(guid: &str, cards: &[Card], prng: &mut Prng) -> Option<
                 card.term
             )),
             allow_typing: false,
+            intro_before: Vec::new(),
         });
     }
     let p = pattern_for(guid)?;
@@ -502,6 +503,7 @@ pub fn question_for_guid(guid: &str, cards: &[Card], prng: &mut Prng) -> Option<
         cloze_translation: Some(p.4.to_string()),
         grammar_tip: Some(p.5.to_string()),
         allow_typing: false,
+        intro_before: Vec::new(),
     })
 }
 
