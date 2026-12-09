@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kotodama · Redesign Papan Stasiun (usulan inti)</title>
+<style>
+/* ---------- Tokens: Indigo Ink, unchanged values; new roles ---------- */
+:root{
+  --ink:#111827; --muted:#526077; --ground:#F4F6FA; --module:#FFFFFF; --line:#DCE3EE; --line-strong:#C7D2E3;
+  --indigo:#2B57B8; --indigo-strong:#234AA0; --indigo-soft:#E8EDF5; --on-indigo:#FFFFFF; --on-indigo-muted:#D9E2F5;
+  --ok:#14533A; --ok-soft:#E6F2EC; --weak:#8F1F1F; --weak-soft:#FBEBEB;
+  /* SRS stage ramp, one hue, used everywhere stage appears */
+  --st0:#DCE3EE; --st1:#B9C8E6; --st2:#86A2DA; --st3:#3666CF; --st4:#234AA0;
+  /* 4/8 grid */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
+  --r-module:10px; --r-control:10px; --r-chip:999px;
+  --font:Roboto,"Noto Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-jp:"Noto Sans CJK JP","Noto Sans JP","Hiragino Sans","Yu Gothic UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#E9ECF2;color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+::selection{background:var(--indigo);color:#fff}
+body{padding:40px 40px 80px}
+.doc{max-width:1720px;margin:0 auto}
+.doc>h1{font-size:28px;font-weight:700;letter-spacing:-.01em}
+.doc>p.lede{font-size:15px;color:var(--muted);margin-top:8px;max-width:72ch;line-height:1.5}
+.doc>h2{font-size:20px;font-weight:700;margin:48px 0 16px}
+.jp{font-family:var(--font-jp)}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- Design-system sheet ---------- */
+.sheet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.panel{background:var(--module);border:1px solid var(--line);border-radius:var(--r-module);padding:20px}
+.panel.w2{grid-column:span 2}
+.panel h3{font-size:15px;font-weight:700;margin-bottom:4px}
+.panel p.note{font-size:13px;color:var(--muted);line-height:1.45;margin-bottom:16px}
+.sw{display:grid;grid-template-columns:40px 1fr;gap:4px 12px;align-items:center;margin-bottom:10px}
+.sw i{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);grid-row:span 2}
+.sw b{font-size:13px}
+.sw span{font-size:12px;color:var(--muted)}
+.ramp{display:flex;gap:4px;margin:4px 0 8px}
+.ramp div{flex:1;height:40px;border-radius:6px}
+.ramp-l{display:flex;gap:4px;font-size:11px;color:var(--muted)}
+.ramp-l span{flex:1}
+.type-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding:10px 0}
+.type-row:first-of-type{border-top:0}
+.type-row small{font-size:12px;color:var(--muted);white-space:nowrap}
+.space{display:flex;align-items:flex-end;gap:10px}
+.space div{background:var(--indigo-soft);border:1px solid var(--st1)}
+.space span{display:block;font-size:11px;color:var(--muted);text-align:center;margin-top:4px}
+.stack>*+*{margin-top:12px}
+.rule-list{font-size:13px;line-height:1.5;padding-left:18px}
+.rule-list li+li{margin-top:6px}
+
+/* ---------- Components (shared by sheet and screens) ---------- */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:var(--r-control);font:600 16px/1 var(--font);border:0;width:100%;cursor:pointer}
+.btn-primary{background:var(--indigo);color:var(--on-indigo)}
+.btn-primary:active{background:var(--indigo-strong)}
+.btn-secondary{background:var(--module);color:var(--indigo-strong);border:1px solid var(--line-strong)}
+.btn-text{background:transparent;color:var(--indigo-strong);height:44px}
+.btn:focus-visible,.opt:focus-visible,.row:focus-visible,.icon-btn:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
+.btn[disabled]{background:var(--line);color:var(--muted);cursor:not-allowed}
+.mod{background:var(--module);border:1px solid var(--line);border-radius:var(--r-module);overflow:hidden}
+.tab{display:block;font-size:12px;font-weight:600;color:var(--muted);padding:12px 16px 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 16px;border-top:1px solid var(--line);cursor:pointer}
+.row:first-child{border-top:0}
+.row .t{font-size:15px;font-weight:500}
+.row .s{font-size:12px;color:var(--muted);margin-top:2px}
+.row .go{font-size:14px;font-weight:600;color:var(--indigo-strong);white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:var(--r-chip);border:1px solid var(--line);background:var(--module);font-size:13px;font-weight:600;color:var(--indigo-strong)}
+.stage{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.stage i{display:inline-flex;gap:2px}
+.stage i b{width:8px;height:8px;border-radius:2px;background:var(--st0)}
+button.chip,.filter{position:relative}
+button.chip::after{content:"";position:absolute;left:-4px;right:-4px;top:-8px;bottom:-8px}
+.filter::after{content:"";position:absolute;left:0;right:0;top:-4px;bottom:-4px}
+.icon-btn{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* answer options */
+.opt{display:flex;align-items:center;gap:12px;min-height:60px;padding:0 16px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--module);font-size:22px;cursor:pointer;text-align:left;width:100%}
+.opt .k{width:24px;height:24px;border-radius:6px;border:1px solid var(--line-strong);font:600 12px/22px var(--font);color:var(--muted);text-align:center;flex:none}
+.opt.right{border:2px solid var(--ok);background:var(--ok-soft)}
+.opt.wrong{border:2px solid var(--weak);background:var(--weak-soft)}
+.opt .tag{margin-left:auto;font:600 13px var(--font)}
+.opt.right .tag{color:var(--ok)} .opt.wrong .tag{color:var(--weak)}
+
+/* route line */
+.route{position:relative;height:72px;margin:8px 16px 0}
+.route .line{position:absolute;left:9px;right:9px;top:13px;height:6px;border-radius:3px;background:var(--indigo-soft)}
+.route .done{position:absolute;left:9px;top:13px;height:6px;border-radius:3px;background:var(--indigo)}
+.route .st{position:absolute;top:7px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--module);border:3px solid var(--line-strong)}
+.route .st.ok{background:var(--indigo);border-color:var(--indigo)}
+.route .st.now{top:3px;width:26px;height:26px;margin-left:-13px;border:6px solid var(--indigo)}
+.route .st.end{border-radius:4px;border-color:var(--ink)}
+.route .lb{position:absolute;top:36px;font-size:11px;color:var(--muted);transform:translateX(-50%);white-space:nowrap;text-align:center;line-height:1.35}
+.route .lb b{display:block;font-size:12px;color:var(--ink);font-weight:600}
+.route .lb.first{transform:none;text-align:left;left:0!important}
+.route .lb.last{transform:none;text-align:right;left:auto!important;right:0}
+
+/* plate (駅名標) */
+.plate{background:var(--module);border:1px solid var(--line);border-radius:var(--r-module);overflow:hidden}
+.plate .name{padding:16px 16px 0;display:flex;align-items:baseline;justify-content:space-between}
+.plate .name h2{font-size:28px;font-weight:700;letter-spacing:-.01em}
+.plate .name span{font-size:13px;color:var(--muted)}
+.plate .load{padding:4px 16px 16px;font-size:15px;color:var(--muted)}
+.plate .load b{color:var(--ink);font-weight:600}
+.band{display:flex;justify-content:space-between;align-items:center;background:var(--indigo);color:var(--on-indigo-muted);font-size:12px;padding:8px 16px}
+.band b{color:var(--on-indigo);font-weight:600}
+.plate .act{padding:16px}
+
+/* ---------- Phone frames ---------- */
+.screens{display:flex;flex-wrap:wrap;gap:32px}
+.frame-wrap h3{font-size:14px;font-weight:600;margin-bottom:10px}
+.frame-wrap p{font-size:12px;color:var(--muted);margin-top:10px;max-width:390px;line-height:1.45}
+.phone{position:relative;width:390px;height:844px;background:var(--ground);border-radius:28px;overflow:hidden;box-shadow:0 1px 2px rgba(17,24,39,.06),0 12px 32px rgba(17,24,39,.10)}
+.status{height:48px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 8px;font-size:13px;font-weight:600}
+.appbar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--line)}
+.appbar h1{font-size:20px;font-weight:700}
+.appbar.tool{padding:0 8px 0 4px}
+.body{padding:16px 20px 0}
+.body>*+*{margin-top:12px}
+.nav{position:absolute;left:0;right:0;top:746px;height:64px;background:var(--module);border-top:1px solid var(--line);display:flex}
+.nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:10px;font-size:12px;color:var(--muted);text-decoration:none}
+.nav a.on{color:var(--indigo-strong);font-weight:600}
+.nav a.on .ico{stroke-width:2.5}
+.safe{position:absolute;left:0;right:0;top:810px;height:34px;background:var(--module)}
+.safe::after{content:"";position:absolute;left:50%;top:20px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--ink);opacity:.85}
+.dock{position:absolute;left:0;right:0;bottom:34px;padding:12px 20px 16px;background:var(--ground);border-top:1px solid var(--line)}
+.dock.plain{border-top:0}
+
+/* drill */
+.prog{display:flex;align-items:center;gap:12px;flex:1;padding-right:12px}
+.prog .bar{flex:1;height:6px;border-radius:3px;background:var(--indigo-soft);overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--indigo)}
+.prog span{font-size:13px;color:var(--muted)}
+.q{background:var(--module);border:1px solid var(--line);border-radius:var(--r-module);padding:16px 16px 24px;text-align:center}
+.q .meta{display:flex;justify-content:space-between;align-items:center}
+.q .glyph{font-size:96px;line-height:1.15;margin-top:12px;font-weight:500}
+.q .ask{font-size:15px;color:var(--muted);margin-top:8px}
+.opts>*+*{margin-top:8px}
+
+/* feedback */
+.verdict{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:var(--r-module);font-size:16px;font-weight:700}
+.verdict.wrong{background:var(--weak-soft);color:var(--weak);border:1px solid #EBC5C5}
+.verdict small{display:block;font-size:13px;font-weight:400;color:var(--ink);margin-top:2px}
+.pair{display:grid;grid-template-columns:1fr 1fr}
+.pair>div{padding:12px 16px 16px}
+.pair>div+div{border-left:1px solid var(--line)}
+.pair .lab{font-size:12px;font-weight:600}
+.pair .w{font-size:30px;margin-top:4px}
+.pair .r{font-size:13px;color:var(--muted)}
+.pair .m{font-size:15px;margin-top:2px}
+.lab.ok{color:var(--ok)} .lab.weak{color:var(--weak)}
+.ex{padding:4px 16px 16px}
+.ex .jp{font-size:18px;line-height:1.5}
+.ex .id{font-size:14px;color:var(--muted);margin-top:2px}
+.ex rt{font-size:11px;color:var(--muted)}
+.again{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--muted);padding:12px 16px;line-height:1.4}
+
+/* intro card */
+.intro .glyph{font-size:120px;line-height:1.1;text-align:center;padding-top:8px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;padding:0 16px 16px;font-size:15px}
+.facts dt{color:var(--muted);font-size:13px;padding-top:2px}
+.facts dd .jp{font-size:17px}
+.steps{display:flex;gap:4px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--indigo-soft)}
+.steps i.on{background:var(--indigo)}
+
+/* summary */
+.score{padding:16px}
+.score h2{font-size:28px;font-weight:700;letter-spacing:-.01em}
+.score p{font-size:15px;color:var(--muted);margin-top:4px}
+.seg{position:relative;height:56px;margin:0 16px 12px}
+.seg .line{position:absolute;left:0;right:0;top:12px;height:6px;border-radius:3px;background:var(--indigo-soft)}
+.seg .was{position:absolute;left:0;top:12px;height:6px;border-radius:3px 0 0 3px;background:var(--st2)}
+.seg .add{position:absolute;top:12px;height:6px;background:var(--indigo)}
+.seg .lb{position:absolute;top:28px;font-size:12px;color:var(--muted)}
+.seg .lb b{color:var(--ink)}
+.miss .row{cursor:pointer}
+.miss .w{font-size:20px;min-width:56px}
+
+/* browse */
+.search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;background:var(--module);border:1px solid var(--line);border-radius:var(--r-control);color:var(--muted);font-size:15px}
+.filters{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-right:-20px}
+.filter{height:36px;padding:0 14px;border-radius:var(--r-chip);border:1px solid var(--line);background:var(--module);font-size:14px;display:inline-flex;align-items:center;white-space:nowrap;flex:none}
+.filter.on{background:var(--indigo-soft);border-color:var(--st2);color:var(--indigo-strong);font-weight:600}
+.shoulder{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--muted);padding:0 4px}
+.term{display:flex;align-items:baseline;gap:8px}
+.term .w{font-size:20px}
+.term .r{font-size:13px;color:var(--muted)}
+.dist{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--st0)}
+.dist i{display:block;height:100%}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.legend b{width:8px;height:8px;border-radius:2px;display:inline-block}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs a{flex:1;text-align:center;padding:12px 0;font-size:14px;color:var(--muted);text-decoration:none}
+.tabs a.on{color:var(--indigo-strong);font-weight:600;box-shadow:inset 0 -2px 0 var(--indigo)}
+.kgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.kc{aspect-ratio:1;border-radius:8px;border:1px solid var(--line);background:var(--module);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px;line-height:1.1}
+.kc small{font-size:11px;color:var(--muted);margin-top:2px}
+.kc.s1{border:2px solid var(--st1)} .kc.s2{background:var(--indigo-soft);border:2px solid var(--st2)}
+.kc.s3{background:var(--indigo-soft);border:2px solid var(--st3);color:var(--indigo-strong)} .kc.s4{background:var(--st1);border:2px solid var(--st4);color:var(--indigo-strong)}
+.kc.s3 small,.kc.s4 small{color:var(--indigo-strong)}
+.mod-pad{padding:12px 16px 16px}
+.hero{text-align:center;padding:12px 16px 16px}
+.hero .r{font-size:15px;color:var(--muted)}
+.hero .w{font-size:72px;line-height:1.15;font-weight:500}
+.hero .ro{font-size:14px;color:var(--muted)}
+.comp{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 16px}
+.comp span{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.comp span b{font-size:18px;font-weight:500}
+.story{margin:0 16px 16px;padding:12px;border:1px dashed var(--line-strong);border-radius:8px;font-size:14px;color:var(--muted);line-height:1.45}
+.txt{font-size:14px;line-height:1.5;padding:0 16px 16px}
+.txt .sub{color:var(--muted);font-size:13px}
+/* settings */
+.group-h{font-size:13px;font-weight:600;color:var(--muted);padding:0 4px;margin-top:20px!important}
+.segc{display:flex;border:1px solid var(--line);border-radius:var(--r-control);overflow:hidden;margin:8px 16px 16px}
+.segc span{flex:1;text-align:center;height:44px;line-height:44px;font-size:14px;border-left:1px solid var(--line)}
+.segc span:first-child{border-left:0}
+.segc span.on{background:var(--indigo-soft);color:var(--indigo-strong);font-weight:600}
+.field-l{font-size:15px;font-weight:500;padding:14px 16px 0}
+.toggle{width:52px;height:32px;border-radius:16px;background:var(--ground);border:2px solid var(--muted);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--muted)}
+.toggle.on{background:var(--indigo);border-color:var(--indigo)} .toggle.on::after{left:24px;background:#fff}
+.val{font-size:14px;color:var(--indigo-strong);font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+/* charts */
+.bars{display:flex;align-items:flex-end;gap:8px;height:96px;padding:0 16px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--muted)}
+.bars i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--st1)}
+.bars .today i{background:var(--indigo)} .bars .today{color:var(--ink);font-weight:600}
+.bars b{font-weight:600;color:var(--ink);margin-bottom:4px}
+.bar-l{display:flex;gap:8px;padding:6px 16px 14px}
+.bar-l span{flex:1;text-align:center;font-size:12px;color:var(--muted)}
+.cat{padding:10px 16px}
+.cat+.cat{border-top:1px solid var(--line)}
+.cat .h{display:flex;justify-content:space-between;font-size:15px;margin-bottom:8px}
+.cat .h span{color:var(--muted);font-size:13px}
+.heat{display:grid;grid-template-columns:repeat(16,1fr);grid-auto-rows:12px;gap:3px;padding:8px 16px 16px}
+.heat i{border-radius:2px;background:var(--st0)}
+/* player */
+.np{text-align:center;padding:16px}
+.np .state{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--indigo-strong)}
+.np .w{font-size:80px;line-height:1.15;margin-top:8px}
+.np .m{font-size:20px;font-weight:600}
+.np .r{font-size:15px;color:var(--muted)}
+.ctrls{display:flex;justify-content:center;align-items:center;gap:24px;padding:8px 0 16px}
+.ctrls .sm{width:56px;height:56px;border-radius:50%;border:1px solid var(--line-strong);background:var(--module);display:flex;align-items:center;justify-content:center}
+.ctrls .lg{width:80px;height:80px;border-radius:50%;background:var(--indigo);color:#fff;display:flex;align-items:center;justify-content:center}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;font-size:14px;line-height:1.45;background:var(--indigo-soft);border:1px solid var(--st1);border-radius:var(--r-module)}
+.notice b{display:block;color:var(--ink)}
+.notice .ico{color:var(--indigo-strong);flex:none;margin-top:1px}
+.kv{display:flex;justify-content:space-between;align-items:baseline;padding:12px 16px;border-top:1px solid var(--line);font-size:15px}
+.kv:first-of-type{border-top:0}
+.kv b{font-size:17px}
+.kv span{color:var(--muted);font-size:13px}
+
+/* AI */
+.scrim{position:absolute;inset:0;background:rgba(17,24,39,.45)}
+.bsheet{position:absolute;left:0;right:0;bottom:0;background:var(--module);border-radius:16px 16px 0 0;padding:8px 0 42px}
+.bsheet .grab{width:36px;height:4px;border-radius:2px;background:var(--line-strong);margin:4px auto 12px}
+.bsheet h2{font-size:17px;font-weight:700;padding:0 16px 8px}
+.fine{font-size:12px;color:var(--muted);line-height:1.45;padding:12px 16px 0}
+.ta{margin:0 16px;min-height:132px;border:1px solid var(--line-strong);border-radius:var(--r-control);padding:12px;font-size:15px;line-height:1.55;background:var(--module)}
+.ta-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:8px 16px 16px}
+.input{margin:8px 16px 16px;height:48px;border:1px solid var(--line-strong);border-radius:var(--r-control);display:flex;align-items:center;padding:0 12px;font-size:15px;color:var(--muted);background:var(--module)}
+.input.filled{color:var(--ink);letter-spacing:.04em}
+.chk{width:22px;height:22px;border-radius:6px;border:2px solid var(--muted);flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
+.chk.on{background:var(--indigo);border-color:var(--indigo)}
+.chk.off{border-color:var(--line-strong);background:var(--ground)}
+.pbar{height:8px;border-radius:4px;background:var(--indigo-soft);overflow:hidden;margin-top:12px}
+.pbar i{display:block;height:100%;background:var(--indigo)}
+.st-ok{color:var(--ok);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.st-wait{color:var(--muted);font-size:13px;white-space:nowrap}
+
+/* illustrations: one ink colour + one soft plane, follow theme via currentColor */
+.ill{display:block;color:var(--indigo-strong);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ill .f{fill:var(--indigo-soft)}
+.ill .w{fill:var(--module)}
+.ill .s{fill:currentColor;stroke:none}
+.ill .g{stroke:var(--line-strong)}
+.ill text{stroke:none;fill:currentColor;font-family:var(--font-jp)}
+.ill .t-in{fill:var(--on-indigo)}
+.ill-sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:1240px}
+.ill-cell{background:var(--module);border:1px solid var(--line);border-radius:var(--r-module);padding:16px}
+.ill-cell h3{font-size:14px;font-weight:600;margin-top:12px}
+.ill-cell p{font-size:12px;color:var(--muted);line-height:1.45;margin-top:4px}
+.ill-cell.dark{background:#141B2B;border-color:#2A3550}
+.ill-cell.dark h3{color:#E6EBF5}.ill-cell.dark p{color:#9AA7BF}
+.ill-cell.dark .ill{color:#9DB4E8;--indigo-soft:#22304D;--module:#1B2438;--line-strong:#34415E;--on-indigo:#141B2B}
+.empty{text-align:center;padding:24px 8px 8px}
+.empty .ill{margin:0 auto;max-width:100%;height:auto}
+.empty h2{font-size:20px;font-weight:700;margin-top:16px}
+.empty p{font-size:15px;color:var(--muted);line-height:1.5;margin:8px auto 0;max-width:300px}
+
+/* line family: every stroke renders at the same on-screen width, whatever the drawing's size */
+.ico *,.ill *{vector-effect:non-scaling-stroke}
+.fam{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:24px;align-items:end}
+.fam .set{display:flex;gap:16px;align-items:center;color:var(--indigo-strong);min-height:96px}
+.fam .lb{font-size:12px;color:var(--muted);margin-top:8px}
+.fam ul{grid-column:1/-1;font-size:13px;line-height:1.6;color:var(--ink);padding-left:18px;border-top:1px solid var(--line);padding-top:12px}
+/* pictures on cards */
+.pic{width:88px;height:88px;border-radius:12px;background:var(--module);border:2px solid var(--indigo-strong);display:flex;align-items:center;justify-content:center;font-size:52px;flex:none}
+.pic-row{display:flex;gap:16px;align-items:center;padding:0 16px 16px}
+.pic-row dl{flex:1}
+
+/* station sign (駅名標): the place you are, with real neighbours in the band */
+.plate{border:2px solid var(--indigo-strong);border-radius:12px}
+.band{background:var(--indigo-strong)}
+.band .ico{color:var(--on-indigo);vertical-align:-4px}
+.sign{background:var(--module);border:2px solid var(--indigo-strong);border-radius:12px;overflow:hidden}
+.sign .top{position:relative;text-align:center;padding:16px 56px 14px}
+.sign .lv{position:absolute;left:14px;top:14px;width:34px;height:34px;border:2px solid var(--indigo-strong);border-radius:50%;font:700 12px/30px var(--font);color:var(--indigo-strong);text-align:center}
+.sign .nm{font-size:30px;font-weight:700;color:var(--indigo-strong);line-height:1.2}
+.sign .nm.jp{font-size:72px;font-weight:500;line-height:1.1}
+.sign .sub{font-size:13px;color:var(--muted);margin-top:4px}
+.sign-band{display:flex;background:var(--indigo-strong)}
+.sign-band a{flex:1;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;color:var(--on-indigo);font-size:14px;font-weight:600;text-decoration:none}
+.sign-band a+a{justify-content:flex-end;border-left:1px solid rgba(255,255,255,.2)}
+.sign-band a:focus-visible{outline:3px solid var(--on-indigo);outline-offset:-3px}
+.sign-band .jp{font-size:17px;font-weight:500}
+
+.sign-band span.info{flex:1;display:flex;align-items:center;justify-content:flex-end;min-height:44px;padding:0 14px;color:var(--on-indigo-muted);font-size:13px;border-left:1px solid rgba(255,255,255,.2)}
+.sign-band span.info b{color:var(--on-indigo);font-weight:600;margin:0 4px}
+.sign .kind{font-size:12px;font-weight:600;color:var(--muted)}
+.intro .sign .glyph{padding-top:0;font-size:92px}
+.intro .sign .top{padding-top:12px;padding-bottom:12px}
+.intro .sign .top>div[style]{margin-bottom:0!important}
+.q{border:2px solid var(--indigo-strong);border-radius:12px}
+
+/* station-signage pictograms: white figure on a solid indigo tile, like the band of the sign */
+.pic{width:auto;height:auto;background:none;border:0}
+
+.dark .phone{--ground:#0E131D;--module:#161E2E;--indigo-soft:#202B40;--ink:#F1F5FB;--muted:#96A6C0;--line:#26334B;--line-strong:#34415E;--indigo:#3D6EE6;--indigo-strong:#8AB0FF;--on-indigo:#FFFFFF;--on-indigo-muted:#D9E2F5;--st0:#26334B;--st1:#2E4470;--st2:#4A6BB0;--st3:#6B9BFF;--st4:#8AB0FF;--pt-hi:#E8EDF5;--ok:#7BE0B3;--ok-soft:#132B23;--weak:#FFA0A0;--weak-soft:#2D171A;color:var(--ink)}
+.dark .band,.dark .sign-band,.dark .btn-primary{background:#2B57B8}
+
+
+</style>
+</head>
+<body>
+<main class="doc">
+<h1>Kotodama: redesign Papan Stasiun</h1>
+<p class="lede">Usulan inti untuk disetujui: sistem desain dan lima layar (Beranda, Kartu baru, Latihan, Umpan balik, Ringkasan). Palet Indigo Ink dan font sistem tidak berubah. Belajar dibaca sebagai perjalanan kereta menuju tanggal ujian. Indigo penuh hanya dipakai untuk posisimu sekarang dan langkah berikutnya.</p>
+
+<h2>Sistem desain</h2>
+<section class="sheet">
+  <div class="panel">
+    <h3>Warna dan perannya</h3>
+    <p class="note">Nilainya sama dengan Indigo Ink. Yang berubah adalah aturan pakainya.</p>
+    <div class="sw"><i style="background:#2B57B8"></i><b>Indigo #2B57B8</b><span>Posisi sekarang, tombol utama, pita papan</span></div>
+    <div class="sw"><i style="background:#234AA0"></i><b>Indigo kuat #234AA0</b><span>Teks tautan, tab aktif, tombol ditekan</span></div>
+    <div class="sw"><i style="background:#111827"></i><b>Tinta #111827</b><span>Teks utama</span></div>
+    <div class="sw"><i style="background:#526077"></i><b>Redup #526077</b><span>Teks kedua, label</span></div>
+    <div class="sw"><i style="background:#DCE3EE"></i><b>Garis #DCE3EE</b><span>Garis tipis 1 px pembatas modul</span></div>
+    <div class="sw"><i style="background:#F4F6FA"></i><b>Dasar #F4F6FA</b><span>Latar layar</span></div>
+    <div class="sw"><i style="background:#14533A"></i><b>Sesuai #14533A</b><span>Benar, sesuai jadwal (selalu dengan teks)</span></div>
+    <div class="sw"><i style="background:#8F1F1F"></i><b>Lemah #8F1F1F</b><span>Salah, kartu lemah (selalu dengan teks)</span></div>
+  </div>
+  <div class="panel">
+    <h3>Tangga tahap SRS</h3>
+    <p class="note">Satu tangga indigo untuk tahap kartu di mana pun: daftar, detail, grid kanji, progres. Hijau dan merah tidak dipakai untuk tahap.</p>
+    <div class="ramp"><div style="background:var(--st0)"></div><div style="background:var(--st1)"></div><div style="background:var(--st2)"></div><div style="background:var(--st3)"></div><div style="background:var(--st4)"></div></div>
+    <div class="ramp-l"><span>Baru</span><span>Belajar 1</span><span>Belajar 2</span><span>Belajar 3</span><span>Dikuasai</span></div>
+    <div class="stack" style="margin-top:20px">
+      <span class="stage"><i><b style="background:var(--st3)"></b><b style="background:var(--st3)"></b><b style="background:var(--st3)"></b><b></b></i>Sedang belajar</span><br>
+      <span class="stage"><i><b style="background:var(--st4)"></b><b style="background:var(--st4)"></b><b style="background:var(--st4)"></b><b style="background:var(--st4)"></b></i>Dikuasai</span>
+    </div>
+    <h3 style="margin-top:24px">Jarak 4/8</h3>
+    <p class="note">Semua ukuran kelipatan 4. Gutter layar 20, jarak antarmodul 12, padding modul 16.</p>
+    <div class="space">
+      <div><div style="width:4px;height:4px"></div><span>4</span></div>
+      <div><div style="width:8px;height:8px"></div><span>8</span></div>
+      <div><div style="width:12px;height:12px"></div><span>12</span></div>
+      <div><div style="width:16px;height:16px"></div><span>16</span></div>
+      <div><div style="width:20px;height:20px"></div><span>20</span></div>
+      <div><div style="width:24px;height:24px"></div><span>24</span></div>
+      <div><div style="width:32px;height:32px"></div><span>32</span></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Skala huruf (font sistem)</h3>
+    <p class="note">Roboto untuk Latin, Noto Sans CJK JP untuk Jepang. Angka memakai digit tabular.</p>
+    <div class="type-row"><span style="font-size:120px;line-height:1" class="jp">行</span><small>Glyph 96–120</small></div>
+    <div class="type-row"><span style="font-size:28px;font-weight:700">24 kartu</span><small>Judul 28/700</small></div>
+    <div class="type-row"><span style="font-size:20px;font-weight:700">Ringkasan</span><small>App bar 20/700</small></div>
+    <div class="type-row"><span style="font-size:16px;font-weight:600">Mulai latihan</span><small>Tombol 16/600</small></div>
+    <div class="type-row"><span style="font-size:15px">Kartu lemah</span><small>Isi 15/400</small></div>
+    <div class="type-row"><span style="font-size:13px;color:var(--muted)">14 ulangan, 10 baru</span><small>Keterangan 13</small></div>
+    <div class="type-row"><span style="font-size:12px;font-weight:600;color:var(--muted)">Jalur ke JLPT N5</span><small>Tab modul 12/600</small></div>
+  </div>
+  <div class="panel">
+    <h3>Aturan</h3>
+    <ul class="rule-list">
+      <li>Modul: garis 1 px dan radius 10, tanpa bayangan. Bayangan 3 px di bawah kartu dihapus.</li>
+      <li>Judul modul berupa tab kecil di kiri atas, bukan label huruf besar di atas judul.</li>
+      <li>Indigo penuh hanya untuk posisi sekarang dan langkah berikutnya. Satu tombol utama per layar.</li>
+      <li>Benar dan salah selalu memakai ikon dan teks, bukan warna saja.</li>
+      <li>Target sentuh minimal 44 × 44. Tombol utama 52 tinggi, di zona jempol.</li>
+      <li>Metafora kereta hanya dipakai di tempat yang memang berurutan: jalur belajar dan progres sesi.</li>
+    </ul>
+  </div>
+
+  <div class="panel w2">
+    <h3>Komponen</h3>
+    <p class="note">Tombol: utama, kedua, teks, nonaktif. Baris: garis tipis, aksi di kanan.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <button class="btn btn-primary">Mulai latihan</button>
+      <button class="btn btn-secondary">Ke Beranda</button>
+      <button class="btn btn-text">Lewati</button>
+      <button class="btn" disabled>Periksa jawaban</button>
+    </div>
+    <div class="mod" style="margin-top:16px">
+      <div class="row"><div><div class="t" style="color:var(--weak)">8 kartu lemah</div><div class="s">Sering salah, latih sebelum kartu baru</div></div><span class="go">Latih</span></div>
+      <div class="row"><div><div class="t">Mode Motor</div><div class="s">Dengar kartu tanpa melihat layar</div></div><span class="go">Putar</span></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:16px;align-items:center">
+      <span class="chip">6 hari berturut</span>
+      <span class="stage"><i><b style="background:var(--st2)"></b><b style="background:var(--st2)"></b><b></b><b></b></i>Belajar 2</span>
+    </div>
+  </div>
+  <div class="panel w2">
+    <h3>Pilihan jawaban</h3>
+    <p class="note">Tiga keadaan: biasa, benar, salah. Nomor 1–4 untuk keyboard. Status dibaca dari teks di kanan.</p>
+    <div class="opts">
+      <button class="opt"><span class="k">1</span><span class="jp">いく</span></button>
+      <button class="opt right"><span class="k">2</span><span class="jp">いく</span><span class="tag">Jawaban benar</span></button>
+      <button class="opt wrong"><span class="k">3</span><span class="jp">くる</span><span class="tag">Pilihanmu</span></button>
+    </div>
+  </div>
+</section>
+
+<h2>Lima layar inti</h2>
+<section class="screens">
+
+<!-- 1. BERANDA -->
+<div class="frame-wrap">
+<h3>01 Beranda</h3>
+<div class="phone">
+  <div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div>
+  <div class="appbar"><h1>Kotodama</h1><span class="chip">6 hari berturut</span></div>
+  <div class="body">
+    <section class="mod" aria-label="Jalur ke JLPT N5">
+      <span class="tab">Jalur ke JLPT N5 · Minggu, 4 Juli 2027</span>
+      <div class="route">
+        <div class="line"></div><div class="done" style="width:34%"></div>
+        <div class="st ok" style="left:9px"></div><div class="lb first num"><b>Kana</b>208/208</div>
+        <div class="st now" style="left:36%"></div><div class="lb num" style="left:36%"><b>Kanji N5</b>41/108</div>
+        <div class="st" style="left:66%"></div><div class="lb num" style="left:66%"><b>Kotoba N5</b>148/698</div>
+        <div class="st end" style="left:calc(100% - 9px)"></div><div class="lb last num"><b>Ujian</b>208 hari</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:4px 16px 14px;font-size:13px;color:var(--muted)">
+        <span>Perlu 10 kartu baru per hari</span>
+        <span style="color:var(--ok);font-weight:600;display:inline-flex;align-items:center;gap:4px"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>Sesuai jadwal</span>
+      </div>
+    </section>
+
+    <section class="plate" aria-label="Latihan hari ini">
+      <div class="name"><h2>Hari ini</h2><span>Selasa, 8 Des</span></div>
+      <p class="load num"><b>24 kartu</b>: 14 ulangan, 10 baru. Sekitar 9 menit.</p>
+      <div class="band num"><span><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Kemarin <b>18 kartu</b></span><span>Besok sekitar <b>20</b> <svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      <div class="act"><button class="btn btn-primary">Mulai latihan</button></div>
+    </section>
+
+    <section class="mod" aria-label="Latihan lain">
+      <div class="row"><div><div class="t" style="color:var(--weak)">8 kartu lemah</div><div class="s">Sering salah, latih sebelum kartu baru</div></div><span class="go">Latih</span></div>
+      <div class="row"><div><div class="t">Mode Motor</div><div class="s">Dengar kartu tanpa melihat layar</div></div><span class="go">Putar</span></div>
+      <div class="row"><div><div class="t">Pola dan partikel</div><div class="s">Partikel, konjugasi, pola kalimat</div></div><span class="go">Buka</span></div>
+    </section>
+  </div>
+  <nav class="nav" aria-label="Navigasi utama">
+    <a class="on" href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Beranda</a>
+    <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Telusuri</a>
+    <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progres</a>
+    <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Pengaturan</a>
+  </nav>
+  <div class="safe"></div>
+</div>
+<p>Jalur mengikuti target ujian di Pengaturan: target N3 menampilkan Kanji N3 dan Kotoba N3, dan setelah ujian lewat jalur pindah ke level berikutnya. Jalur dan papan stasiun menggantikan kartu "Hari ini", segmen Campur/Kana/Kanji/Kotoba, dan grid ubin 2×2. Kilat 5 soal dan Dengar tidak lagi tampil di Beranda (lihat rekomendasi fitur).</p>
+</div>
+
+<!-- 2. KARTU BARU (intro) -->
+<div class="frame-wrap">
+<h3>Baru · Kartu baru (lihat dulu, baru diuji)</h3>
+<div class="phone">
+  <div class="status"><span class="num">09.42</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div>
+  <div class="appbar tool">
+    <button class="icon-btn" aria-label="Keluar dari latihan"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="prog"><div class="bar"><i style="width:12%"></i></div><span class="num">3 dari 24</span></div>
+  </div>
+  <div class="body intro">
+    
+    <section class="sign" aria-label="Kartu baru 行"><div class="top"><span class="lv">N5</span><p class="kind">Kanji</p><div class="glyph jp">行</div><div style="display:flex;justify-content:center;margin:4px 0 16px">
+        <button class="chip" aria-label="Dengarkan pelafalan Jepang"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6"/></svg>Dengar</button>
+      </div></div><div class="sign-band"><a href="#" aria-label="Lihat lagi kartu sebelumnya: 来"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="jp" style="font-size:17px;font-weight:500">来</span></a><span class="info">Kartu baru<b class="num">3</b>dari 10</span></div></section><section class="mod" style="padding-top:16px"><dl class="facts">
+        <dt>Arti</dt><dd>pergi; baris</dd>
+        <dt>Kun</dt><dd class="jp">い(く)、おこな(う)</dd>
+        <dt>On</dt><dd class="jp">コウ、ギョウ</dd>
+      </dl></section>
+    <section class="mod">
+      <span class="tab">Contoh kotoba</span>
+      <div class="ex" style="padding-top:8px">
+        <p class="jp"><ruby>行<rt>い</rt></ruby>きます</p>
+        <p class="id">pergi (bentuk sopan)</p>
+      </div>
+    </section>
+    <section class="mod">
+      <div class="row"><div><div class="t">Cerita Saya</div><div class="s">Belum ada. Tulis dengan kata-katamu sendiri.</div></div><span class="go">Tulis</span></div>
+    </section>
+  </div>
+  <div class="dock">
+    <button class="btn btn-primary">Uji kartu ini</button>
+  </div>
+  <div class="safe" style="background:var(--ground)"></div>
+</div>
+<p>Kartu baru diperlihatkan dulu, lalu diuji beberapa soal kemudian, tidak langsung. Kartu memakai papan nama stasiun: lingkaran level, jenis kartu, dan pita berisi kartu baru sebelumnya (bisa dibuka lagi) serta urutan hari ini (3 dari 10). Penghitung di app bar tetap untuk seluruh sesi. Soal latihan memakai bingkai papan yang sama tanpa pita, karena soal tidak punya sebelum dan sesudah yang perlu ditampilkan.</p>
+</div>
+
+<!-- 3. LATIHAN -->
+<div class="frame-wrap">
+<h3>02 Latihan (soal pilihan ganda)</h3>
+<div class="phone">
+  <div class="status"><span class="num">09.43</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div>
+  <div class="appbar tool">
+    <button class="icon-btn" aria-label="Keluar dari latihan"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="prog"><div class="bar"><i style="width:29%"></i></div><span class="num">7 dari 24</span></div>
+  </div>
+  <div class="body">
+    <section class="q">
+      <div class="meta">
+        <span class="stage"><i><b style="background:var(--st1)"></b><b></b><b></b><b></b></i>Belajar 1</span>
+        <button class="chip" aria-label="Dengarkan pelafalan Jepang"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6"/></svg>Dengar</button>
+      </div>
+      <div class="glyph jp">行く</div>
+      <p class="ask">Bagaimana cara membacanya?</p>
+    </section>
+    <div class="opts" role="group" aria-label="Pilihan jawaban">
+      <button class="opt"><span class="k">1</span><span class="jp">かえる</span></button>
+      <button class="opt"><span class="k">2</span><span class="jp">いく</span></button>
+      <button class="opt"><span class="k">3</span><span class="jp">くる</span></button>
+      <button class="opt"><span class="k">4</span><span class="jp">あるく</span></button>
+    </div>
+  </div>
+  <div class="dock plain" style="text-align:center">
+    <button class="btn btn-text" style="width:auto;margin:0 auto">Saya belum tahu</button>
+  </div>
+  <div class="safe" style="background:var(--ground)"></div>
+</div>
+<p>Satu soal, satu fokus. "Saya belum tahu" mencatat jawaban salah tanpa menebak, lalu langsung membuka umpan balik.</p>
+</div>
+
+<!-- 4. UMPAN BALIK -->
+<div class="frame-wrap">
+<h3>03 Umpan balik (salah; juga 14 kanji)</h3>
+<div class="phone">
+  <div class="status"><span class="num">09.43</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div>
+  <div class="appbar tool">
+    <button class="icon-btn" aria-label="Keluar dari latihan"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="prog"><div class="bar"><i style="width:29%"></i></div><span class="num">7 dari 25</span></div>
+  </div>
+  <div class="body">
+    <div class="verdict wrong" role="alert">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>
+      <div>Belum tepat<small>Kartu ini muncul lagi sebelum sesi selesai.</small></div>
+    </div>
+    <section class="mod">
+      <div class="pair">
+        <div><div class="lab ok">Jawaban</div><div class="w jp">いく</div><div class="r jp">行く</div><div class="m">pergi</div></div>
+        <div><div class="lab weak">Pilihanmu</div><div class="w jp">くる</div><div class="r jp">来る</div><div class="m">datang</div></div>
+      </div>
+    </section>
+    <section class="mod">
+      <span class="tab">Contoh kalimat</span>
+      <div class="ex" style="padding-top:8px">
+        <p class="jp"><ruby>学校<rt>がっこう</rt></ruby>に<ruby>行<rt>い</rt></ruby>きます。</p>
+        <p class="id">Saya pergi ke sekolah.</p>
+      </div>
+    </section>
+    <section class="mod">
+      <div class="row"><div><div class="t">Cerita Saya untuk 行く</div><div class="s">Tulis cara membedakannya dari 来る</div></div><span class="go">Tulis</span></div>
+    </section>
+  </div>
+  <div class="dock">
+    <button class="btn btn-primary">Lanjut</button>
+  </div>
+  <div class="safe" style="background:var(--ground)"></div>
+</div>
+<p>Jawaban benar dan pilihanmu ditaruh berdampingan supaya bedanya terlihat. Jumlah soal naik jadi 25 karena kartu ini diulang. Ruang kosong di bawah diisi contoh kalimat dan ajakan menulis cerita.</p>
+</div>
+
+<!-- 5. RINGKASAN -->
+<div class="frame-wrap">
+<h3>04 Ringkasan sesi</h3>
+<div class="phone">
+  <div class="status"><span class="num">09.52</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div>
+  <div class="appbar"><h1>Ringkasan</h1></div>
+  <div class="body">
+    <section class="mod">
+      <div class="score">
+        <h2 class="num">22 dari 24 benar</h2>
+        <p class="num">9 menit. 10 kartu baru sudah dikenalkan.</p>
+      </div>
+      <span class="tab" style="padding-top:0">Kanji N5</span>
+      <div class="seg" style="margin-top:8px">
+        <div class="line"></div><div class="was" style="width:38%"></div><div class="add" style="left:38%;width:3%"></div>
+        <div class="lb num" style="left:0"><b>41 → 44</b> dari 108</div>
+        <div class="lb" style="right:0;color:var(--ok);font-weight:600">Sesuai jadwal</div>
+      </div>
+    </section>
+    <section class="mod miss" aria-label="Perlu diulang">
+      <span class="tab">Perlu diulang (2)</span>
+      <div class="row" style="border-top:0"><span class="w jp">行く</span><div style="flex:1"><div class="t jp">いく</div><div class="s">pergi · tertukar dengan 来る</div></div></div>
+      <div class="row"><span class="w jp">待つ</span><div style="flex:1"><div class="t jp">まつ</div><div class="s">menunggu · tertukar dengan 持つ</div></div></div>
+    </section>
+    <p style="font-size:13px;color:var(--muted);line-height:1.45;padding:0 4px">Besok sekitar 20 kartu. Dua kartu di atas ikut masuk.</p>
+  </div>
+  <div class="dock">
+    <button class="btn btn-primary">Ulangi 2 kartu salah</button>
+    <button class="btn btn-text" style="margin-top:4px">Ke Beranda</button>
+  </div>
+  <div class="safe" style="background:var(--ground)"></div>
+</div>
+<p>Satu aksi utama sesuai hasil. Kalau semua benar, tombolnya jadi "Ke Beranda" dan daftar "Perlu diulang" hilang. Tidak ada centang hijau kalau skornya tidak sempurna.</p>
+</div>
+
+</section>
+
+<h2>Layar lainnya</h2>
+<section class="screens">
+<div class="frame-wrap"><h3>05 Telusuri</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar"><h1>Telusuri</h1><span class="chip num">6.104 kartu</span></div><div class="body"><div class="search"><svg class="ico" style="width:20px;height:20px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Cari kata, bacaan, romaji, arti</div><div class="filters"><span class="filter on">Semua</span><span class="filter">Kana</span><span class="filter">Kanji</span><span class="filter">Kotoba</span><span class="filter">Pola</span><span class="filter">Lemah</span></div><div class="shoulder"><span class="jp">が – せ</span><span class="num">urut bacaan</span></div><section class="mod"><div class="row"><div><div class="term"><span class="w jp">学生</span><span class="r jp">がくせい</span></div><div class="s" style="font-size:14px;color:var(--ink)">pelajar, mahasiswa</div></div><span class="stage"><i><b style="background:var(--st4)"></b><b style="background:var(--st4)"></b><b style="background:var(--st4)"></b><b style="background:var(--st4)"></b></i>Dikuasai</span></div><div class="row"><div><div class="term"><span class="w jp">学校</span><span class="r jp">がっこう</span></div><div class="s" style="font-size:14px;color:var(--ink)">sekolah</div></div><span class="stage"><i><b style="background:var(--st2)"></b><b style="background:var(--st2)"></b><b></b><b></b></i>Belajar 2</span></div><div class="row"><div><div class="term"><span class="w jp">足</span><span class="r jp">あし</span></div><div class="s" style="font-size:14px;color:var(--ink)">kaki</div></div><span class="stage"><i><b></b><b></b><b></b><b></b></i>Baru</span></div><div class="row"><div><div class="term"><span class="w jp">駅</span><span class="r jp">えき</span></div><div class="s" style="font-size:14px;color:var(--ink)">stasiun</div></div><span class="stage"><i><b></b><b></b><b></b><b></b></i>Baru</span></div><div class="row"><div><div class="term"><span class="w jp">先生</span><span class="r jp">せんせい</span></div><div class="s" style="font-size:14px;color:var(--ink)">guru, dokter</div></div><span class="stage"><i><b style="background:var(--st4)"></b><b style="background:var(--st4)"></b><b style="background:var(--st4)"></b><b style="background:var(--st4)"></b></i>Dikuasai</span></div><div class="row"><div><div class="term"><span class="w jp">図書館</span><span class="r jp">としょかん</span></div><div class="s" style="font-size:14px;color:var(--ink)">perpustakaan</div></div><span class="stage"><i><b style="background:var(--st1)"></b><b></b><b></b><b></b></i>Belajar 1</span></div></section></div><nav class="nav" aria-label="Navigasi utama"><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Beranda</a><a class="on" href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Telusuri</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progres</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Pengaturan</a></nav><div class="safe"></div></div><p>Filter terpilih memakai indigo lembut, bukan indigo penuh. Kata panduan (が – せ) di atas daftar menunjukkan posisi seperti di kamus. Tahap tiap kartu memakai tangga indigo yang sama dengan layar lain. "Pilih" (mode pilih banyak) pindah ke tekan lama baris.</p></div>
+<div class="frame-wrap"><h3>11 Telusuri, bab kotoba</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar"><h1>Telusuri</h1><span class="chip num">698 kartu</span></div><div class="body"><div class="filters"><span class="filter">Semua</span><span class="filter">Kana</span><span class="filter">Kanji</span><span class="filter on">Kotoba</span><span class="filter">Pola</span><span class="filter">Lemah</span></div><a class="go" style="display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:var(--indigo-strong);text-decoration:none;min-height:44px"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>N5 · 47 pelajaran</a><section class="sign" aria-label="Pelajaran 2"><div class="top"><span class="lv">N5</span><h2 class="nm">Pelajaran 2</h2><p class="sub num">8 kata · 3 dikuasai</p></div><nav class="sign-band" aria-label="Pindah pelajaran"><a href="#"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Pelajaran 1</a><a href="#">Pelajaran 3<svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></nav></section><section class="mod"><div class="mod-pad" style="padding-top:16px"><div class="dist" style="margin-top:0"><i style="width:22%;background:var(--st4)"></i><i style="width:6%;background:var(--st3)"></i><i style="width:5%;background:var(--st2)"></i><i style="width:4%;background:var(--st1)"></i></div><div class="legend"><span><b style="background:var(--st4)"></b>Dikuasai</span><span><b style="background:var(--st2)"></b>Belajar</span><span><b style="background:var(--st0)"></b>Baru</span></div><button class="btn btn-primary" style="margin-top:16px">Latih bab ini</button></div><div class="row"><div><div class="t">Tandai semua hafal</div><div class="s">Untuk kata yang sudah kamu tahu</div></div><span class="go">Pilih</span></div><div class="row"><div><div class="t">Bantuan AI</div><div class="s">Buat cerita untuk 8 kata di pelajaran ini</div></div><span class="go">Buka</span></div></section><section class="mod"><div class="row"><div><div class="term"><span class="w jp">さくら</span><span class="r jp">sakura</span></div><div class="s" style="font-size:14px;color:var(--ink)">bunga sakura</div></div><span class="stage"><i><b style="background:var(--st4)"></b><b style="background:var(--st4)"></b><b style="background:var(--st4)"></b><b style="background:var(--st4)"></b></i>Dikuasai</span></div><div class="row"><div><div class="term"><span class="w jp">くすり</span><span class="r jp">kusuri</span></div><div class="s" style="font-size:14px;color:var(--ink)">obat</div></div><span class="stage"><i><b style="background:var(--st2)"></b><b style="background:var(--st2)"></b><b></b><b></b></i>Belajar 2</span></div><div class="row"><div><div class="term"><span class="w jp">ゆ</span><span class="r jp">yu</span></div><div class="s" style="font-size:14px;color:var(--ink)">air panas</div></div><span class="stage"><i><b></b><b></b><b></b><b></b></i>Baru</span></div></section></div><nav class="nav" aria-label="Navigasi utama"><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Beranda</a><a class="on" href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Telusuri</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progres</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Pengaturan</a></nav><div class="safe"></div></div><p>Satu bab = satu pelajaran deck Nihongo to Japan (N5 punya 47). Empat tombol berbobot sama diganti satu tombol utama ("Latih bab ini"), dua baris aksi, dan bar sebaran tahap. "Hafal semua (674)" jadi "Tandai semua hafal" dengan langkah pilih, supaya tidak terpencet tanpa sengaja. Judul bab memakai papan nama stasiun; pita bawahnya pindah ke pelajaran sebelum atau berikutnya.</p></div>
+<div class="frame-wrap"><h3>12 Telusuri, pola dan partikel</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar"><h1>Telusuri</h1><span class="chip num">36 soal</span></div><div class="body"><div class="filters"><span class="filter">Semua</span><span class="filter">Kana</span><span class="filter">Kanji</span><span class="filter">Kotoba</span><span class="filter on">Pola</span><span class="filter">Lemah</span></div><section class="mod"><nav class="tabs num"><a class="on" href="#">N5</a><a href="#">N4</a><a href="#">N3</a><a href="#">N2</a><a href="#">N1</a></nav></section><section class="mod"><span class="tab">Partikel N5</span><div class="mod-pad"><p style="font-size:15px">36 soal isi partikel dalam kalimat.</p><button class="btn btn-primary" style="margin-top:12px">Latih partikel</button></div><div class="row"><div><div class="t">Buat soal baru dengan AI</div><div class="s">Kalimat baru dari kata yang sudah kamu pelajari</div></div><span class="go">Buat</span></div></section><section class="mod"><span class="tab">Konjugasi dan pola kalimat</span><div style="padding-top:4px"></div><div class="row"><div><div class="t">Konjugasi</div><div class="s">Bentuk ます、て、ない、た</div></div><span class="go">Latih</span></div><div class="row"><div><div class="t">Pola kalimat</div><div class="s">〜たい、〜てください, dan lainnya</div></div><span class="go">Latih</span></div></section><section class="mod"><span class="tab">Panduan 12 partikel N5</span><div class="row" style="border-top:0;align-items:flex-start;padding-top:12px"><span class="jp" style="font-size:32px;color:var(--indigo-strong);min-width:44px">は</span><div style="flex:1"><div class="t">Penanda topik</div><div class="s">dibaca wa</div><p class="jp" style="font-size:18px;margin-top:16px"><ruby>私<rt style="font-size:11px;color:var(--muted)">わたし</rt></ruby><u style="text-decoration-color:var(--indigo);text-underline-offset:4px">は</u><ruby>学生<rt style="font-size:11px;color:var(--muted)">がくせい</rt></ruby>です。</p><p class="s" style="font-size:14px">Saya pelajar.</p></div><button class="icon-btn" aria-label="Dengarkan kalimat"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6"/></svg></button></div><div class="row"><span class="jp" style="font-size:24px;color:var(--indigo-strong);min-width:44px">が</span><div style="flex:1"><div class="t">Penanda subjek</div></div></div></section></div><nav class="nav" aria-label="Navigasi utama"><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Beranda</a><a class="on" href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Telusuri</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progres</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Pengaturan</a></nav><div class="safe"></div></div><p>Tab level N5–N1 di atas; N5 berisi materi buatan proyek seperti sekarang. Tiga blok jadi satu urutan: latih, lalu baca panduan. Tombol "Latih konjugasi" dan "Latih pola" jadi baris, sehingga hanya ada satu tombol utama. Panduan partikel berupa daftar yang bisa dibuka satu per satu.</p></div>
+<div class="frame-wrap"><h3>12b Telusuri, pola N3</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar"><h1>Telusuri</h1><span class="chip num">135 pola</span></div><div class="body"><div class="filters"><span class="filter">Semua</span><span class="filter">Kana</span><span class="filter">Kanji</span><span class="filter">Kotoba</span><span class="filter on">Pola</span><span class="filter">Lemah</span></div><section class="mod"><nav class="tabs num"><a href="#">N5</a><a href="#">N4</a><a class="on" href="#">N3</a><a href="#">N2</a><a href="#">N1</a></nav></section><section class="mod"><div class="mod-pad" style="padding-top:16px"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:20px">Pola N3</h2><span class="num" style="font-size:13px;color:var(--muted)">12 dari 135 dikuasai</span></div><p class="s" style="font-size:13px;color:var(--muted);margin-top:2px">Dari paket Nihongo to Japan · 43 pelajaran</p><div class="dist" style="margin-top:12px"><i style="width:9%;background:var(--st4)"></i><i style="width:6%;background:var(--st2)"></i></div><button class="btn btn-primary" style="margin-top:16px">Latih pola N3</button></div><div class="row"><div><div class="t">Buat soal isi kalimat dengan AI</div><div class="s">Dari pola yang sudah kamu pelajari</div></div><span class="go">Buat</span></div></section><div class="shoulder"><span class="num">Pelajaran 102</span><span class="num">5 pola</span></div><section class="mod"><div class="row"><div><div class="t jp" style="font-size:17px">〜によると</div><div class="s" style="font-size:14px;color:var(--ink)">menurut ~ (sumber info)</div></div><span class="stage"><i><b style="background:var(--st4)"></b><b style="background:var(--st4)"></b><b style="background:var(--st4)"></b><b style="background:var(--st4)"></b></i>Dikuasai</span></div><div class="row"><div><div class="t jp" style="font-size:17px">〜によれば</div><div class="s" style="font-size:14px;color:var(--ink)">menurut ~ (sama dengan によると)</div></div><span class="stage"><i><b></b><b></b><b></b><b></b></i>Baru</span></div><div class="row"><div><div class="t jp" style="font-size:17px">〜ということだ</div><div class="s" style="font-size:14px;color:var(--ink)">katanya ~</div></div><span class="stage"><i><b style="background:var(--st2)"></b><b style="background:var(--st2)"></b><b></b><b></b></i>Belajar 2</span></div><div class="row"><div><div class="t jp" style="font-size:17px">〜とのことだ</div><div class="s" style="font-size:14px;color:var(--ink)">katanya ~ (lebih resmi)</div></div><span class="stage"><i><b></b><b></b><b></b><b></b></i>Baru</span></div><div class="row"><div><div class="t jp" style="font-size:17px">〜っけ</div><div class="s" style="font-size:14px;color:var(--ink)">~ ya? (mengingat-ingat)</div></div><span class="stage"><i><b></b><b></b><b></b><b></b></i>Baru</span></div></section><div class="shoulder"><span class="num">Pelajaran 103</span><span class="num">5 pola</span></div><section class="mod"><div class="row"><div><div class="t jp" style="font-size:17px">〜というのは</div><div class="s" style="font-size:14px;color:var(--ink)">yang disebut ~ itu</div></div><span class="stage"><i><b></b><b></b><b></b><b></b></i>Baru</span></div></section></div><nav class="nav" aria-label="Navigasi utama"><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Beranda</a><a class="on" href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Telusuri</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progres</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Pengaturan</a></nav><div class="safe"></div></div><p>N3–N1 memakai kartu pola dari paket data (N3 135, N2 82, N1 90), dikelompokkan per pelajaran. Soalnya berupa kartu arti; soal isi kalimat bisa dibuat lewat AI. Tanpa paket terpasang, tab ini menampilkan ajakan "Pasang paket data". Arti di mockup ditulis ulang, bukan disalin dari deck.</p></div>
+<div class="frame-wrap"><h3>16 Telusuri, kanji</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar"><h1>Telusuri</h1><span class="chip num">2.437 kanji</span></div><div class="body"><div class="filters"><span class="filter">Semua</span><span class="filter">Kana</span><span class="filter on">Kanji</span><span class="filter">Kotoba</span><span class="filter">Pola</span><span class="filter">Lemah</span></div><section class="mod"><nav class="tabs num"><a class="on" href="#">N5</a><a href="#">N4</a><a href="#">N3</a><a href="#">N2</a><a href="#">N1</a></nav><div class="mod-pad"><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted)"><span class="num"><b style="color:var(--ink);font-size:15px">41</b> dari 108 dikuasai</span><span>Urutan kartu fisik</span></div><div class="dist" style="margin-top:10px"><i style="width:28%;background:var(--st4)"></i><i style="width:10%;background:var(--st3)"></i><i style="width:9%;background:var(--st2)"></i><i style="width:8%;background:var(--st1)"></i></div><div class="legend"><span><b style="background:var(--st1);border:1px solid var(--st4)"></b>Dikuasai</span><span><b style="background:var(--indigo-soft);border:1px solid var(--st2)"></b>Belajar</span><span><b style="background:#fff;border:1px solid var(--line-strong)"></b>Baru</span></div><button class="btn btn-primary" style="margin-top:16px">Latih kanji N5</button></div></section><div class="kgrid"><div class="kc s4 jp">一<small class="num">#1</small></div><div class="kc s4 jp">二<small class="num">#2</small></div><div class="kc s4 jp">三<small class="num">#3</small></div><div class="kc s3 jp">四<small class="num">#4</small></div><div class="kc s3 jp">五<small class="num">#5</small></div><div class="kc s2 jp">六<small class="num">#6</small></div><div class="kc s2 jp">七<small class="num">#7</small></div><div class="kc s1 jp">八<small class="num">#8</small></div><div class="kc s1 jp">九<small class="num">#9</small></div><div class="kc  jp">十<small class="num">#10</small></div><div class="kc  jp">百<small class="num">#11</small></div><div class="kc  jp">千<small class="num">#12</small></div><div class="kc  jp">万<small class="num">#13</small></div><div class="kc  jp">私<small class="num">#14</small></div><div class="kc  jp">母<small class="num">#15</small></div></div></div><nav class="nav" aria-label="Navigasi utama"><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Beranda</a><a class="on" href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Telusuri</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progres</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Pengaturan</a></nav><div class="safe"></div></div><p>Seluruh sel kanji diwarnai tangga tahap, jadi sebaran hafalan terbaca sekilas tanpa titik kecil. Lima level N5–N1 jadi tab bergaris bawah; jumlah per level tampil di ringkasan, tidak di tab. Untuk N1 (sekitar 1.345 kanji) grid diberi penanda posisi per 100. "Hafal semua" dan "Cerita AI" pindah ke menu bab, sama seperti layar kotoba.</p></div>
+<div class="frame-wrap"><h3>06 Detail kartu</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar tool"><div style="display:flex;align-items:center;gap:4px"><button class="icon-btn" aria-label="Kembali"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="font-size:20px;font-weight:700">Kartu</h1></div><div style="display:flex;align-items:center"><button class="icon-btn" aria-label="Kartu sebelumnya"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="num" style="font-size:13px;color:var(--muted)">2 dari 16</span><button class="icon-btn" aria-label="Kartu berikutnya"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div><div class="body"><section class="mod"><div class="hero"><div class="r jp">せんせい</div><div class="w jp">先生</div><div class="ro">sensei</div><button class="chip" style="margin-top:12px"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6"/></svg>Dengar</button></div></section><section class="mod"><span class="tab">Arti</span><p style="font-size:20px;font-weight:600;padding:4px 16px 12px">guru, dokter</p><div style="border-top:1px solid var(--line)"></div><div style="display:flex;justify-content:space-between;align-items:center"><span class="tab">Contoh kalimat</span><button class="icon-btn" aria-label="Dengarkan kalimat" style="margin:4px 4px 0 0"><svg class="ico" style="width:20px;height:20px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6"/></svg></button></div><div class="ex"><p class="jp"><ruby>校長<rt>こうちょう</rt></ruby>が<ruby>先生<rt>せんせい</rt></ruby>の<ruby>後<rt>うし</rt></ruby>ろから<ruby>入<rt>はい</rt></ruby>ってきた。</p><p class="id">The principal came in after the teacher.</p></div></section><section class="mod"><div class="row"><div><div class="t">Cerita Saya</div><div class="s">Belum ada. Tulis dengan kata-katamu sendiri.</div></div><span class="go">Tulis</span></div><div class="row"><div><div class="t">Bantuan AI</div><div class="s">Buat cerita atau contoh kalimat</div></div><span class="go">Buka</span></div></section><section class="mod"><div class="row" style="border-top:0"><span class="stage"><i><b style="background:var(--st1)"></b><b></b><b></b><b></b></i>Belajar 1</span><span class="num" style="font-size:13px;color:var(--muted)">Dilatih 3 kali, salah 1 kali</span></div></section></div><div class="dock"><button class="btn btn-secondary">Tandai hafal</button></div><div class="safe" style="background:var(--ground)"></div></div><p>Sebelumnya/berikutnya pindah ke app bar sebagai ikon, jadi tidak lagi memakan satu baris. "Tandai hafal" dan "Hafal & lanjut" digabung jadi satu tombol "Tandai hafal" yang tetap meminta konfirmasi. Terjemahan kalimat masih bahasa Inggris dari Tatoeba; versi Indonesia ditulis untuk proyek (D-038).</p></div>
+<div class="frame-wrap"><h3>13 Detail kanji</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar tool"><div style="display:flex;align-items:center;gap:4px"><button class="icon-btn" aria-label="Kembali"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="font-size:20px;font-weight:700">Kanji</h1></div><span class="num" style="font-size:13px;color:var(--muted);padding-right:12px">#212 dari 2.437</span></div><div class="body"><section class="sign" aria-label="Kanji 待"><div class="top"><span class="lv">N4</span><h2 class="nm jp">待</h2><p class="sub" style="font-size:15px;color:var(--ink);font-weight:600">menunggu</p><div style="margin-top:10px"><button class="chip" style="margin-top:10px"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6"/></svg>Dengar</button></div></div><nav class="sign-band" aria-label="Pindah kanji"><a href="#"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="jp">通</span></a><a href="#"><span class="jp">計</span><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></nav></section><section class="mod"><dl class="facts" style="padding-top:16px"><dt>Kun</dt><dd class="jp">ま(つ)</dd><dt>On</dt><dd class="jp">タイ</dd><dt>Goresan</dt><dd class="num">9 · radikal 彳</dd></dl></section><section class="mod"><span class="tab">Komponen</span><div class="comp" style="padding-top:8px"><span><b class="jp">彳</b>langkah</span><span><b class="jp">土</b>tanah</span><span><b class="jp">寸</b>ukuran</span></div><div style="border-top:1px solid var(--line)"></div><div class="row"><div><div class="t"><span class="jp">持</span> memegang</div><div class="s">Mirip, tapi sisi kirinya 扌 (tangan)</div></div><span class="go">Bandingkan</span></div></section><section class="mod"><span class="tab">Cara mengingat</span><div class="story" style="margin-top:8px">Belum ada cerita. Tulis dengan kata-katamu sendiri.</div><div class="row"><div><div class="t">Lihat cerita bawaan</div><div class="s">Gambaran arti dan cara ingat bacaan</div></div><span class="go">Buka</span></div></section></div><div class="dock"><button class="btn btn-primary">Tulis cerita</button></div><div class="safe" style="background:var(--ground)"></div></div><p>Glyph besar kembali tampil (di desain lama 一 hanya terlihat seperti garis). Blok "Catatan" yang mengulang bacaan dihapus. Kanji mirip (待/持) diberi baris pembanding. Cerita bawaan disembunyikan di bawah ajakan menulis cerita sendiri. Kepala layar memakai papan nama stasiun: lingkaran level (N4), kanji di tengah, kanji sebelum dan sesudahnya di pita bawah. Pita itu tombol, menggantikan panah di app bar.</p></div>
+<div class="frame-wrap"><h3>15 Progres</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar"><h1>Progres</h1></div><div class="body"><section class="mod"><span class="tab">Jalur ke JLPT N5 · 208 hari lagi</span><div class="cat" style="padding-top:12px"><div class="h"><b style="font-weight:500">Kana</b><span class="num">208/208 · selesai</span></div><div class="dist"><i style="width:100%;background:var(--st4)"></i></div></div><div class="cat"><div class="h"><b style="font-weight:500">Kanji N5</b><span class="num">41/108 · perlu 1 per hari</span></div><div class="dist"><i style="width:28%;background:var(--st4)"></i><i style="width:10%;background:var(--st3)"></i><i style="width:9%;background:var(--st2)"></i></div></div><div class="cat"><div class="h"><b style="font-weight:500">Kotoba N5</b><span class="num">148/698 · perlu 9 per hari</span></div><div class="dist"><i style="width:22%;background:var(--st4)"></i><i style="width:6%;background:var(--st3)"></i><i style="width:5%;background:var(--st2)"></i></div></div><div class="kv" style="border-top:1px solid var(--line)"><span style="color:var(--ink);font-size:15px">Retensi 30 hari</span><span class="num"><b style="font-size:15px;color:var(--ink)">87%</b> dari 112 jawaban · target 90%</span></div></section><section class="mod"><span class="tab">Jatuh tempo 7 hari ke depan</span><div style="height:12px"></div><div class="bars num"><div class="today"><b>24</b><i style="height:72px"></i></div><div><b>9</b><i style="height:27px"></i></div><div><b>17</b><i style="height:51px"></i></div><div><b>5</b><i style="height:15px"></i></div><div><b>12</b><i style="height:36px"></i></div><div><b>21</b><i style="height:63px"></i></div><div><b>8</b><i style="height:24px"></i></div></div><div class="bar-l"><span>Hari ini</span><span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span></div></section><section class="mod"><div class="row"><div><div class="t" style="color:var(--weak)">8 kartu lemah</div><div class="s">Paling sering: 待 tertukar dengan 持</div></div><span class="go">Latih</span></div></section><section class="mod"><div class="row"><div><div class="t">Level lain</div><div class="s">N4–N1: 0 dari 2.761 kotoba, 0 dari 2.329 kanji</div></div><span class="go">Lihat</span></div></section><section class="mod"><div style="display:flex;justify-content:space-between"><span class="tab">Aktivitas 16 minggu</span><span class="tab num" style="padding-right:16px">6 hari berturut · terbaik 14</span></div><div class="heat"><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st0)"></i><i style="background:var(--st1)"></i><i style="background:var(--st2)"></i><i style="background:var(--st0)"></i><i style="background:var(--st3)"></i><i style="background:var(--st1)"></i><i style="background:var(--st4)"></i><i style="background:var(--st2)"></i><i style="background:var(--st0)"></i><i style="background:var(--st1)"></i><i style="background:var(--st3)"></i><i style="background:var(--st2)"></i><i style="background:var(--st4)"></i><i style="background:var(--st1)"></i><i style="background:var(--st0)"></i><i style="background:var(--st2)"></i><i style="background:var(--st3)"></i><i style="background:var(--st1)"></i><i style="background:var(--st2)"></i><i style="background:var(--st0)"></i><i style="background:var(--st3)"></i><i style="background:var(--st1)"></i><i style="background:var(--st4)"></i><i style="background:var(--st2)"></i><i style="background:var(--st0)"></i><i style="background:var(--st1)"></i><i style="background:var(--st3)"></i><i style="background:var(--st2)"></i><i style="background:var(--st4)"></i><i style="background:var(--st1)"></i><i style="background:var(--st0)"></i><i style="background:var(--st2)"></i><i style="background:var(--st3)"></i><i style="background:var(--st1)"></i><i style="background:var(--st2)"></i><i style="background:var(--st0)"></i><i style="background:var(--st3)"></i><i style="background:var(--st1)"></i><i style="background:var(--st4)"></i><i style="background:var(--st2)"></i><i style="background:var(--st0)"></i><i style="background:var(--st1)"></i><i style="background:var(--st3)"></i><i style="background:var(--st2)"></i><i style="background:var(--st4)"></i><i style="background:var(--st1)"></i><i style="background:var(--st0)"></i><i style="background:var(--st2)"></i><i style="background:var(--st3)"></i></div></section></div><nav class="nav" aria-label="Navigasi utama"><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Beranda</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Telusuri</a><a class="on" href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progres</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Pengaturan</a></nav><div class="safe"></div></div><p>Urutan dibalik: jalur ke ujian (level target) dan laju per jenis dulu, level lain dilipat jadi satu baris, heatmap turun ke paling bawah. Angka Kana di desain lama (172/208) tidak cocok dengan Beranda; di sini semua angka diambil dari sumber yang sama. Kartu lemah cukup satu baris yang menautkan ke latihannya.</p></div>
+<div class="frame-wrap"><h3>07 Pengaturan</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar"><h1>Pengaturan</h1><span class="chip num" style="color:var(--muted)">v0.12.1</span></div><div class="body" style="padding-top:4px"><p class="group-h">Target</p><section class="mod"><div class="row"><div><div class="t">Target ujian</div><div class="s">JLPT N5 · Minggu, 4 Juli 2027</div></div><span class="go">Ubah</span></div><div style="border-top:1px solid var(--line)"></div><p class="field-l">Kartu baru per hari</p><div class="segc num"><span>5</span><span class="on">10</span><span>15</span><span>20</span></div></section><p class="group-h">Sesi</p><section class="mod"><p class="field-l">Soal per sesi</p><div class="segc num"><span>10</span><span>15</span><span class="on">20</span><span>30</span></div><div class="row"><div class="t">Bacakan soal otomatis</div><span class="toggle on" role="switch" aria-checked="true"></span></div><div class="row"><div class="t">Pengingat harian</div><span class="toggle" role="switch" aria-checked="false"></span></div></section><p class="group-h">Lainnya</p><section class="mod"><div class="row"><div class="t">Tampilan</div><span class="val">Terang</span></div><div class="row"><div class="t">Suara</div><span class="val">Bawaan HP</span></div><div class="row"><div><div class="t">Paket data</div><div class="s">Nihongo to Japan, N5–N1 terpasang</div></div><span class="val">Kelola</span></div><div class="row"><div class="t">Data dan backup</div><span class="val">Buka</span></div></section></div><nav class="nav" aria-label="Navigasi utama"><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Beranda</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Telusuri</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progres</a><a class="on" href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Pengaturan</a></nav><div class="safe"></div></div><p>Target ujian (level dan tanggal) naik ke grup paling atas karena sekarang menggerakkan Beranda. Paket data punya baris sendiri. Pilihan terpilih memakai indigo lembut. "Pengaturan lanjutan", AI, dan Tentang tetap ada di bawah (perlu digulir); tema pindah ke baris "Tampilan".</p></div>
+<div class="frame-wrap"><h3>08 Pasang paket data</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar tool"><div style="display:flex;align-items:center;gap:4px"><button class="icon-btn" aria-label="Kembali"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="font-size:20px;font-weight:700">Paket data</h1></div></div><div class="body"><p style="font-size:15px;line-height:1.5">Pilih kelima file CSV dari deck Anki Nihongo to Japan. Cukup sekali.</p><section class="mod"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tab">5 file dipilih</span><span class="go" style="padding:12px 16px 0;font-size:14px;font-weight:600;color:var(--indigo-strong)">Ganti</span></div><div style="height:4px"></div><div class="row"><div style="display:flex;align-items:center;gap:12px"><span style="color:var(--ok)"><svg class="ico" style="width:20px;height:20px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span><div><div class="t num">Kotoba N5</div><div class="s num">698 kartu · 47 pelajaran</div></div></div><span class="s num">NTJ_N5_anki_id.csv</span></div><div class="row"><div style="display:flex;align-items:center;gap:12px"><span style="color:var(--ok)"><svg class="ico" style="width:20px;height:20px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span><div><div class="t num">Kotoba N4</div><div class="s num">804 kartu · 49 pelajaran</div></div></div><span class="s num">NTJ_N4_anki_id.csv</span></div><div class="row"><div style="display:flex;align-items:center;gap:12px"><span style="color:var(--ok)"><svg class="ico" style="width:20px;height:20px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span><div><div class="t num">Kotoba N3</div><div class="s num">835 kartu · 43 pelajaran</div></div></div><span class="s num">NTJ_N3_anki_id.csv</span></div><div class="row"><div style="display:flex;align-items:center;gap:12px"><span style="color:var(--ok)"><svg class="ico" style="width:20px;height:20px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span><div><div class="t num">Kotoba N2</div><div class="s num">476 kartu · 24 pelajaran</div></div></div><span class="s num">NTJ_N2_anki_id.csv</span></div><div class="row"><div style="display:flex;align-items:center;gap:12px"><span style="color:var(--ok)"><svg class="ico" style="width:20px;height:20px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span><div><div class="t num">Kotoba N1</div><div class="s num">646 kartu · 26 pelajaran</div></div></div><span class="s num">NTJ_N1_anki_id.csv</span></div></section><div class="notice"><svg class="ico" style="width:20px;height:20px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><div><b>Hanya di HP ini</b>Paket tidak ikut Backup JSON dan tidak dibagikan. Progres lama untuk kata yang sama tetap dipakai.</div></div></div><div class="dock"><button class="btn btn-primary num">Pasang 3.459 kartu</button><button class="btn btn-text" style="margin-top:4px">Nanti saja</button></div><div class="safe" style="background:var(--ground)"></div></div><p>Menggantikan Impor CSV. Muncul saat pertama pakai dan bisa dibuka lagi dari Pengaturan → Paket data. Lima level dipilih sekaligus; tiap file dicek levelnya, jadi N3–N1 tidak lagi ditolak atau salah label.</p></div>
+<div class="frame-wrap"><h3>09 Paket terpasang</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar"><h1>Paket terpasang</h1></div><div class="body"><section class="mod"><div style="padding:16px 16px 0"><svg class="ill" width="180" height="120" viewBox="0 0 240 160" aria-hidden="true"><path class="g" d="M8 132H232"/><path class="g" d="M8 124H232" stroke-dasharray="2 6"/><path d="M60 96V132M180 96V132"/><rect class="w" x="24" y="24" width="192" height="72" rx="6"/><path class="s" d="M24 78H216V90a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6Z"/><circle cx="44" cy="44" r="10"/><text x="44" y="47.5" font-size="9" font-weight="700" text-anchor="middle">N5</text><text x="124" y="56" font-size="24" font-weight="700" text-anchor="middle">ことだま</text><text x="124" y="70" font-size="10" text-anchor="middle" style="font-family:var(--font)">kotodama</text><path d="M42 87H33M36.5 83.5L33 87L36.5 90.5" style="stroke:var(--on-indigo)"/><text class="t-in" x="46" y="91" font-size="10">かな</text><text class="t-in" x="194" y="91" font-size="10" text-anchor="end">かんじ</text><path d="M198 87H207M203.5 83.5L207 87L203.5 90.5" style="stroke:var(--on-indigo)"/></svg></div><div class="mod-pad" style="padding-top:8px"><div><h2 class="num" style="font-size:22px">3.459 kartu terpasang</h2><p style="font-size:14px;color:var(--muted);margin-top:4px">Kotoba N5 sampai N1 siap. Progres lama tetap utuh.</p></div></div><div class="kv num"><span style="color:var(--ink);font-size:15px">Cocok dengan kata yang sudah dipelajari</span><b>412</b></div><div class="kv num"><span style="color:var(--ink);font-size:15px">Kata baru</span><b>3.047</b></div></section><section class="mod"><div class="row"><div><div class="t">Target ujian</div><div class="s">JLPT N5 · Minggu, 4 Juli 2027</div></div><span class="go">Ubah</span></div><div class="row"><div><div class="t">Lihat pelajaran</div><div class="s">189 pelajaran di tab Kotoba</div></div><span class="go">Buka</span></div></section></div><div class="dock"><button class="btn btn-primary">Mulai latihan</button></div><div class="safe" style="background:var(--ground)"></div></div><p>Angka "cocok" dan "kata baru" di sini contoh; aslinya dihitung dari guid saat pemasangan. Target ujian ditawarkan di sini karena jalur Beranda bergantung padanya. Papan nama stasiun menggantikan centang: paket baru berarti stasiun baru di jalur.</p></div>
+<div class="frame-wrap"><h3>10 Mode Motor</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar tool"><div style="display:flex;align-items:center;gap:4px"><button class="icon-btn" aria-label="Kembali"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="font-size:20px;font-weight:700">Mode Motor</h1></div><span class="chip num" style="margin-right:8px">20 kartu</span></div><div class="body"><section class="mod"><div class="np"><span class="state"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6"/></svg>Siap diputar</span><div class="w jp">味</div><div class="r jp">あじ</div><div class="m">rasa</div></div><div class="ctrls"><button class="sm" aria-label="Kata sebelumnya"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6l-8 6 8 6zM6 6v12"/></svg></button><button class="lg" aria-label="Putar"><svg class="ico" style="width:32px;height:32px" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button><button class="sm" aria-label="Kata berikutnya"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></button></div><p style="font-size:13px;color:var(--muted);text-align:center;padding:0 24px 16px;line-height:1.45">Layar boleh mati. Kendalikan dari tombol intercom helm.</p></section><section class="mod"><p class="field-l">Cara putar</p><div class="segc"><span class="on">Dengar saja</span><span>Ikut bacakan</span></div><p style="font-size:12px;color:var(--muted);padding:0 16px 14px;margin-top:-8px">Ikut bacakan hanya disarankan saat berhenti.</p></section><section class="mod"><p class="field-l">Sumber</p><div class="segc"><span class="on">Dipelajari</span><span>Per bab</span><span>Lemah</span></div><div class="row"><div class="t">Audio dan jeda</div><span class="val num">1,0× JP · 1,2× ID · 2,5 dtk</span></div><div class="row"><div class="t">Suara offline</div><span class="val" style="color:var(--ok)"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Jepang, Indonesia</span></div></section></div><div class="safe" style="background:var(--ground)"></div></div><p>Default jadi "Dengar saja" tanpa harus menjawab; mengikuti bacaan (shadowing) jadi pilihan yang disarankan saat berhenti. Tombol putar 80 px, tombol lompat 56 px. Status suara offline pindah dari pil hijau di atas ke baris pengaturan.</p></div>
+</section>
+
+<h2>Fitur AI</h2>
+<section class="screens">
+<div class="frame-wrap"><h3>A1 Bantuan AI (lembar dari detail kartu)</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar tool"><div style="display:flex;align-items:center;gap:4px"><button class="icon-btn" aria-label="Kembali"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="font-size:20px;font-weight:700">Kartu</h1></div></div><div class="body"><section class="mod"><div class="hero"><div class="r jp">せんせい</div><div class="w jp">先生</div><div class="ro">sensei</div></div></section><section class="mod"><span class="tab">Arti</span><p style="font-size:20px;font-weight:600;padding:4px 16px 16px">guru, dokter</p></section></div><div class="scrim"></div><div class="bsheet" role="dialog" aria-label="Bantuan AI untuk 先生"><div class="grab"></div><h2>Bantuan AI untuk <span class="jp">先生</span></h2><div class="row"><div><div class="t">Buat cerita</div><div class="s">Draf untuk Cerita Saya. Kamu cek dulu sebelum disimpan.</div></div><span class="go">Buat</span></div><div class="row"><div><div class="t">Buat contoh kalimat</div><div class="s">Kalimat pendek beserta artinya</div></div><span class="go">Buat</span></div><div class="row"><div><div class="t">Cara membedakan</div><div class="s">Dengan kata yang sering tertukar: <span class="jp">先週</span></div></div><span class="go">Buat</span></div><p class="fine">Memakai API key DeepSeek-mu. Kata, bacaan, dan arti kartu ini dikirim ke DeepSeek.</p></div></div><p>Satu pintu untuk semua bantuan AI di kartu, menggantikan "Catatan & bantuan AI" dan tombol "Buatkan … (AI)" yang tersebar. "Cara membedakan" hanya muncul kalau kartu punya pasangan yang sering tertukar. Baris terakhir menyebut apa yang dikirim keluar HP.</p></div>
+<div class="frame-wrap"><h3>A2 Draf cerita AI</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar tool"><div style="display:flex;align-items:center;gap:4px"><button class="icon-btn" aria-label="Kembali"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="font-size:20px;font-weight:700">Cerita Saya</h1></div></div><div class="body"><section class="mod"><div class="row" style="border-top:0"><div class="term"><span class="w jp" style="font-size:28px">待</span><span class="r">menunggu · ま(つ)</span></div></div></section><section class="mod"><div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px 8px"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)">Draf dari DeepSeek</span><span class="go" style="font-size:14px;font-weight:600;color:var(--indigo-strong)">Buat ulang</span></div><div class="ta jp-mix">Aku mondar-mandir di lorong <span class="jp">彳</span> depan kuil <span class="jp">寺</span>, menunggu temanku. Menunggu itu <span class="jp">まつ</span>, seperti "mau tunggu".</div><div class="ta-meta"><span>Ubah sesukamu. Baru tersimpan setelah kamu menekan Simpan.</span><span class="num">108/360</span></div></section></div><div class="dock"><button class="btn btn-primary">Simpan ke Cerita Saya</button><button class="btn btn-text" style="margin-top:4px">Buang draf</button></div><div class="safe" style="background:var(--ground)"></div></div><p>Draf AI selalu bisa diedit dan tidak tersimpan otomatis, sama seperti aplikasi sekarang ("Draf cerita siap. Cek dulu"). Batas 360 karakter sama dengan Cerita Saya. Contoh cerita di sini ditulis untuk mockup.</p></div>
+<div class="frame-wrap"><h3>A3 Tambah kartu dengan AI (bab)</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar tool"><div style="display:flex;align-items:center;gap:4px"><button class="icon-btn" aria-label="Kembali"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="font-size:20px;font-weight:700">Tambah kartu</h1></div></div><div class="body"><section class="mod"><p class="field-l">Tema <span style="font-weight:400;color:var(--muted)">(opsional)</span></p><div class="input" style="color:var(--ink)">di stasiun</div><p class="field-l" style="padding-top:0">Jumlah</p><div class="segc num"><span class="on">5 kartu</span><span>10 kartu</span></div></section><section class="mod"><span class="tab">Hasil · Pelajaran 2</span><div style="height:4px"></div><div class="row"><div style="display:flex;align-items:center;gap:12px"><span class="chk on"><svg class="ico" style="width:16px;height:16px;stroke-width:2.6" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span><div><div class="term"><span class="w jp" style="font-size:18px">切符</span><span class="r jp">きっぷ</span></div><div class="s" style="font-size:14px;color:var(--ink)">tiket</div></div></div><span class="st-wait"></span></div><div class="row"><div style="display:flex;align-items:center;gap:12px"><span class="chk on"><svg class="ico" style="width:16px;height:16px;stroke-width:2.6" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span><div><div class="term"><span class="w jp" style="font-size:18px">改札</span><span class="r jp">かいさつ</span></div><div class="s" style="font-size:14px;color:var(--ink)">gerbang tiket</div></div></div><span class="st-wait"></span></div><div class="row"><div style="display:flex;align-items:center;gap:12px"><span class="chk on"><svg class="ico" style="width:16px;height:16px;stroke-width:2.6" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span><div><div class="term"><span class="w jp" style="font-size:18px">乗り換え</span><span class="r jp">のりかえ</span></div><div class="s" style="font-size:14px;color:var(--ink)">pindah kereta</div></div></div><span class="st-wait"></span></div><div class="row"><div style="display:flex;align-items:center;gap:12px"><span class="chk on"><svg class="ico" style="width:16px;height:16px;stroke-width:2.6" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span><div><div class="term"><span class="w jp" style="font-size:18px">駅員</span><span class="r jp">えきいん</span></div><div class="s" style="font-size:14px;color:var(--ink)">petugas stasiun</div></div></div><span class="st-wait"></span></div><div class="row"><div style="display:flex;align-items:center;gap:12px"><span class="chk off"></span><div><div class="term"><span class="w jp" style="font-size:18px">駅</span><span class="r jp">えき</span></div><div class="s" style="font-size:14px;color:var(--ink)">stasiun</div></div></div><span class="st-wait">Sudah ada di bab</span></div></section></div><div class="dock"><button class="btn btn-primary">Simpan 4 kartu ke bab</button><button class="btn btn-text" style="margin-top:4px">Buat lagi</button></div><div class="safe" style="background:var(--ground)"></div></div><p>Hasil tampil sebagai daftar yang bisa dicentang sebelum disimpan; kata yang sudah ada di bab tidak bisa dipilih. Tombol menyebut jumlah yang akan disimpan. Setelah tersimpan: "Kartu tersimpan di bab ini dan bisa dilatih tanpa internet."</p></div>
+<div class="frame-wrap"><h3>A4 Cerita AI untuk satu bab</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar tool"><div style="display:flex;align-items:center;gap:4px"><button class="icon-btn" aria-label="Kembali"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="font-size:20px;font-weight:700">Cerita AI</h1></div></div><div class="body"><section class="mod"><div class="mod-pad" style="padding-top:16px"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:20px">Pelajaran 2</h2><span class="num" style="font-size:13px;color:var(--muted)">3 dari 8</span></div><p style="font-size:14px;color:var(--muted);margin-top:2px">Membuat cerita untuk kata yang belum punya Cerita Saya.</p><div class="pbar"><i style="width:37.5%"></i></div></div></section><section class="mod"><div class="row"><div class="term"><span class="w jp" style="font-size:18px">さくら</span><span class="r">bunga sakura</span></div><span class="st-ok"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Tersimpan</span></div><div class="row"><div class="term"><span class="w jp" style="font-size:18px">くすり</span><span class="r">obat</span></div><span class="st-ok"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Tersimpan</span></div><div class="row"><div class="term"><span class="w jp" style="font-size:18px">ゆ</span><span class="r">air panas</span></div><span class="st-ok"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Tersimpan</span></div><div class="row"><div class="term"><span class="w jp" style="font-size:18px">はな</span><span class="r">bunga</span></div><span class="st-wait" style="color:var(--indigo-strong);font-weight:600">Sedang dibuat</span></div><div class="row"><div class="term"><span class="w jp" style="font-size:18px">みず</span><span class="r">air</span></div><span class="st-wait">Menunggu</span></div><div class="row"><div class="term"><span class="w jp" style="font-size:18px">やま</span><span class="r">gunung</span></div><span class="st-wait">Menunggu</span></div></section></div><div class="dock"><button class="btn btn-secondary">Hentikan</button><p style="font-size:12px;color:var(--muted);text-align:center;margin-top:8px">Cerita yang sudah tersimpan tetap ada.</p></div><div class="safe" style="background:var(--ground)"></div></div><p>Kemajuan nyata (3 dari 8) per kata, bukan teks "AI masih membuat cerita…". Hentikan tidak membuang yang sudah tersimpan. Kalau terhenti karena galat: "Berhenti di kata ke-4. 3 cerita tersimpan. Coba lagi untuk melanjutkan."</p></div>
+<div class="frame-wrap"><h3>A5 Pengaturan AI</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar tool"><div style="display:flex;align-items:center;gap:4px"><button class="icon-btn" aria-label="Kembali"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="font-size:20px;font-weight:700">AI (DeepSeek)</h1></div></div><div class="body"><p style="font-size:15px;line-height:1.5">Fitur AI tidak wajib. Tanpa key, semua latihan tetap jalan tanpa internet.</p><section class="mod"><p class="field-l">API key DeepSeek</p><div class="input filled num">sk-••••••••••••3f2a</div><div class="row"><span class="st-ok"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Tersambung</span><span class="go">Tes lagi</span></div><div class="row"><div class="t" style="color:var(--weak)">Hapus key</div></div></section><section class="mod"><span class="tab">Yang perlu kamu tahu</span><div class="txt" style="padding-top:8px"><p>Key hanya disimpan di HP ini dan tidak ikut Backup JSON.</p><p style="margin-top:8px">Saat kamu memakai fitur AI, data kartu yang diminta dikirim ke DeepSeek. Biayanya ditagih DeepSeek ke akunmu.</p></div></section></div><nav class="nav" aria-label="Navigasi utama"><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Beranda</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Telusuri</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progres</a><a class="on" href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Pengaturan</a></nav><div class="safe"></div></div><p>Status koneksi tampil sebagai baris dengan ikon, bukan toast. "Hapus key" memakai warna lemah dan tetap meminta konfirmasi. Penjelasan data dan biaya ditulis sekali, di sini.</p></div>
+<div class="frame-wrap"><h3>A6 Bantuan AI tanpa key</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar tool"><div style="display:flex;align-items:center;gap:4px"><button class="icon-btn" aria-label="Kembali"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="font-size:20px;font-weight:700">Kartu</h1></div></div><div class="body"><section class="mod"><div class="hero"><div class="r jp">せんせい</div><div class="w jp">先生</div><div class="ro">sensei</div></div></section><section class="mod"><span class="tab">Arti</span><p style="font-size:20px;font-weight:600;padding:4px 16px 16px">guru, dokter</p></section></div><div class="scrim"></div><div class="bsheet" role="dialog" aria-label="Bantuan AI"><div class="grab"></div><h2>Butuh API key DeepSeek</h2><p style="font-size:15px;line-height:1.5;padding:0 16px 16px;color:var(--ink)">Bantuan AI memakai key DeepSeek milikmu. Pasang sekali di Pengaturan, lalu kembali ke kartu ini.</p><div style="padding:0 16px"><button class="btn btn-primary">Buka Pengaturan AI</button><button class="btn btn-text" style="margin-top:4px">Nanti saja</button></div></div></div><p>Menggantikan pesan "Isi API key DeepSeek dulu di Pengaturan." yang muncul setelah tombol AI ditekan. Tombolnya langsung membuka layar A5. Saat offline: "Tidak ada internet. Bantuan AI butuh koneksi; latihan tetap bisa jalan."</p></div>
+</section>
+
+<h2>Ilustrasi</h2>
+<p style="max-width:760px;font-size:14px;line-height:1.55;color:var(--muted);margin-bottom:16px">Dua jenis gambar, satu bahasa rambu stasiun: ikon UI dan ilustrasi sama-sama memakai garis indigo. Tema ilustrasi dari dunia stasiun, sama dengan arah Papan Stasiun. Kartu tidak memakai gambar: kata, bacaan, arti, dan contoh kalimat sudah cukup.</p><div class="ill-sheet"><div class="ill-cell fam"><div><div class="set"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6"/></svg><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></div><p class="lb">Ikon UI · 22 px</p></div><div><div class="set"><svg class="ill" width="150" height="100" viewBox="0 0 240 160" aria-hidden="true"><path class="g" d="M8 132H232"/><path class="g" d="M8 124H232" stroke-dasharray="2 6"/><path d="M60 96V132M180 96V132"/><rect class="w" x="24" y="24" width="192" height="72" rx="6"/><path class="s" d="M24 78H216V90a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6Z"/><circle cx="44" cy="44" r="10"/><text x="44" y="47.5" font-size="9" font-weight="700" text-anchor="middle">N5</text><text x="124" y="56" font-size="24" font-weight="700" text-anchor="middle">ことだま</text><text x="124" y="70" font-size="10" text-anchor="middle" style="font-family:var(--font)">kotodama</text><path d="M42 87H33M36.5 83.5L33 87L36.5 90.5" style="stroke:var(--on-indigo)"/><text class="t-in" x="46" y="91" font-size="10">かな</text><text class="t-in" x="194" y="91" font-size="10" text-anchor="end">かんじ</text><path d="M198 87H207M203.5 83.5L207 87L203.5 90.5" style="stroke:var(--on-indigo)"/></svg></div><p class="lb">Ilustrasi · 140 sampai 300 px</p></div><ul><li>Ikon UI dan ilustrasi: satu tebal garis di layar, 2 px, di ukuran berapa pun.</li><li>Ujung dan sudut garis membulat. Tanpa bayangan, tanpa gradien.</li><li>Warna: garis memakai warna teks atau indigo; satu bidang indigo lembut; paling banyak satu bidang indigo penuh.</li><li>Tidak ada emoji atau karakter Unicode sebagai ikon. Panah dan sinyal digambar.</li></ul></div><div class="ill-cell"><svg class="ill" width="200" height="133" viewBox="0 0 240 160" aria-hidden="true"><path class="g" d="M8 132H232"/><path class="g" d="M8 124H232" stroke-dasharray="2 6"/><path d="M60 96V132M180 96V132"/><rect class="w" x="24" y="24" width="192" height="72" rx="6"/><path class="s" d="M24 78H216V90a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6Z"/><circle cx="44" cy="44" r="10"/><text x="44" y="47.5" font-size="9" font-weight="700" text-anchor="middle">N5</text><text x="124" y="56" font-size="24" font-weight="700" text-anchor="middle">ことだま</text><text x="124" y="70" font-size="10" text-anchor="middle" style="font-family:var(--font)">kotodama</text><path d="M42 87H33M36.5 83.5L33 87L36.5 90.5" style="stroke:var(--on-indigo)"/><text class="t-in" x="46" y="91" font-size="10">かな</text><text class="t-in" x="194" y="91" font-size="10" text-anchor="end">かんじ</text><path d="M198 87H207M203.5 83.5L207 87L203.5 90.5" style="stroke:var(--on-indigo)"/></svg><h3>Papan nama stasiun</h3><p>Layar pengantar. Diambil dari papan nama di peron: stasiun sekarang di tengah, sebelum dan sesudahnya di pita bawah.</p></div><div class="ill-cell"><svg class="ill" width="200" height="133" viewBox="0 0 240 160" aria-hidden="true"><path class="g" d="M32 84H208"/><path d="M68.1 146H171.9"/><path d="M77.7 132H162.3"/><path d="M85.9 120H154.1"/><path d="M92.7 110H147.3"/><path d="M98.2 102H141.8"/><path d="M103.0 95H137.0"/><path d="M107.1 89H132.9"/><path d="M70 152L112 84M170 152L128 84"/><path d="M84 0V16M156 0V16"/><rect class="f" x="60" y="16" width="120" height="44" rx="4"/><path d="M72 31H128M72 45H112" stroke-dasharray="6 5"/><text x="168" y="35" font-size="11" text-anchor="end" style="font-family:var(--font)">--:--</text><text x="168" y="49" font-size="11" text-anchor="end" style="font-family:var(--font)">--</text></svg><h3>Rel kosong</h3><p>Data belum ada: paket data belum dipasang, bab kosong.</p></div><div class="ill-cell"><svg class="ill" width="200" height="133" viewBox="0 0 240 160" aria-hidden="true"><g transform="rotate(-6 120 80)"><rect class="w" x="48" y="42" width="144" height="76" rx="6"/><path class="g" d="M152 42V118" stroke-dasharray="3 5"/><text x="64" y="74" font-size="18" font-weight="700">えき</text><path d="M106 68H130M124 62L130 68L124 74"/><text x="140" y="74" font-size="18" font-weight="700" text-anchor="middle">?</text><path class="g" d="M64 92H132M64 102H108"/><circle class="f" cx="172" cy="62" r="5"/></g><circle class="f" cx="176" cy="108" r="20" fill-opacity=".85"/><path class="w" d="M188.5 123.5l3-3 15 15a2.1 2.1 0 0 1-3 3z"/></svg><h3>Karcis tanpa tujuan</h3><p>File paket data tidak bisa dibaca.</p></div><div class="ill-cell"><svg class="ill" width="200" height="133" viewBox="0 0 240 160" aria-hidden="true"><path d="M56 0V14"/><circle class="w" cx="56" cy="30" r="16"/><path d="M56 30V20M56 30L63 34"/><path class="g" d="M8 122H232"/><path class="w" d="M232 56H118C102 56 92 66 90 80L88 104C88 112 92 118 100 118H232Z"/><path class="s" d="M89 96H232V102H88.5Z"/><path class="f" d="M100 68H116V88H96Z"/><rect class="f" x="128" y="66" width="24" height="20" rx="3"/><rect class="f" x="160" y="66" width="24" height="20" rx="3"/><rect x="198" y="62" width="22" height="50" rx="2"/><path d="M209 62V112"/><circle class="w" cx="118" cy="120" r="5"/><circle class="w" cx="140" cy="120" r="5"/><circle class="w" cx="186" cy="120" r="5"/><rect class="f" x="8" y="126" width="224" height="16" rx="2"/><path class="g" d="M16 134H224" stroke-dasharray="2 6"/></svg><h3>Kereta tiba</h3><p>Sampai tujuan: ringkasan tanpa salah, dan Beranda setelah latihan hari ini selesai.</p></div><div class="ill-cell"><svg class="ill" width="200" height="133" viewBox="0 0 240 160" aria-hidden="true"><path class="w" d="M40 50L120 58V138L40 130Z"/><path class="w" d="M120 58L200 50V130L120 138Z"/><text x="80" y="108" font-size="40" text-anchor="middle" fill-opacity=".35">言</text><path class="g" d="M132 76L188 71M132 90L188 85M132 104L176 100M132 118L168 115"/><path class="s" d="M161.3 106.2L207.3 36.2L200.7 31.8L154.7 101.8Z"/><path class="w" d="M154.7 101.8L161.3 106.2L151 116Z"/></svg><h3>Buku catatan</h3><p>Kartu lemah: ajakan menulis cerita sendiri.</p></div><div class="ill-cell dark"><svg class="ill" width="200" height="133" viewBox="0 0 240 160" aria-hidden="true"><path class="g" d="M8 132H232"/><path class="g" d="M8 124H232" stroke-dasharray="2 6"/><path d="M60 96V132M180 96V132"/><rect class="w" x="24" y="24" width="192" height="72" rx="6"/><path class="s" d="M24 78H216V90a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6Z"/><circle cx="44" cy="44" r="10"/><text x="44" y="47.5" font-size="9" font-weight="700" text-anchor="middle">N5</text><text x="124" y="56" font-size="24" font-weight="700" text-anchor="middle">ことだま</text><text x="124" y="70" font-size="10" text-anchor="middle" style="font-family:var(--font)">kotodama</text><path d="M42 87H33M36.5 83.5L33 87L36.5 90.5" style="stroke:var(--on-indigo)"/><text class="t-in" x="46" y="91" font-size="10">かな</text><text class="t-in" x="194" y="91" font-size="10" text-anchor="end">かんじ</text><path d="M198 87H207M203.5 83.5L207 87L203.5 90.5" style="stroke:var(--on-indigo)"/></svg><h3>Mode gelap</h3><p>Garis memakai warna teks (currentColor) dan bidang memakai token, jadi satu file SVG ikut tema tanpa versi kedua.</p></div></div>
+<h2 style="margin-top:48px">Peta penempatan ilustrasi</h2>
+<p style="max-width:760px;font-size:14px;line-height:1.55;color:var(--muted);margin-bottom:12px">Ilustrasi hanya untuk <b>momen keadaan</b>: pertama kali, kosong, selesai, galat. Tidak pernah di layar tugas (Kartu baru, Latihan, Umpan balik), di daftar, di Pengaturan, atau di Mode Motor. Makin sering sebuah keadaan terlihat, makin kecil gambarnya; yang terlihat hampir setiap hari tidak diberi gambar. Satu layar paling banyak satu ilustrasi, dan satu ilustrasi selalu berarti hal yang sama.</p>
+<table class="ill-map" style="border-collapse:collapse;max-width:1100px;width:100%;font-size:14px;background:var(--module);border:1px solid var(--line);border-radius:12px;overflow:hidden">
+<thead><tr style="text-align:left;color:var(--muted);font-size:12px"><th style="padding:10px 14px">Ilustrasi</th><th style="padding:10px 14px">Artinya</th><th style="padding:10px 14px">Dipakai di</th><th style="padding:10px 14px">Ukuran</th></tr></thead>
+<tbody>
+<tr style="border-top:1px solid var(--line)"><td style="padding:10px 14px;font-weight:600">Papan nama stasiun</td><td style="padding:10px 14px">Kamu di stasiun ini</td><td style="padding:10px 14px">I1 Pengantar · 09 Paket terpasang</td><td style="padding:10px 14px" class="num">300 · 180 px</td></tr>
+<tr style="border-top:1px solid var(--line)"><td style="padding:10px 14px;font-weight:600">Rel kosong</td><td style="padding:10px 14px">Belum ada data</td><td style="padding:10px 14px">I2 Telusuri tanpa paket · 12b Pola N3 tanpa paket · I7 Progres hari pertama</td><td style="padding:10px 14px" class="num">200 px</td></tr>
+<tr style="border-top:1px solid var(--line)"><td style="padding:10px 14px;font-weight:600">Karcis tanpa tujuan</td><td style="padding:10px 14px">Tidak bisa dibaca</td><td style="padding:10px 14px">I3 File paket tidak dikenali</td><td style="padding:10px 14px" class="num">180 px</td></tr>
+<tr style="border-top:1px solid var(--line)"><td style="padding:10px 14px;font-weight:600">Kereta tiba</td><td style="padding:10px 14px">Sampai tujuan</td><td style="padding:10px 14px">I4 Ringkasan semua benar · I6 Beranda, hari ini selesai</td><td style="padding:10px 14px" class="num">180 · 150 px</td></tr>
+<tr style="border-top:1px solid var(--line)"><td style="padding:10px 14px;font-weight:600">Buku catatan</td><td style="padding:10px 14px">Tulis dengan kata-katamu</td><td style="padding:10px 14px">I8 Kartu lemah</td><td style="padding:10px 14px" class="num">140 px</td></tr>
+<tr style="border-top:1px solid var(--line);color:var(--muted)"><td style="padding:10px 14px;font-weight:600">Tanpa gambar</td><td style="padding:10px 14px">Keadaan yang sering</td><td style="padding:10px 14px">Pencarian tanpa hasil · Cerita Saya kosong · filter Lemah kosong · Ringkasan dengan salah</td><td style="padding:10px 14px">teks saja</td></tr>
+</tbody></table>
+<h2 style="margin-top:48px">Ilustrasi di layar</h2>
+<section class="screens">
+<div class="frame-wrap"><h3>I1 Pengantar (pertama kali buka)</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="body" style="padding-top:128px"><div class="empty" style="padding-top:0"><svg class="ill" width="300" height="200" viewBox="0 0 240 160" aria-hidden="true"><path class="g" d="M8 132H232"/><path class="g" d="M8 124H232" stroke-dasharray="2 6"/><path d="M60 96V132M180 96V132"/><rect class="w" x="24" y="24" width="192" height="72" rx="6"/><path class="s" d="M24 78H216V90a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6Z"/><circle cx="44" cy="44" r="10"/><text x="44" y="47.5" font-size="9" font-weight="700" text-anchor="middle">N5</text><text x="124" y="56" font-size="24" font-weight="700" text-anchor="middle">ことだま</text><text x="124" y="70" font-size="10" text-anchor="middle" style="font-family:var(--font)">kotodama</text><path d="M42 87H33M36.5 83.5L33 87L36.5 90.5" style="stroke:var(--on-indigo)"/><text class="t-in" x="46" y="91" font-size="10">かな</text><text class="t-in" x="194" y="91" font-size="10" text-anchor="end">かんじ</text><path d="M198 87H207M203.5 83.5L207 87L203.5 90.5" style="stroke:var(--on-indigo)"/></svg><h2 style="font-size:26px;margin-top:28px">Mulai dari kana</h2><p>Kotodama melatih kana, kanji, kotoba, dan pola. Semua latihan jalan tanpa internet.</p></div></div><div class="dock plain"><button class="btn btn-primary">Mulai dari kana</button><button class="btn btn-text" style="margin-top:4px">Aku sudah bisa kana</button></div><div class="safe" style="background:var(--ground)"></div></div><p>Satu-satunya layar dengan ilustrasi besar. Papan nama menunjukkan rute belajar: kana sebelum, kanji sesudah. "Aku sudah bisa kana" melompati kana dan langsung ke Beranda.</p></div>
+<div class="frame-wrap"><h3>I2 Telusuri, paket data belum dipasang</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar"><h1>Telusuri</h1></div><div class="body"><div class="filters"><span class="filter">Semua</span><span class="filter">Kana</span><span class="filter">Kanji</span><span class="filter on">Kotoba</span><span class="filter">Pola</span><span class="filter">Lemah</span></div><div class="empty"><svg class="ill" width="200" height="133" viewBox="0 0 240 160" aria-hidden="true"><path class="g" d="M32 84H208"/><path d="M68.1 146H171.9"/><path d="M77.7 132H162.3"/><path d="M85.9 120H154.1"/><path d="M92.7 110H147.3"/><path d="M98.2 102H141.8"/><path d="M103.0 95H137.0"/><path d="M107.1 89H132.9"/><path d="M70 152L112 84M170 152L128 84"/><path d="M84 0V16M156 0V16"/><rect class="f" x="60" y="16" width="120" height="44" rx="4"/><path d="M72 31H128M72 45H112" stroke-dasharray="6 5"/><text x="168" y="35" font-size="11" text-anchor="end" style="font-family:var(--font)">--:--</text><text x="168" y="49" font-size="11" text-anchor="end" style="font-family:var(--font)">--</text></svg><h2>Kotoba belum terpasang</h2><p>Kata-kata berasal dari paket data Nihongo to Japan yang kamu pasang sendiri.</p><button class="btn btn-primary" style="margin-top:20px">Pasang paket data</button></div></div><nav class="nav" aria-label="Navigasi utama"><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Beranda</a><a class="on" href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Telusuri</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progres</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Pengaturan</a></nav><div class="safe"></div></div><p>Menggantikan daftar kosong tanpa penjelasan. Satu tombol langsung ke layar 08 Pasang paket data. Kanji, kana, dan pola tetap tampil di filter lain.</p></div>
+<div class="frame-wrap"><h3>I3 Pasang paket data, file tidak dikenali</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar tool"><div style="display:flex;align-items:center;gap:4px"><button class="icon-btn" aria-label="Kembali"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="font-size:20px;font-weight:700">Pasang paket data</h1></div></div><div class="body"><div class="empty" style="padding-top:72px"><svg class="ill" width="180" height="120" viewBox="0 0 240 160" aria-hidden="true"><g transform="rotate(-6 120 80)"><rect class="w" x="48" y="42" width="144" height="76" rx="6"/><path class="g" d="M152 42V118" stroke-dasharray="3 5"/><text x="64" y="74" font-size="18" font-weight="700">えき</text><path d="M106 68H130M124 62L130 68L124 74"/><text x="140" y="74" font-size="18" font-weight="700" text-anchor="middle">?</text><path class="g" d="M64 92H132M64 102H108"/><circle class="f" cx="172" cy="62" r="5"/></g><circle class="f" cx="176" cy="108" r="20" fill-opacity=".85"/><path class="w" d="M188.5 123.5l3-3 15 15a2.1 2.1 0 0 1-3 3z"/></svg><h2>File ini bukan paket Kotodama</h2><p>Pilih file CSV deck Nihongo to Japan, N5 sampai N1. Paket yang sudah terpasang tetap aman.</p><button class="btn btn-primary" style="margin-top:20px">Pilih file lain</button></div></div><div class="safe"></div></div><p>Karcis tanpa tujuan pindah ke sini: galat yang jarang, saat file yang dipilih tidak bisa dibaca. Pencarian tanpa hasil sering terjadi saat orang sedang mengetik, jadi cukup teks satu baris "Tidak ada yang cocok dengan …" dan saran ejaan, tanpa gambar.</p></div>
+<div class="frame-wrap"><h3>I4 Ringkasan, semua benar</h3><div class="phone"><div class="status"><span class="num">09.52</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar"><h1>Ringkasan</h1></div><div class="body"><section class="mod"><div style="padding:16px 16px 0"><svg class="ill" width="180" height="120" viewBox="0 0 240 160" aria-hidden="true"><path d="M56 0V14"/><circle class="w" cx="56" cy="30" r="16"/><path d="M56 30V20M56 30L63 34"/><path class="g" d="M8 122H232"/><path class="w" d="M232 56H118C102 56 92 66 90 80L88 104C88 112 92 118 100 118H232Z"/><path class="s" d="M89 96H232V102H88.5Z"/><path class="f" d="M100 68H116V88H96Z"/><rect class="f" x="128" y="66" width="24" height="20" rx="3"/><rect class="f" x="160" y="66" width="24" height="20" rx="3"/><rect x="198" y="62" width="22" height="50" rx="2"/><path d="M209 62V112"/><circle class="w" cx="118" cy="120" r="5"/><circle class="w" cx="140" cy="120" r="5"/><circle class="w" cx="186" cy="120" r="5"/><rect class="f" x="8" y="126" width="224" height="16" rx="2"/><path class="g" d="M16 134H224" stroke-dasharray="2 6"/></svg></div><div class="score"><h2 class="num">24 dari 24 benar</h2><p class="num">8 menit. 10 kartu baru sudah dikenalkan.</p></div><span class="tab" style="padding-top:0">Kanji N5</span><div class="seg" style="margin-top:8px"><div class="line"></div><div class="was" style="width:38%"></div><div class="add" style="left:38%;width:3%"></div><div class="lb num" style="left:0"><b>41 → 44</b> dari 108</div><div class="lb" style="right:0;color:var(--ok);font-weight:600">Sesuai jadwal</div></div></section><p style="font-size:13px;color:var(--muted);line-height:1.45;padding:0 4px">Besok sekitar 18 kartu.</p></div><div class="dock"><button class="btn btn-primary">Ke Beranda</button></div><div class="safe" style="background:var(--ground)"></div></div><p>Varian layar 04 saat tidak ada yang salah. Kereta tiba menggantikan centang atau konfeti; kalau ada yang salah, gambar tidak muncul dan layar kembali ke versi 04.</p></div>
+<div class="frame-wrap"><h3>I5 Detail kanji, Cerita Saya kosong (tanpa gambar)</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar tool"><div style="display:flex;align-items:center;gap:4px"><button class="icon-btn" aria-label="Kembali"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="font-size:20px;font-weight:700">Kartu</h1></div></div><div class="body"><section class="mod"><div class="hero"><div class="r jp">ま(つ)</div><div class="w jp">待</div><div class="ro">menunggu</div></div></section><section class="mod"><span class="tab">Cerita Saya</span><div class="row"><div><div class="t">Belum ada cerita</div><div class="s">Tulis dengan kata-katamu sendiri, satu atau dua kalimat</div></div><span class="go">Tulis</span></div></section></div></div><p>Cerita kosong ada di hampir setiap kartu, jadi tidak diberi gambar: satu baris dengan ajakan menulis. Buku catatan dipakai untuk kartu lemah (I8), saat ajakan menulis cerita memang penting.</p></div>
+<div class="frame-wrap"><h3>I6 Beranda, latihan hari ini selesai</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar"><h1>Kotodama</h1><span class="chip">7 hari berturut</span></div><div class="body"><section class="plate" aria-label="Latihan hari ini"><div class="name"><h2>Hari ini</h2><span>Selasa, 8 Des</span></div><div style="padding:12px 16px 0"><svg class="ill" width="150" height="100" viewBox="0 0 240 160" aria-hidden="true"><path d="M56 0V14"/><circle class="w" cx="56" cy="30" r="16"/><path d="M56 30V20M56 30L63 34"/><path class="g" d="M8 122H232"/><path class="w" d="M232 56H118C102 56 92 66 90 80L88 104C88 112 92 118 100 118H232Z"/><path class="s" d="M89 96H232V102H88.5Z"/><path class="f" d="M100 68H116V88H96Z"/><rect class="f" x="128" y="66" width="24" height="20" rx="3"/><rect class="f" x="160" y="66" width="24" height="20" rx="3"/><rect x="198" y="62" width="22" height="50" rx="2"/><path d="M209 62V112"/><circle class="w" cx="118" cy="120" r="5"/><circle class="w" cx="140" cy="120" r="5"/><circle class="w" cx="186" cy="120" r="5"/><rect class="f" x="8" y="126" width="224" height="16" rx="2"/><path class="g" d="M16 134H224" stroke-dasharray="2 6"/></svg></div><p class="load num"><b>Semua beres.</b> 24 kartu selesai dalam 9 menit.</p><div class="band num"><span>Kartu berikutnya besok pagi</span><span>Besok sekitar <b>20</b></span></div><div class="act"><button class="btn btn-secondary">Latihan bebas</button></div></section><section class="mod" aria-label="Latihan lain"><div class="row"><div><div class="t">Mode Motor</div><div class="s">Dengar kartu tanpa melihat layar</div></div><span class="go">Putar</span></div><div class="row"><div><div class="t">Pola dan partikel</div><div class="s">Partikel, konjugasi, pola kalimat</div></div><span class="go">Buka</span></div></section></div><nav class="nav" aria-label="Navigasi utama"><a class="on" href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Beranda</a><a  href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Telusuri</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progres</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Pengaturan</a></nav><div class="safe"></div></div><p>Kereta tiba kecil di papan "Hari ini" setelah semua kartu jatuh tempo beres. Muncul paling sering sekali sehari, jadi ukurannya sedang (150 px) dan tidak menggeser jalur JLPT. Tombol utama turun jadi tombol kedua: tidak ada yang wajib lagi hari ini.</p></div>
+<div class="frame-wrap"><h3>I7 Progres, belum ada riwayat</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar"><h1>Progres</h1></div><div class="body"><div class="empty" style="padding-top:56px"><svg class="ill" width="200" height="133" viewBox="0 0 240 160" aria-hidden="true"><path class="g" d="M32 84H208"/><path d="M68.1 146H171.9"/><path d="M77.7 132H162.3"/><path d="M85.9 120H154.1"/><path d="M92.7 110H147.3"/><path d="M98.2 102H141.8"/><path d="M103.0 95H137.0"/><path d="M107.1 89H132.9"/><path d="M70 152L112 84M170 152L128 84"/><path d="M84 0V16M156 0V16"/><rect class="f" x="60" y="16" width="120" height="44" rx="4"/><path d="M72 31H128M72 45H112" stroke-dasharray="6 5"/><text x="168" y="35" font-size="11" text-anchor="end" style="font-family:var(--font)">--:--</text><text x="168" y="49" font-size="11" text-anchor="end" style="font-family:var(--font)">--</text></svg><h2>Perjalanan belum dimulai</h2><p>Grafik, retensi, dan kisi aktivitas muncul setelah sesi pertama.</p><button class="btn btn-primary" style="margin-top:20px">Mulai latihan</button></div></div><nav class="nav" aria-label="Navigasi utama"><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Beranda</a><a  href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Telusuri</a><a class="on" href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progres</a><a href="#"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Pengaturan</a></nav><div class="safe"></div></div><p>Rel kosong dipakai untuk semua keadaan "belum ada data": Telusuri tanpa paket (I2), Pola N3 tanpa paket (12b), dan Progres hari pertama. Satu gambar untuk satu arti.</p></div>
+<div class="frame-wrap"><h3>I8 Kartu lemah, ajakan menulis cerita</h3><div class="phone"><div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div><div class="appbar tool"><div style="display:flex;align-items:center;gap:4px"><button class="icon-btn" aria-label="Kembali"><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="font-size:20px;font-weight:700">Kartu lemah</h1></div></div><div class="body"><section class="mod"><div class="hero"><div class="r jp">も(つ)</div><div class="w jp">持</div><div class="ro">memegang, membawa</div></div></section><section class="mod"><div class="empty" style="padding:16px 16px 16px"><svg class="ill" width="140" height="93" viewBox="0 0 240 160" aria-hidden="true"><path class="w" d="M40 50L120 58V138L40 130Z"/><path class="w" d="M120 58L200 50V130L120 138Z"/><text x="80" y="108" font-size="40" text-anchor="middle" fill-opacity=".35">言</text><path class="g" d="M132 76L188 71M132 90L188 85M132 104L176 100M132 118L168 115"/><path class="s" d="M161.3 106.2L207.3 36.2L200.7 31.8L154.7 101.8Z"/><path class="w" d="M154.7 101.8L161.3 106.2L151 116Z"/></svg><h2 style="font-size:18px">8 kali tertukar dengan 待</h2><p>Ulangan yang sama belum menolong. Tulis cerita pendek yang membedakan 持 dari 待.</p><button class="btn btn-primary" style="margin-top:16px">Tulis cerita</button><button class="btn btn-text" style="margin-top:4px">Nanti saja</button></div></section></div><div class="safe"></div></div><p>Buku catatan pindah ke sini: kartu yang sudah 8 kali salah (F5). Jarang terjadi dan memang butuh cara baru, jadi gambarnya layak tampil. Setelah cerita ditulis, kartu kembali ke antrean biasa.</p></div>
+</section>
+
+<h2>Mode gelap</h2>
+<p class="lede" style="margin-bottom:24px">Token yang sama, nilai gelap. Pita papan dan tombol utama tetap #2B57B8 supaya teks putih di atasnya kontras 6,65.</p>
+<section class="screens dark">
+<div class="frame-wrap">
+<h3>01 Beranda (gelap)</h3>
+<div class="phone">
+  <div class="status"><span class="num">09.41</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div>
+  <div class="appbar"><h1>Kotodama</h1><span class="chip">6 hari berturut</span></div>
+  <div class="body">
+    <section class="mod" aria-label="Jalur ke JLPT N5">
+      <span class="tab">Jalur ke JLPT N5 · Minggu, 4 Juli 2027</span>
+      <div class="route">
+        <div class="line"></div><div class="done" style="width:34%"></div>
+        <div class="st ok" style="left:9px"></div><div class="lb first num"><b>Kana</b>208/208</div>
+        <div class="st now" style="left:36%"></div><div class="lb num" style="left:36%"><b>Kanji N5</b>41/108</div>
+        <div class="st" style="left:66%"></div><div class="lb num" style="left:66%"><b>Kotoba N5</b>148/698</div>
+        <div class="st end" style="left:calc(100% - 9px)"></div><div class="lb last num"><b>Ujian</b>208 hari</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:4px 16px 14px;font-size:13px;color:var(--muted)">
+        <span>Perlu 10 kartu baru per hari</span>
+        <span style="color:var(--ok);font-weight:600;display:inline-flex;align-items:center;gap:4px"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>Sesuai jadwal</span>
+      </div>
+    </section>
+
+    <section class="plate" aria-label="Latihan hari ini">
+      <div class="name"><h2>Hari ini</h2><span>Selasa, 8 Des</span></div>
+      <p class="load num"><b>24 kartu</b>: 14 ulangan, 10 baru. Sekitar 9 menit.</p>
+      <div class="band num"><span><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Kemarin <b>18 kartu</b></span><span>Besok sekitar <b>20</b> <svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      <div class="act"><button class="btn btn-primary">Mulai latihan</button></div>
+    </section>
+
+    <section class="mod" aria-label="Latihan lain">
+      <div class="row"><div><div class="t" style="color:var(--weak)">8 kartu lemah</div><div class="s">Sering salah, latih sebelum kartu baru</div></div><span class="go">Latih</span></div>
+      <div class="row"><div><div class="t">Mode Motor</div><div class="s">Dengar kartu tanpa melihat layar</div></div><span class="go">Putar</span></div>
+      <div class="row"><div><div class="t">Pola dan partikel</div><div class="s">Partikel, konjugasi, pola kalimat</div></div><span class="go">Buka</span></div>
+    </section>
+  </div>
+  <nav class="nav" aria-label="Navigasi utama">
+    <a class="on" href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Beranda</a>
+    <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Telusuri</a>
+    <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progres</a>
+    <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Pengaturan</a>
+  </nav>
+  <div class="safe"></div>
+</div></div>
+<div class="frame-wrap">
+<h3>Kartu baru (gelap)</h3>
+<div class="phone">
+  <div class="status"><span class="num">09.42</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div>
+  <div class="appbar tool">
+    <button class="icon-btn" aria-label="Keluar dari latihan"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="prog"><div class="bar"><i style="width:12%"></i></div><span class="num">3 dari 24</span></div>
+  </div>
+  <div class="body intro">
+    
+    <section class="sign" aria-label="Kartu baru 行"><div class="top"><span class="lv">N5</span><p class="kind">Kanji</p><div class="glyph jp">行</div><div style="display:flex;justify-content:center;margin:4px 0 16px">
+        <button class="chip" aria-label="Dengarkan pelafalan Jepang"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6"/></svg>Dengar</button>
+      </div></div><div class="sign-band"><a href="#" aria-label="Lihat lagi kartu sebelumnya: 来"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="jp" style="font-size:17px;font-weight:500">来</span></a><span class="info">Kartu baru<b class="num">3</b>dari 10</span></div></section><section class="mod" style="padding-top:16px"><dl class="facts">
+        <dt>Arti</dt><dd>pergi; baris</dd>
+        <dt>Kun</dt><dd class="jp">い(く)、おこな(う)</dd>
+        <dt>On</dt><dd class="jp">コウ、ギョウ</dd>
+      </dl></section>
+    <section class="mod">
+      <span class="tab">Contoh kotoba</span>
+      <div class="ex" style="padding-top:8px">
+        <p class="jp"><ruby>行<rt>い</rt></ruby>きます</p>
+        <p class="id">pergi (bentuk sopan)</p>
+      </div>
+    </section>
+    <section class="mod">
+      <div class="row"><div><div class="t">Cerita Saya</div><div class="s">Belum ada. Tulis dengan kata-katamu sendiri.</div></div><span class="go">Tulis</span></div>
+    </section>
+  </div>
+  <div class="dock">
+    <button class="btn btn-primary">Uji kartu ini</button>
+  </div>
+  <div class="safe" style="background:var(--ground)"></div>
+</div></div>
+<div class="frame-wrap">
+<h3>03 Umpan balik (gelap)</h3>
+<div class="phone">
+  <div class="status"><span class="num">09.43</span><span style="display:inline-flex;gap:6px;align-items:center" aria-hidden="true"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V7"/></svg><svg class="ico" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M21.5 11v3"/><rect x="4.5" y="10.5" width="10" height="4" rx=".5" style="fill:currentColor;stroke:none"/></svg></span></div>
+  <div class="appbar tool">
+    <button class="icon-btn" aria-label="Keluar dari latihan"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="prog"><div class="bar"><i style="width:29%"></i></div><span class="num">7 dari 25</span></div>
+  </div>
+  <div class="body">
+    <div class="verdict wrong" role="alert">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>
+      <div>Belum tepat<small>Kartu ini muncul lagi sebelum sesi selesai.</small></div>
+    </div>
+    <section class="mod">
+      <div class="pair">
+        <div><div class="lab ok">Jawaban</div><div class="w jp">いく</div><div class="r jp">行く</div><div class="m">pergi</div></div>
+        <div><div class="lab weak">Pilihanmu</div><div class="w jp">くる</div><div class="r jp">来る</div><div class="m">datang</div></div>
+      </div>
+    </section>
+    <section class="mod">
+      <span class="tab">Contoh kalimat</span>
+      <div class="ex" style="padding-top:8px">
+        <p class="jp"><ruby>学校<rt>がっこう</rt></ruby>に<ruby>行<rt>い</rt></ruby>きます。</p>
+        <p class="id">Saya pergi ke sekolah.</p>
+      </div>
+    </section>
+    <section class="mod">
+      <div class="row"><div><div class="t">Cerita Saya untuk 行く</div><div class="s">Tulis cara membedakannya dari 来る</div></div><span class="go">Tulis</span></div>
+    </section>
+  </div>
+  <div class="dock">
+    <button class="btn btn-primary">Lanjut</button>
+  </div>
+  <div class="safe" style="background:var(--ground)"></div>
+</div></div>
+</section>
+</main>
+</body>
+</html>
