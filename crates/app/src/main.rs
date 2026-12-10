@@ -534,6 +534,47 @@ fn reading_sort_key(reading: &str, term: &str) -> (bool, String) {
     (key.is_empty(), key)
 }
 
+/// One side of a missed kanji: the character, how it reads, what it means.
+fn kanji_side(
+    label: &'static str,
+    term: String,
+    reading: &str,
+    meaning: String,
+) -> impl IntoView + use<> {
+    let reading = okurigana(reading);
+    view! {
+        <div class="fb-pair-col">
+            <span class="banner-sub">{label}</span>
+            <span class="fb-glyph" lang="ja">{term}</span>
+            <span class="muted-sm" lang="ja">{reading}</span>
+            <span>{meaning}</span>
+        </div>
+    }
+}
+
+/// Example words (term, reading, meaning); tapping a row speaks it.
+fn related_list(words: Vec<(String, String, String)>) -> impl IntoView + use<> {
+    view! {
+        <div class="rel-kotoba-list mt-6">
+            {words.into_iter().map(|(term, reading, meaning)| {
+                let spoken = if reading.is_empty() { term.clone() } else { reading.clone() };
+                view! {
+                    <button type="button" class="rel-kotoba-row" on:click=move |_| {
+                        platform::haptic_tap();
+                        let t = spoken.clone();
+                        spawn_local(async move { platform::tts_speak(&t).await; });
+                    }>
+                        <span class="rel-term">{term}</span>
+                        <span class="rel-read">{reading}</span>
+                        <span class="rel-mean">{meaning}</span>
+                        <span class="comp-vol" inner_html=ICON_VOLUME></span>
+                    </button>
+                }
+            }).collect_view()}
+        </div>
+    }
+}
+
 /// Kun / On rows of a facts list; a single reading row for cards that have neither.
 fn reading_rows(card: &Card) -> impl IntoView + use<> {
     let (kun, on) = kotodama_core::kanji::readings(card);
@@ -5597,12 +5638,18 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 };
                                 let ex_jp = f.example_jp.clone();
                                 let ex_id = f.example_id.clone();
-                                let note_txt = f.note.clone().filter(|_| !all_cards_untracked().iter().any(|c| c.guid == q.card_guid && c.kind == Kind::Kanji));
+                                let note_txt = f.note.clone();
                                 let my_note = user_notes
                                     .get()
                                     .get(&q.card_guid)
                                     .map(|n| n.note.clone());
                                 let my_note_none = my_note.is_none();
+                                let is_kanji_q = q_card.as_ref().is_some_and(|c| c.kind == Kind::Kanji);
+                                // A missed kanji gets the short screen: the pair, example words and the story.
+                                let compact = is_kanji_q && !f.is_correct;
+                                let story_note = my_note.clone().filter(|_| compact);
+                                // Kanji notes only repeat the readings and strokes shown above.
+                                let note_txt = note_txt.filter(|_| !is_kanji_q);
                                 let fmode = furigana_mode();
                                 let mastered_k = mastered_kanji_set();
                                 let furi_rev = furi_revealed.get();
@@ -5637,376 +5684,225 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 .or_else(|| f.chosen_label.clone().map(|c| (i18n::FEEDBACK_CHOICE_LABEL, c)));
                                             let answer = f.answer.clone();
                                             let answer_lang = if has_japanese(&answer) { "ja" } else { "id" };
-                                            // Which card the wrong choice belongs to, minus what the choice already says.
-                                            let picked = f.chosen_label.as_deref().filter(|_| !f.is_correct).and_then(|label| {
-                                                find_confused_card(&all_cards_untracked(), &q.card_guid, &f.answer, label).map(|c| {
-                                                    let meaning = c.display_meaning().to_string();
-                                                    (
-                                                        (c.term != label).then(|| c.term.clone()),
-                                                        (meaning != label).then_some(meaning),
-                                                    )
-                                                })
+                                            // Which card the wrong choice belongs to.
+                                            let other = f.chosen_label.as_deref().filter(|_| !f.is_correct).and_then(|label| {
+                                                f.confuser_kanji
+                                                    .clone()
+                                                    .or_else(|| find_confused_card(&all_cards_untracked(), &q.card_guid, &f.answer, label).cloned())
+                                                    .map(|c| (label.to_string(), c))
                                             });
+                                            let word_pair = word_ctx.clone().filter(|_| compact);
+                                            // Both characters in full, as there is no card below to carry them.
+                                            let full = compact && word_ctx.is_none();
                                             view! {
                                                 <section class="mod fb-pair">
-                                                    {(!f.is_correct).then(|| view! {
-                                                        <div class="fb-pair-col">
-                                                            <span class="banner-sub">{i18n::FEEDBACK_ANSWER_LABEL}</span>
-                                                            <span class="fb-val" lang=answer_lang>{okurigana(&answer)}</span>
-                                                        </div>
-                                                    })}
-                                                    {mine.map(|(lbl, v)| {
-                                                        let lang = if has_japanese(&v) { "ja" } else { "id" };
+                                                    {(!f.is_correct).then(|| if full {
+                                                        kanji_side(i18n::FEEDBACK_ANSWER_LABEL, f.card_term.clone(), &f.card_reading, f.card_meaning.clone()).into_any()
+                                                    } else {
                                                         view! {
                                                             <div class="fb-pair-col">
-                                                                <span class="banner-sub">{lbl}</span>
-                                                                <span class="fb-val" lang=lang>{okurigana(&v)}</span>
-                                                                {picked.map(|(term, meaning)| view! {
-                                                                    {term.map(|t| view! { <span class="muted-sm" lang="ja">{t}</span> })}
-                                                                    {meaning.map(|m| view! { <span class="muted-sm">{m}</span> })}
+                                                                <span class="banner-sub">{i18n::FEEDBACK_ANSWER_LABEL}</span>
+                                                                <span class="fb-val" lang=answer_lang>{okurigana(&answer)}</span>
+                                                                {word_pair.map(|(term, _, meaning)| view! {
+                                                                    <span class="muted-sm" lang="ja">{term}</span>
+                                                                    <span class="muted-sm">{meaning}</span>
                                                                 })}
                                                             </div>
-                                                        }
+                                                        }.into_any()
                                                     })}
+                                                    {match other {
+                                                        Some((_, c)) if full && f.typed_input.is_none() => {
+                                                            kanji_side(i18n::FEEDBACK_CHOICE_LABEL, c.term.clone(), &c.reading_kana, c.display_meaning().to_string()).into_any()
+                                                        }
+                                                        other => mine.map(|(lbl, v)| {
+                                                            let lang = if has_japanese(&v) { "ja" } else { "id" };
+                                                            // Only what the choice does not already say.
+                                                            let hint = other.map(|(label, c)| {
+                                                                let meaning = c.display_meaning().to_string();
+                                                                ((c.term != label).then(|| c.term.clone()), (meaning != label).then_some(meaning))
+                                                            });
+                                                            view! {
+                                                                <div class="fb-pair-col">
+                                                                    <span class="banner-sub">{lbl}</span>
+                                                                    <span class="fb-val" lang=lang>{okurigana(&v)}</span>
+                                                                    {hint.map(|(term, meaning)| view! {
+                                                                        {term.map(|t| view! { <span class="muted-sm" lang="ja">{t}</span> })}
+                                                                        {meaning.map(|m| view! { <span class="muted-sm">{m}</span> })}
+                                                                    })}
+                                                                </div>
+                                                            }
+                                                        }).into_any(),
+                                                    }}
                                                 </section>
                                             }
                                         })}
-                                    <div class="card">
-                                        {if let Some((w_term, w_read, w_mean)) = word_ctx {
-                                            let w_sub = if w_mean.is_empty() {
-                                                w_read
-                                            } else {
-                                                format!("{w_read} · {w_mean}")
-                                            };
-                                            view! {
-                                                <div class="row-between">
-                                                    <div>
-                                                        <div class="fb-term">{w_term}</div>
-                                                        <div class="muted-sm">{w_sub}</div>
-                                                    </div>
-                                                    <div class=if f.mastered { "stage-row mastered" } else { "stage-row" }>
-                                                        <span>{stage_lbl}</span>
-                                                        <span class="dots">
-                                                            {(0..5_u8).map(|d| view! {
-                                                                <span class=if d < stage { "dot on" } else { "dot" }></span>
-                                                            }).collect_view()}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                <div class="divider"></div>
-                                                <div class="eyebrow accent-text">{i18n::DRILL_TARGET_KANJI}</div>
-                                                <div class="row-between mt-6">
-                                                    <div>
-                                                        <div class="card-title">{format!("{} · {}", f.card_term, f.card_meaning)}</div>
-                                                        <div class="muted-sm">{format!("{} · {}", okurigana(&f.card_reading), f.card_romaji)}</div>
-                                                    </div>
-                                                </div>
-                                            }.into_any()
-                                        } else {
-                                            let is_standalone_particle =
-                                                q.card_guid.starts_with("kotodama:particle:");
-                                            let is_sentence = is_standalone_particle
-                                                || q.qtype == QType::GrammarCloze;
-                                            let sub_line = if f.card_romaji.is_empty() {
-                                                okurigana(&f.card_reading)
-                                            } else if f.card_reading.is_empty() {
-                                                f.card_romaji.clone()
-                                            } else {
-                                                format!("{} · {}", okurigana(&f.card_reading), f.card_romaji)
-                                            };
-                                            view! {
-                                                <div class="row-between">
-                                                    <div style="min-width:0;flex:1;">
-                                                        <div class=if is_sentence { "fb-ex-jp" } else { "fb-term" }>{f.card_term.clone()}</div>
-                                                        {(!sub_line.is_empty()).then(|| view! {
-                                                            <div class="muted-sm">{sub_line}</div>
-                                                        })}
-                                                        {(!is_sentence && !f.card_meaning.is_empty() && f.card_meaning != f.card_romaji).then(|| view! {
-                                                            <div class="card-title mt-6">{f.card_meaning.clone()}</div>
-                                                        })}
-                                                    </div>
-                                                    {if is_standalone_particle {
-                                                        view! { <span class="badge">{i18n::DRILL_PARTICLE_BADGE}</span> }.into_any()
-                                                    } else {
-                                                        view! {
-                                                            <div class=if f.mastered { "stage-row mastered" } else { "stage-row" }>
-                                                                <span>{stage_lbl}</span>
-                                                                <span class="dots">
-                                                                    {(0..5_u8).map(|d| view! {
-                                                                        <span class=if d < stage { "dot on" } else { "dot" }></span>
-                                                                    }).collect_view()}
-                                                                </span>
-                                                            </div>
-                                                        }.into_any()
-                                                    }}
-                                                </div>
-                                            }.into_any()
-                                        }}
-                                        {if let Some(gtip) = f.grammar_tip.clone() {
-                                            view! {
-                                                <div class="divider"></div>
-                                                <div class="eyebrow accent-text">{if matches!(q.qtype, QType::Conjugation | QType::GrammarCloze) { i18n::DRILL_GRAMMAR_NOTE } else { i18n::DRILL_PARTICLE_NOTE }}</div>
-                                                <div class="fb-note">{gtip}</div>
-                                            }.into_any()
-                                        } else {
-                                            view! { <span></span> }.into_any()
-                                        }}
-                                        {if let Some(wrong_c) = f.confuser_kanji.clone() {
-                                            let right_card_opt = all_cards_untracked()
-                                                .into_iter()
-                                                .find(|c| c.guid == q.card_guid);
-                                            let wrong_mean = wrong_c.display_meaning().to_string();
-                                            let wrong_read = okurigana(&wrong_c.reading_kana);
-                                            let wrong_comps = wrong_c.components.clone();
-                                            let wrong_speak_r = wrong_c.reading_kana.clone();
-                                            let wrong_speak_t = wrong_c.term.clone();
-                                            let right_speak_items = f.speak_items.clone();
-                                            let right_comps = f.components.clone();
-                                            let ai_tip_val = confuser_ai_tip.get();
-                                            let ai_busy = ai_busy_confuser.get();
-                                            let wrong_for_ai = wrong_c.clone();
-                                            let guid_for_save = q.card_guid.clone();
-                                            view! {
-                                                <div class="divider"></div>
-                                                <div class="eyebrow danger-text">{i18n::CONFUSER_EYEBROW}</div>
-                                                <div class="confuser-grid mt-10">
-                                                    <div class="confuser-col confuser-wrong">
-                                                        <div class="confuser-tag danger-text">{i18n::CONFUSER_YOURS}</div>
-                                                        <button
-                                                            type="button"
-                                                            class="confuser-kanji-btn"
-                                                            on:click=move |_| {
-                                                                platform::haptic_tap();
-                                                                let r = wrong_speak_r.clone();
-                                                                let t = wrong_speak_t.clone();
-                                                                spawn_local(async move {
-                                                                    let seq = extract_kanji_tts_readings(&r);
-                                                                    if seq.is_empty() {
-                                                                        platform::tts_speak(&t).await;
-                                                                    } else {
-                                                                        platform::tts_speak_sequence(&seq, 450).await;
-                                                                    }
-                                                                });
-                                                            }
-                                                        >
-                                                            <span class="confuser-glyph">{wrong_c.term.clone()}</span>
-                                                            <span class="comp-vol" inner_html=ICON_VOLUME></span>
-                                                        </button>
-                                                        <div class="confuser-mean">{wrong_mean}</div>
-                                                        <div class="muted-sm" style="font-size:11px;">{wrong_read}</div>
-                                                        {(!wrong_comps.is_empty()).then(|| view! {
-                                                            <div class="comp-row mt-6">
-                                                                {wrong_comps.into_iter().take(4).map(|comp| {
-                                                                    let sr = if comp.reading_kana.is_empty() { comp.glyph.clone() } else { comp.reading_kana.clone() };
-                                                                    let has_rt = !comp.reading_kana.is_empty();
-                                                                    let rt = comp.reading_kana.clone();
-                                                                    view! {
-                                                                        <button type="button" class="comp-chip comp-chip-btn comp-chip-mini" on:click=move |_| {
-                                                                            platform::haptic_tap();
-                                                                            let s = sr.clone();
-                                                                            spawn_local(async move { platform::tts_speak(&s).await; });
-                                                                        }>
-                                                                            {if has_rt {
-                                                                                view! { <ruby class="comp-glyph">{comp.glyph}<rt>{rt}</rt></ruby> }.into_any()
-                                                                            } else {
-                                                                                view! { <span class="comp-glyph">{comp.glyph}</span> }.into_any()
-                                                                            }}
-                                                                            <span class="comp-name">{comp.name_id}</span>
-                                                                        </button>
-                                                                    }
-                                                                }).collect_view()}
-                                                            </div>
-                                                        })}
-                                                    </div>
-                                                    <div class="confuser-col confuser-right">
-                                                        <div class="confuser-tag" style="color:var(--ok-text);">{i18n::CONFUSER_CORRECT}</div>
-                                                        <button
-                                                            type="button"
-                                                            class="confuser-kanji-btn"
-                                                            on:click=move |_| {
-                                                                platform::haptic_tap();
-                                                                let items = right_speak_items.clone();
-                                                                spawn_local(async move {
-                                                                    platform::tts_speak_sequence(&items, 450).await;
-                                                                });
-                                                            }
-                                                        >
-                                                            <span class="confuser-glyph">{f.card_term.clone()}</span>
-                                                            <span class="comp-vol" inner_html=ICON_VOLUME></span>
-                                                        </button>
-                                                        <div class="confuser-mean">{f.card_meaning.clone()}</div>
-                                                        <div class="muted-sm" style="font-size:11px;">{okurigana(&f.card_reading)}</div>
-                                                        {(!right_comps.is_empty()).then(|| view! {
-                                                            <div class="comp-row mt-6">
-                                                                {right_comps.into_iter().take(4).map(|comp| {
-                                                                    let sr = if comp.reading_kana.is_empty() { comp.glyph.clone() } else { comp.reading_kana.clone() };
-                                                                    let has_rt = !comp.reading_kana.is_empty();
-                                                                    let rt = comp.reading_kana.clone();
-                                                                    view! {
-                                                                        <button type="button" class="comp-chip comp-chip-btn comp-chip-mini" on:click=move |_| {
-                                                                            platform::haptic_tap();
-                                                                            let s = sr.clone();
-                                                                            spawn_local(async move { platform::tts_speak(&s).await; });
-                                                                        }>
-                                                                            {if has_rt {
-                                                                                view! { <ruby class="comp-glyph">{comp.glyph}<rt>{rt}</rt></ruby> }.into_any()
-                                                                            } else {
-                                                                                view! { <span class="comp-glyph">{comp.glyph}</span> }.into_any()
-                                                                            }}
-                                                                            <span class="comp-name">{comp.name_id}</span>
-                                                                        </button>
-                                                                    }
-                                                                }).collect_view()}
-                                                            </div>
-                                                        })}
-                                                    </div>
-                                                </div>
-                                                {if let Some(tip) = ai_tip_val {
-                                                    let tip_save = tip.clone();
-                                                    let g_save = guid_for_save.clone();
-                                                    view! {
-                                                        <div class="fb-note mt-10">{tip}</div>
-                                                        <button
-                                                            type="button"
-                                                            class="btn btn-secondary btn-sm mt-6"
-                                                            on:click=move |_| {
-                                                                platform::haptic_tap();
-                                                                let trimmed: String = tip_save.chars().take(i18n::USER_NOTE_MAX).collect();
-                                                                let now = platform::now_ms();
-                                                                let g = g_save.clone();
-                                                                set_user_notes.update(|map| {
-                                                                    map.insert(g.clone(), UserNote {
-                                                                        card_guid: g.clone(),
-                                                                        note: trimmed.clone(),
-                                                                        updated_at: now,
-                                                                    });
-                                                                });
-                                                                set_banner_msg.set(Some(i18n::CONFUSER_SAVED.to_string()));
-                                                                spawn_local(async move {
-                                                                    toast_save_err(platform::db_save_user_note(&g, &trimmed, now).await, set_banner_msg);
-                                                                });
-                                                            }
-                                                        >
-                                                            {i18n::CONFUSER_SAVE}
-                                                        </button>
-                                                    }.into_any()
-                                                } else if let Some(rc) = right_card_opt {
-                                                    view! {
-                                                        <button
-                                                            type="button"
-                                                            class="btn btn-secondary btn-sm mt-10"
-                                                            disabled=ai_busy
-                                                            on:click=move |_| on_ai_confuser_tip(wrong_for_ai.clone(), rc.clone())
-                                                        >
-                                                            {if ai_busy { i18n::CONFUSER_AI_BUSY } else { i18n::CONFUSER_AI }}
-                                                        </button>
-                                                    }.into_any()
+                                    {(!compact).then(|| view! {
+                                        <div class="card">
+                                            {if let Some((w_term, w_read, w_mean)) = word_ctx {
+                                                let w_sub = if w_mean.is_empty() {
+                                                    w_read
                                                 } else {
-                                                    view! { <span></span> }.into_any()
-                                                }}
-                                            }.into_any()
-                                        } else {
-                                            view! { <span></span> }.into_any()
-                                        }}
-                                        {if !f.components.is_empty() && f.confuser_kanji.is_none() {
-                                            let comps = f.components.clone();
-                                            view! {
-                                                <div class="divider"></div>
-                                                <div class="eyebrow accent-text">{i18n::DETAIL_COMPONENTS_EYEBROW}</div>
-                                                <div class="comp-row mt-10">
-                                                    {comps.into_iter().map(|comp| {
-                                                        let speak_r = if comp.reading_kana.is_empty() {
-                                                            comp.glyph.clone()
+                                                    format!("{w_read} · {w_mean}")
+                                                };
+                                                view! {
+                                                    <div class="row-between">
+                                                        <div>
+                                                            <div class="fb-term">{w_term}</div>
+                                                            <div class="muted-sm">{w_sub}</div>
+                                                        </div>
+                                                        <div class=if f.mastered { "stage-row mastered" } else { "stage-row" }>
+                                                            <span>{stage_lbl}</span>
+                                                            <span class="dots">
+                                                                {(0..5_u8).map(|d| view! {
+                                                                    <span class=if d < stage { "dot on" } else { "dot" }></span>
+                                                                }).collect_view()}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="divider"></div>
+                                                    <div class="eyebrow accent-text">{i18n::DRILL_TARGET_KANJI}</div>
+                                                    <div class="row-between mt-6">
+                                                        <div>
+                                                            <div class="card-title">{format!("{} · {}", f.card_term, f.card_meaning)}</div>
+                                                            <div class="muted-sm">{format!("{} · {}", okurigana(&f.card_reading), f.card_romaji)}</div>
+                                                        </div>
+                                                    </div>
+                                                }.into_any()
+                                            } else {
+                                                let is_standalone_particle =
+                                                    q.card_guid.starts_with("kotodama:particle:");
+                                                let is_sentence = is_standalone_particle
+                                                    || q.qtype == QType::GrammarCloze;
+                                                let sub_line = if f.card_romaji.is_empty() {
+                                                    okurigana(&f.card_reading)
+                                                } else if f.card_reading.is_empty() {
+                                                    f.card_romaji.clone()
+                                                } else {
+                                                    format!("{} · {}", okurigana(&f.card_reading), f.card_romaji)
+                                                };
+                                                view! {
+                                                    <div class="row-between">
+                                                        <div style="min-width:0;flex:1;">
+                                                            <div class=if is_sentence { "fb-ex-jp" } else { "fb-term" }>{f.card_term.clone()}</div>
+                                                            {(!sub_line.is_empty()).then(|| view! {
+                                                                <div class="muted-sm">{sub_line}</div>
+                                                            })}
+                                                            {(!is_sentence && !f.card_meaning.is_empty() && f.card_meaning != f.card_romaji).then(|| view! {
+                                                                <div class="card-title mt-6">{f.card_meaning.clone()}</div>
+                                                            })}
+                                                        </div>
+                                                        {if is_standalone_particle {
+                                                            view! { <span class="badge">{i18n::DRILL_PARTICLE_BADGE}</span> }.into_any()
                                                         } else {
-                                                            comp.reading_kana.clone()
-                                                        };
-                                                        let has_rt = !comp.reading_kana.is_empty();
-                                                        let rt_txt = comp.reading_kana.clone();
-                                                        view! {
-                                                            <button
-                                                                type="button"
-                                                                class="comp-chip comp-chip-btn"
-                                                                on:click=move |_| {
-                                                                    platform::haptic_tap();
-                                                                    let r = speak_r.clone();
-                                                                    spawn_local(async move {
-                                                                        platform::tts_speak(&r).await;
-                                                                    });
-                                                                }
-                                                            >
-                                                                {if has_rt {
-                                                                    view! {
-                                                                        <ruby class="comp-glyph">{comp.glyph}<rt>{rt_txt}</rt></ruby>
-                                                                    }.into_any()
-                                                                } else {
-                                                                    view! { <span class="comp-glyph">{comp.glyph}</span> }.into_any()
-                                                                }}
-                                                                <span class="comp-name">{comp.name_id}</span>
-                                                                <span class="comp-vol" inner_html=ICON_VOLUME></span>
-                                                            </button>
-                                                        }
-                                                    }).collect_view()}
+                                                            view! {
+                                                                <div class=if f.mastered { "stage-row mastered" } else { "stage-row" }>
+                                                                    <span>{stage_lbl}</span>
+                                                                    <span class="dots">
+                                                                        {(0..5_u8).map(|d| view! {
+                                                                            <span class=if d < stage { "dot on" } else { "dot" }></span>
+                                                                        }).collect_view()}
+                                                                    </span>
+                                                                </div>
+                                                            }.into_any()
+                                                        }}
+                                                    </div>
+                                                }.into_any()
+                                            }}
+                                            {if let Some(gtip) = f.grammar_tip.clone() {
+                                                view! {
+                                                    <div class="divider"></div>
+                                                    <div class="eyebrow accent-text">{if matches!(q.qtype, QType::Conjugation | QType::GrammarCloze) { i18n::DRILL_GRAMMAR_NOTE } else { i18n::DRILL_PARTICLE_NOTE }}</div>
+                                                    <div class="fb-note">{gtip}</div>
+                                                }.into_any()
+                                            } else {
+                                                view! { <span></span> }.into_any()
+                                            }}
+                                            {if !f.components.is_empty() {
+                                                let comps = f.components.clone();
+                                                view! {
+                                                    <div class="divider"></div>
+                                                    <div class="eyebrow accent-text">{i18n::DETAIL_COMPONENTS_EYEBROW}</div>
+                                                    <div class="comp-row mt-10">
+                                                        {comps.into_iter().map(|comp| {
+                                                            let speak_r = if comp.reading_kana.is_empty() {
+                                                                comp.glyph.clone()
+                                                            } else {
+                                                                comp.reading_kana.clone()
+                                                            };
+                                                            let has_rt = !comp.reading_kana.is_empty();
+                                                            let rt_txt = comp.reading_kana.clone();
+                                                            view! {
+                                                                <button
+                                                                    type="button"
+                                                                    class="comp-chip comp-chip-btn"
+                                                                    on:click=move |_| {
+                                                                        platform::haptic_tap();
+                                                                        let r = speak_r.clone();
+                                                                        spawn_local(async move {
+                                                                            platform::tts_speak(&r).await;
+                                                                        });
+                                                                    }
+                                                                >
+                                                                    {if has_rt {
+                                                                        view! {
+                                                                            <ruby class="comp-glyph">{comp.glyph}<rt>{rt_txt}</rt></ruby>
+                                                                        }.into_any()
+                                                                    } else {
+                                                                        view! { <span class="comp-glyph">{comp.glyph}</span> }.into_any()
+                                                                    }}
+                                                                    <span class="comp-name">{comp.name_id}</span>
+                                                                    <span class="comp-vol" inner_html=ICON_VOLUME></span>
+                                                                </button>
+                                                            }
+                                                        }).collect_view()}
+                                                    </div>
+                                                }.into_any()
+                                            } else {
+                                                view! { <span></span> }.into_any()
+                                            }}
+                                            {f.stability_days.zip(f.retrievability_pct).map(|(stab, ret)| view! {
+                                                <div class="fsrs-pill mt-10">
+                                                    {i18n::retention_line(ret, stab)}
                                                 </div>
-                                            }.into_any()
-                                        } else {
-                                            view! { <span></span> }.into_any()
-                                        }}
-                                        {f.stability_days.zip(f.retrievability_pct).map(|(stab, ret)| view! {
-                                            <div class="fsrs-pill mt-10">
-                                                {i18n::retention_line(ret, stab)}
-                                            </div>
-                                        })}
-                                        {if let Some(mn) = my_note {
-                                            view! {
+                                            })}
+                                            {if let Some(mn) = my_note {
+                                                view! {
+                                                    <div class="divider"></div>
+                                                    <div class="eyebrow accent-text">{i18n::DETAIL_USER_NOTE_EYEBROW}</div>
+                                                    {render_mnemonic_box(&mn)}
+                                                }.into_any()
+                                            } else if let Some(bmn) = f.mnemonic_id.clone() {
+                                                view! {
+                                                    <div class="divider"></div>
+                                                    <div class="eyebrow accent-text">{i18n::DETAIL_BUILTIN_MNEMONIC_EYEBROW}</div>
+                                                    {render_mnemonic_box(&bmn)}
+                                                }.into_any()
+                                            } else {
+                                                view! { <span></span> }.into_any()
+                                            }}
+                                            {if !f.related_examples.is_empty() {
+                                                let rels = f.related_examples.clone();
+                                                view! {
+                                                    <div class="divider"></div>
+                                                    <div class="eyebrow accent-text">{i18n::DRILL_RELATED_KOTOBA_EYEBROW}</div>
+                                                    {related_list(rels)}
+                                                }.into_any()
+                                            } else {
+                                                view! { <span></span> }.into_any()
+                                            }}
+                                            {note_txt.map(|nt| view! {
                                                 <div class="divider"></div>
-                                                <div class="eyebrow accent-text">{i18n::DETAIL_USER_NOTE_EYEBROW}</div>
-                                                {render_mnemonic_box(&mn)}
-                                            }.into_any()
-                                        } else if let Some(bmn) = f.mnemonic_id.clone() {
-                                            view! {
-                                                <div class="divider"></div>
-                                                <div class="eyebrow accent-text">{i18n::DETAIL_BUILTIN_MNEMONIC_EYEBROW}</div>
-                                                {render_mnemonic_box(&bmn)}
-                                            }.into_any()
-                                        } else {
-                                            view! { <span></span> }.into_any()
-                                        }}
-                                        {if !f.related_examples.is_empty() {
-                                            let rels = f.related_examples.clone();
-                                            view! {
-                                                <div class="divider"></div>
-                                                <div class="eyebrow accent-text">{i18n::DRILL_RELATED_KOTOBA_EYEBROW}</div>
-                                                <div class="rel-kotoba-list mt-6">
-                                                    {rels.into_iter().map(|(w_term, w_read, w_mean)| {
-                                                        let spk = if w_read.is_empty() { w_term.clone() } else { w_read.clone() };
-                                                        view! {
-                                                            <button
-                                                                type="button"
-                                                                class="rel-kotoba-row"
-                                                                on:click=move |_| {
-                                                                    platform::haptic_tap();
-                                                                    let t = spk.clone();
-                                                                    spawn_local(async move { platform::tts_speak(&t).await; });
-                                                                }
-                                                            >
-                                                                <span class="rel-term">{w_term}</span>
-                                                                <span class="rel-read">{w_read}</span>
-                                                                <span class="rel-mean">{w_mean}</span>
-                                                                <span class="comp-vol" inner_html=ICON_VOLUME></span>
-                                                            </button>
-                                                        }
-                                                    }).collect_view()}
-                                                </div>
-                                            }.into_any()
-                                        } else {
-                                            view! { <span></span> }.into_any()
-                                        }}
-                                        {note_txt.map(|nt| view! {
-                                            <div class="divider"></div>
-                                            <div class="eyebrow accent-text">{i18n::DRILL_NOTE_EYEBROW}</div>
-                                            <div class="fb-note">{nt}</div>
-                                        })}
-                                    </div>
+                                                <div class="eyebrow accent-text">{i18n::DRILL_NOTE_EYEBROW}</div>
+                                                <div class="fb-note">{nt}</div>
+                                            })}
+                                        </div>
+                                    })}
+                                    {(compact && !f.related_examples.is_empty()).then(|| view! {
+                                        <section class="mod mod-pad">
+                                            <span class="mod-tab">{i18n::DRILL_RELATED_KOTOBA_EYEBROW}</span>
+                                            {related_list(f.related_examples.clone())}
+                                        </section>
+                                    })}
                         {ex_jp.map(|jp| {
                                     let speak_ex = strip_furigana(&jp);
                                     // Only a sentence with hidden readings gets the tap-to-reveal button.
@@ -6050,6 +5946,12 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     }
                                 })}
 
+                                {story_note.map(|n| view! {
+                                    <section class="mod mod-pad">
+                                        <span class="mod-tab">{i18n::DETAIL_USER_NOTE_EYEBROW}</span>
+                                        {render_mnemonic_box(&n)}
+                                    </section>
+                                })}
                                 {(!f.is_correct && my_note_none).then(|| {
                                     let g_open = q.card_guid.clone();
                                     let g_save = q.card_guid.clone();
@@ -6090,6 +5992,44 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 }
                                             })}
                                         </section>
+                                    }
+                                })}
+                                {f.confuser_kanji.clone().zip(q_card.clone()).map(|(wrong, right)| {
+                                    let ai_busy = ai_busy_confuser.get();
+                                    let guid = q.card_guid.clone();
+                                    match confuser_ai_tip.get() {
+                                        Some(tip) => {
+                                            let tip_save = tip.clone();
+                                            view! {
+                                                <section class="mod mod-pad">
+                                                    <div class="fb-note">{tip}</div>
+                                                    <button type="button" class="btn btn-secondary btn-sm mt-6" on:click=move |_| {
+                                                        platform::haptic_tap();
+                                                        let trimmed: String = tip_save.chars().take(i18n::USER_NOTE_MAX).collect();
+                                                        let now = platform::now_ms();
+                                                        let g = guid.clone();
+                                                        set_user_notes.update(|map| {
+                                                            map.insert(g.clone(), UserNote { card_guid: g.clone(), note: trimmed.clone(), updated_at: now });
+                                                        });
+                                                        set_banner_msg.set(Some(i18n::CONFUSER_SAVED.to_string()));
+                                                        spawn_local(async move {
+                                                            toast_save_err(platform::db_save_user_note(&g, &trimmed, now).await, set_banner_msg);
+                                                        });
+                                                    }>{i18n::CONFUSER_SAVE}</button>
+                                                </section>
+                                            }.into_any()
+                                        }
+                                        None => {
+                                            let sub = i18n::confuser_ai_sub(&right.term, &wrong.term);
+                                            view! {
+                                                <section class="mod">
+                                                    <button class="mod-row" disabled=ai_busy on:click=move |_| on_ai_confuser_tip(wrong.clone(), right.clone())>
+                                                        <span><div class="t">{if ai_busy { i18n::CONFUSER_AI_BUSY } else { i18n::CONFUSER_AI }}</div><div class="s">{sub}</div></span>
+                                                        <span class="go">{i18n::LESSON_ROW_MAKE}</span>
+                                                    </button>
+                                                </section>
+                                            }.into_any()
+                                        }
                                     }
                                 })}
                                 }.into_any()
@@ -8465,28 +8405,12 @@ body.kb-open .bottom-nav { display: none; }
   transition: transform 60ms ease, border-color 100ms ease;
 }
 .comp-chip-btn:active { transform: translateY(1px); border-color: var(--primary); }
-.comp-chip-mini { padding: 4px 7px; gap: 4px; border-radius: 8px; }
-.comp-chip-mini .comp-glyph { font-size: 15px; }
-.comp-chip-mini .comp-name { font-size: 11px; }
 .comp-glyph { font-size: 18px; font-weight: 700; color: var(--accent-text); line-height: 1.1; }
 .comp-glyph rt { font-size: 9px; font-weight: 600; color: var(--muted); }
 .comp-name { font-size: 12px; font-weight: 500; color: var(--ink); }
 .comp-vol { display: inline-flex; align-items: center; color: var(--muted); opacity: 0.75; }
 .comp-vol svg.ic { width: 14px; height: 14px; }
-.confuser-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.confuser-col {
-  border-radius: 12px; padding: 10px; border: 1px solid var(--border);
-  background: var(--bg); display: flex; flex-direction: column; gap: 4px; min-width: 0;
-}
-.confuser-wrong { border-color: var(--err); background: var(--err-bg); }
-.confuser-right { border-color: var(--ok); background: var(--ok-bg); }
-.confuser-tag { font-size: 12px; font-weight: 700; }
-.confuser-kanji-btn {
-  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
-  border: 0; background: transparent; padding: 2px 0; cursor: pointer; color: var(--ink);
-}
-.confuser-glyph { font-size: 32px; font-weight: 800; line-height: 1.1; }
-.confuser-mean { font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+.fb-glyph { font-size: 44px; font-weight: 700; line-height: 1.2; }
 .detail-nav-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 0;

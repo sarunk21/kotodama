@@ -1215,7 +1215,7 @@ addButton(aiDemo, null, { label: 'Simpan key', x: 16, y: 106, w: 154, h: 42, var
 addButton(aiDemo, null, { label: 'Tes koneksi', x: 180, y: 106, w: 154, h: 42, variant: 'secondary', fontSize: 13 });
 
 // v0.9.0 - v0.9.1 Component Specimens on DS-03
-makeText({ parent: ds03, text: 'Komponen v0.9.0 – v0.9.1 (Mode Motor, Mnemonik 2-Baris, Kanji Confuser, Komponen Bersuara)', x: 40, y: 650, size: 13, weight: 'Bold', color: C['accent/text'] });
+makeText({ parent: ds03, text: 'Komponen v0.9.0 – v0.9.1 (Mode Motor, Mnemonik 2-Baris, Pasangan Umpan Balik, Komponen Bersuara)', x: 40, y: 650, size: 13, weight: 'Bold', color: C['accent/text'] });
 
 // 1. Mini-Player Mode Motor
 const mpSpec = makeFrame({ parent: ds03, x: 40, y: 682, w: 350, h: 54, name: 'Component/MiniPlayerBar', fill: C['accent/primary'], radius: 14 });
@@ -1242,13 +1242,14 @@ makeRect({ parent: mnSpec, x: 16, y: 94, w: 318, h: 1, fill: C['border/subtle'] 
 makeText({ parent: mnSpec, text: 'Cara ingat bacaan', x: 16, y: 104, size: 10, weight: 'Bold', color: C['text/muted'] });
 makeText({ parent: mnSpec, text: 'KYUU (きゅう): istirahat bikin antrean ("kyuu") kerja berhenti.', x: 16, y: 120, w: 318, size: 12, lineHeight: 17, color: C['text/ink'] });
 
-// 4. Kanji Confuser 2-Column Card
-const cfSpec = makeFrame({ parent: ds03, x: 40, y: 866, w: 350, h: 124, name: 'Component/KanjiConfuserPair', fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14 });
-makeText({ parent: cfSpec, text: 'Sering tertukar', x: 16, y: 12, size: 10, weight: 'SemiBold', color: C['status/error-text'] });
-const cfL = makeFrame({ parent: cfSpec, x: 16, y: 34, w: 152, h: 74, fill: C['status/success-bg'], stroke: C['status/success'], radius: 10 });
+// 4. Answer and choice of a missed kanji
+const cfSpec = makeFrame({ parent: ds03, x: 40, y: 866, w: 350, h: 124, name: 'Component/KanjiFeedbackPair', fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14 });
+makeText({ parent: cfSpec, text: 'Jawaban', x: 16, y: 12, size: 10, weight: 'SemiBold', color: C['status/success-text'] });
+makeText({ parent: cfSpec, text: 'Pilihanmu', x: 182, y: 12, size: 10, weight: 'SemiBold', color: C['status/error-text'] });
+const cfL = makeFrame({ parent: cfSpec, x: 16, y: 34, w: 152, h: 74, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 10 });
 makeText({ parent: cfL, text: '待', x: 0, y: 8, w: 152, size: 28, weight: 'Bold', family: FONT_JP, color: C['text/ink'], align: 'center' });
 makeText({ parent: cfL, text: 'menunggu · ま(つ)', x: 0, y: 46, w: 152, size: 11, color: C['status/success-text'], align: 'center' });
-const cfR = makeFrame({ parent: cfSpec, x: 182, y: 34, w: 152, h: 74, fill: C['status/error-bg'], stroke: C['status/error'], radius: 10 });
+const cfR = makeFrame({ parent: cfSpec, x: 182, y: 34, w: 152, h: 74, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 10 });
 makeText({ parent: cfR, text: '持', x: 0, y: 8, w: 152, size: 28, weight: 'Bold', family: FONT_JP, color: C['text/ink'], align: 'center' });
 makeText({ parent: cfR, text: 'membawa · も(つ)', x: 0, y: 46, w: 152, size: 11, color: C['status/error-text'], align: 'center' });
 
@@ -2065,7 +2066,7 @@ makeText({ parent: kEmpty, text: 'Belum ada cerita. Tulis dengan kata-katamu sen
 addButton(S.s13, K13, { label: 'Tulis cerita', x: 20, y: 742, w: 350, h: 50, variant: 'primary', fontSize: 15 });
 
 // ---------------------------------------------------------------------------
-// SCREEN 14: DRILL KANJI — UMPAN BALIK (Confuser + Contoh Kotoba v0.9.1)
+// SCREEN 14: DRILL KANJI — UMPAN BALIK (pasangan, contoh kotoba, Cerita Saya)
 // ---------------------------------------------------------------------------
 const Q14 = '14 Drill Kanji — Umpan Balik';
 const s14Close = toolBar(S.s14, Q14, '4 dari 16', 60);
@@ -2097,6 +2098,8 @@ tabLabel(exKotoba, 'Contoh kotoba');
 });
 const kStory = modBox(S.s14, 20, 514, 350, 58, 'Feedback/CeritaSaya');
 listRow(kStory, Q14, { y: 0, title: 'Cerita Saya untuk 待', sub: 'Tulis cara membedakannya dari 持', go: 'Tulis', first: true, absY: 514 });
+const kAi = modBox(S.s14, 20, 584, 350, 58, 'Feedback/BedakanAI');
+listRow(kAi, Q14, { y: 0, title: 'Cara membedakan (AI)', sub: 'Bandingkan 待 dengan 持', go: 'Buat', first: true, absY: 584 });
 const s14Next = dockButton(S.s14, Q14, 'Lanjut');
 links.push({ from: s14Next, to: S.s04 });
 

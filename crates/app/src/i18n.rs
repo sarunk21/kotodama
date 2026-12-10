@@ -579,9 +579,9 @@ pub const DRILL_PARTICLE_CLOZE_BADGE: &str = "Partikel";
 pub const DRILL_CONJ_BADGE: &str = "Konjugasi";
 pub const DRILL_PATTERN_BADGE: &str = "Pola N5";
 pub const DRILL_GRAMMAR_NOTE: &str = "Catatan bentuk";
-pub const CONFUSER_EYEBROW: &str = "Sering tertukar";
-pub const CONFUSER_YOURS: &str = "Pilihanmu";
-pub const CONFUSER_CORRECT: &str = "Jawaban";
+pub fn confuser_ai_sub(right: &str, wrong: &str) -> String {
+    format!("Bandingkan {right} dengan {wrong}")
+}
 pub const CONFUSER_SAVED: &str = "Trik pembeda disimpan ke Cerita Saya.";
 pub const CONFUSER_SAVE: &str = "Simpan ke Cerita Saya";
 pub const CONFUSER_AI_BUSY: &str = "Membuat trik pembeda AI…";
