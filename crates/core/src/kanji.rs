@@ -3,7 +3,21 @@
 use crate::card::{Card, KanjiComponent, Kind};
 use crate::drill::{kanji_radical, kanji_strokes};
 
-/// Kun and on readings from the content note; okurigana is shown as ま(つ).
+/// Display form of a reading list: ま.つ becomes ま(つ). Any other dot is left alone.
+pub fn okurigana(reading: &str) -> String {
+    let kana = |s: &str| !s.is_empty() && s.chars().all(|c| ('\u{3040}'..='\u{30ff}').contains(&c));
+    let one = |r: &str| match r.split_once('.') {
+        Some((stem, tail)) if !stem.is_empty() => match tail.split_once(" · ") {
+            Some((tail, rest)) if kana(tail) => format!("{stem}({tail}) · {rest}"),
+            None if kana(tail) => format!("{stem}({tail})"),
+            _ => r.to_string(),
+        },
+        _ => r.to_string(),
+    };
+    reading.split('、').map(one).collect::<Vec<_>>().join("、")
+}
+
+/// Kun and on readings from the content note.
 pub fn readings(card: &Card) -> (String, String) {
     let part = |prefix: &str| {
         card.note
@@ -11,15 +25,7 @@ pub fn readings(card: &Card) -> (String, String) {
             .unwrap_or_default()
             .split(" · ")
             .find_map(|s| s.strip_prefix(prefix))
-            .map(|list| {
-                list.split('、')
-                    .map(|r| match r.split_once('.') {
-                        Some((stem, tail)) => format!("{stem}({tail})"),
-                        None => r.to_string(),
-                    })
-                    .collect::<Vec<_>>()
-                    .join("、")
-            })
+            .map(okurigana)
             .unwrap_or_default()
     };
     (part("Kunyomi: "), part("Onyomi: "))
@@ -90,6 +96,9 @@ mod tests {
         let cards = [wait.clone(), ten_thousand.clone(), hold.clone()];
 
         assert_eq!(readings(&wait), ("ま(つ)、-ま(ち)".into(), "タイ".into()));
+        assert_eq!(okurigana("いつ、いつ.つ · ゴ"), "いつ、いつ(つ) · ゴ");
+        assert_eq!(okurigana("あ.う · ゴウ"), "あ(う) · ゴウ");
+        assert_eq!(okurigana("St. Petersburg, dll."), "St. Petersburg, dll.");
         assert_eq!(
             look_alike(&wait, &cards).map(|c| c.term.as_str()),
             Some("持")

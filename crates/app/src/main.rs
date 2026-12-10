@@ -29,6 +29,7 @@ use kotodama_core::grammar::{
     GRAMMAR_PREFIX, build_conjugation_session, build_grammar_session, conjugation_base,
     is_virtual_guid, missed_summary, word_class,
 };
+use kotodama_core::kanji::okurigana;
 use kotodama_core::pack::{PackEntry, apply_private_pack, parse_pack_csv};
 use kotodama_core::particles::{
     ParticleItem, builtin_n5_particles, fill_distractors, n5_particle_guides,
@@ -488,7 +489,7 @@ fn extra_reading(shown: &str, reading: &str) -> String {
     if reading == shown {
         String::new()
     } else {
-        reading.to_string()
+        okurigana(reading)
     }
 }
 
@@ -5596,7 +5597,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 };
                                 let ex_jp = f.example_jp.clone();
                                 let ex_id = f.example_id.clone();
-                                let note_txt = f.note.clone();
+                                let note_txt = f.note.clone().filter(|_| !all_cards_untracked().iter().any(|c| c.guid == q.card_guid && c.kind == Kind::Kanji));
                                 let my_note = user_notes
                                     .get()
                                     .get(&q.card_guid)
@@ -5651,7 +5652,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                     {(!f.is_correct).then(|| view! {
                                                         <div class="fb-pair-col">
                                                             <span class="banner-sub">{i18n::FEEDBACK_ANSWER_LABEL}</span>
-                                                            <span class="fb-val" lang=answer_lang>{answer}</span>
+                                                            <span class="fb-val" lang=answer_lang>{okurigana(&answer)}</span>
                                                         </div>
                                                     })}
                                                     {mine.map(|(lbl, v)| {
@@ -5659,7 +5660,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                         view! {
                                                             <div class="fb-pair-col">
                                                                 <span class="banner-sub">{lbl}</span>
-                                                                <span class="fb-val" lang=lang>{v}</span>
+                                                                <span class="fb-val" lang=lang>{okurigana(&v)}</span>
                                                                 {picked.map(|(term, meaning)| view! {
                                                                     {term.map(|t| view! { <span class="muted-sm" lang="ja">{t}</span> })}
                                                                     {meaning.map(|m| view! { <span class="muted-sm">{m}</span> })}
@@ -5697,7 +5698,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 <div class="row-between mt-6">
                                                     <div>
                                                         <div class="card-title">{format!("{} · {}", f.card_term, f.card_meaning)}</div>
-                                                        <div class="muted-sm">{format!("{} · {}", f.card_reading, f.card_romaji)}</div>
+                                                        <div class="muted-sm">{format!("{} · {}", okurigana(&f.card_reading), f.card_romaji)}</div>
                                                     </div>
                                                 </div>
                                             }.into_any()
@@ -5707,11 +5708,11 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                             let is_sentence = is_standalone_particle
                                                 || q.qtype == QType::GrammarCloze;
                                             let sub_line = if f.card_romaji.is_empty() {
-                                                f.card_reading.clone()
+                                                okurigana(&f.card_reading)
                                             } else if f.card_reading.is_empty() {
                                                 f.card_romaji.clone()
                                             } else {
-                                                format!("{} · {}", f.card_reading, f.card_romaji)
+                                                format!("{} · {}", okurigana(&f.card_reading), f.card_romaji)
                                             };
                                             view! {
                                                 <div class="row-between">
@@ -5755,7 +5756,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 .into_iter()
                                                 .find(|c| c.guid == q.card_guid);
                                             let wrong_mean = wrong_c.display_meaning().to_string();
-                                            let wrong_read = wrong_c.reading_kana.clone();
+                                            let wrong_read = okurigana(&wrong_c.reading_kana);
                                             let wrong_comps = wrong_c.components.clone();
                                             let wrong_speak_r = wrong_c.reading_kana.clone();
                                             let wrong_speak_t = wrong_c.term.clone();
@@ -5834,7 +5835,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                             <span class="comp-vol" inner_html=ICON_VOLUME></span>
                                                         </button>
                                                         <div class="confuser-mean">{f.card_meaning.clone()}</div>
-                                                        <div class="muted-sm" style="font-size:11px;">{f.card_reading.clone()}</div>
+                                                        <div class="muted-sm" style="font-size:11px;">{okurigana(&f.card_reading)}</div>
                                                         {(!right_comps.is_empty()).then(|| view! {
                                                             <div class="comp-row mt-6">
                                                                 {right_comps.into_iter().take(4).map(|comp| {
@@ -6301,7 +6302,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 view! {
                                     <div class=stack_cls>
                                         {q.options.iter().enumerate().map(|(i, opt)| {
-                                            let lbl = opt.label.clone();
+                                            let lbl = okurigana(&opt.label);
                                             view! {
                                                 <button class="opt-card" on:click=move |_| on_choose_option(i)>
                                                     <span class="opt-key" aria-hidden="true">{i + 1}</span>

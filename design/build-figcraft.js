@@ -1247,10 +1247,10 @@ const cfSpec = makeFrame({ parent: ds03, x: 40, y: 866, w: 350, h: 124, name: 'C
 makeText({ parent: cfSpec, text: 'Sering tertukar', x: 16, y: 12, size: 10, weight: 'SemiBold', color: C['status/error-text'] });
 const cfL = makeFrame({ parent: cfSpec, x: 16, y: 34, w: 152, h: 74, fill: C['status/success-bg'], stroke: C['status/success'], radius: 10 });
 makeText({ parent: cfL, text: '待', x: 0, y: 8, w: 152, size: 28, weight: 'Bold', family: FONT_JP, color: C['text/ink'], align: 'center' });
-makeText({ parent: cfL, text: 'menunggu · ま.つ', x: 0, y: 46, w: 152, size: 11, color: C['status/success-text'], align: 'center' });
+makeText({ parent: cfL, text: 'menunggu · ま(つ)', x: 0, y: 46, w: 152, size: 11, color: C['status/success-text'], align: 'center' });
 const cfR = makeFrame({ parent: cfSpec, x: 182, y: 34, w: 152, h: 74, fill: C['status/error-bg'], stroke: C['status/error'], radius: 10 });
 makeText({ parent: cfR, text: '持', x: 0, y: 8, w: 152, size: 28, weight: 'Bold', family: FONT_JP, color: C['text/ink'], align: 'center' });
-makeText({ parent: cfR, text: 'membawa · も.つ', x: 0, y: 46, w: 152, size: 11, color: C['status/error-text'], align: 'center' });
+makeText({ parent: cfR, text: 'membawa · も(つ)', x: 0, y: 46, w: 152, size: 11, color: C['status/error-text'], align: 'center' });
 
 function addSearchAndFilters(screen, name, active) {
   const box = makeFrame({ parent: screen, x: 20, y: 112, w: 350, h: 46, name: `${name}/SearchInput`, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 10 });
@@ -2077,8 +2077,8 @@ makeText({ parent: kVerdict, text: 'Kartu ini muncul lagi sebelum sesi selesai.'
 const kPair = modBox(S.s14, 20, 192, 350, 150, 'Feedback/Pasangan');
 makeRect({ parent: kPair, x: 174, y: 12, w: 1, h: 126, fill: C['border/subtle'] });
 [
-  [0, 'Jawaban', C['status/success-text'], '待', 'ま.つ', 'menunggu'],
-  [175, 'Pilihanmu', XL.weak, '持', 'も.つ', 'membawa'],
+  [0, 'Jawaban', C['status/success-text'], '待', 'ま(つ)', 'menunggu'],
+  [175, 'Pilihanmu', XL.weak, '持', 'も(つ)', 'membawa'],
 ].forEach(([dx, lab, col, k, r, m]) => {
   makeText({ parent: kPair, text: lab, x: dx + 16, y: 14, size: 12, weight: 'SemiBold', color: col });
   makeText({ parent: kPair, text: k, x: dx + 16, y: 38, size: 44, weight: 'Medium', family: FONT_JP, color: C['text/ink'] });
