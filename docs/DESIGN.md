@@ -66,7 +66,7 @@ Modul datar: garis 1 px, sudut 10 px, tanpa bayangan. Ilustrasi garis hanya lima
 - **Top Safe Area:** `48 px` (`y: 0..48`) — hanya status bar, bebas elemen interaktif.
 - **App Bar:** `56 px` (`y: 48..104`) — tombol kembali/tutup minimal `44×44 px`.
 - **Content Safe Zone:** gutter kiri-kanan `20 px` (`contentW = 350 px`).
-- **Bottom Nav:** `64 px` (`y: 746..810`), 4 tab (*Beranda, Telusuri, Progres, Pengaturan*). Disembunyikan pada layar Drill, Mode Motor, Detail Kartu, dan Impor CSV.
+- **Bottom Nav:** `64 px` (`y: 746..810`), 4 tab (*Beranda, Telusuri, Progres, Pengaturan*). Disembunyikan pada layar Drill, Mode Motor, Detail Kartu, Impor CSV, dan Pengantar.
 - **Mini-Player Mode Motor:** mengambang solid `--primary` tepat di atas Bottom Nav (`bottom: 76 px`) ketika sesi audio aktif; tinggi `56 px` dengan tombol putar/jeda dan hentikan `44×44 px` (bernama untuk pembaca layar).
 - **Bottom Safe Area:** `34 px` (`y: 810..844`) — area gesture bar Android.
 
@@ -83,28 +83,28 @@ Modul datar: garis 1 px, sudut 10 px, tanpa bayangan. Ilustrasi garis hanya lima
 
 | Layar | Nama | Ringkasan Komponen |
 | :--- | :--- | :--- |
-| `01` | `01 Beranda` | Chip streak di app bar, kartu *Hari Ini* (jumlah siap + rincian), pemilih mode di atas satu CTA (*Lanjutkan sesi* / *Mulai latihan*), tautan *Mulai sesi baru*, banner kartu lemah, 4 ubin cepat 2×2 (`Mode Motor · Dengar · Kilat 5 soal · Tata bahasa`; yang terakhir membuka Telusuri › Pola), kartu progres ringkas, & **Mini-Player Mode Motor** |
-| `02` | `02 Drill` | Progress bar sesi, kartu soal bersih, tombol `Dengar`, & 4 opsi pilihan ganda 1 kolom |
-| `03` | `03 Drill — Umpan Balik` | Banner Benar + speaker, kartu detail term, *Cerita Saya*, contoh kalimat `<ruby>` + CTA `Lanjut` (opsi MCQ disembunyikan) |
-| `04` | `04 Ringkasan Sesi` | Skor akhir, daftar kartu yang salah, CTA `Ulangi`, `Mulai Sesi Baru`, & `Kembali ke Beranda` |
-| `05` | `05 Telusuri` | Pencarian, 6 pil filter (`Semua · Kana · Kanji · Kotoba · Partikel · Lemah`), badge jumlah + `✓ Pilih`, daftar baris kompak `66 px` (istilah + arti di kiri, tahap + 5 titik di kanan; lencana `N5` disembunyikan) |
-| `06` | `06 Detail Kartu` | Bar flashcard `‹ Sebelumnya / Berikutnya ›` (tombol `44 px`, tanpa kotak pembungkus), hero + `Dengar`, kartu `ARTI` + contoh kalimat, baris `+ Catatan Pribadi & ✨ AI`, kartu status SRS, & footer `Tandai Sudah Hafal` + `✓ Hafal & Lanjut ›` |
-| `07` | `07 Pengaturan` | Badge `v0.12.0`; grup *Sesi Harian* (kartu baru, ukuran sesi, tema: *Ikuti HP · Terang · Gelap*), grup suara & pengingat (`Pilih suara`, `Jadwal pengingat` dilipat), grup `Preferensi Lanjutan · AI Generator · Data (CSV & Backup) · Tentang` dilipat |
+| `01` | `01 Beranda` | Chip *N hari berturut*, modul *Jalur ke JLPT*, papan *Hari ini* (pita *Kemarin* / *Besok*, satu tombol *Mulai latihan*), lalu baris *kartu lemah* (bila ada), *Mode Motor*, *Pola dan partikel*, *Latihan bebas* |
+| `02` | `02 Drill` | Bilah alat (tutup + progres), tahap SRS, soal, 4 pilihan satu kolom, *Saya belum tahu* |
+| `03` | `03 Drill — Umpan Balik` | Banner *Belum tepat*, *Jawaban* dan *Pilihanmu* berdampingan, contoh kalimat, baris *Cerita Saya*, tombol *Lanjut* |
+| `04` | `04 Ringkasan Sesi` | *Ringkasan*: skor, waktu, bar per jenis, daftar *Perlu diulang* (dengan *tertukar dengan*), perkiraan besok, *Ulangi N kartu salah* dan *Ke Beranda* |
+| `05` | `05 Telusuri` | Pencarian, 6 filter, kata panduan + *urut bacaan*, daftar datar (istilah + arti, tahap + 5 kotak); pilih banyak lewat tekan lama |
+| `06` | `06 Detail Kartu` | *Kartu*: papan nama (pita pindah kartu, *N dari M*), arti + contoh, status belajar, kanji di kata ini, baris *Cerita Saya* dan *Bantuan AI*, satu tombol *Tandai hafal* |
+| `07` | `07 Pengaturan` | Grup *Target* (target ujian, kartu baru per hari), *Sesi* (soal per sesi, bacakan otomatis, pengingat), *Lainnya* (tampilan, suara), lalu lanjutan, AI, data, tentang |
 | `08` | `08 Impor CSV` | Pratinjau parsing RFC 4180 `623` kartu unik, banner peringatan pemakaian pribadi, & pratinjau GUID |
-| `09` | `09 Impor Selesai` | Konfirmasi simpan ke SQLite lokal & tombol kembali berlatih |
-| `10` | `10 Mode Motor (Shadowing)` | Status suara offline, hero kartu + kontrol `⏮ / ▶ / ⏭`, *Sumber Playlist* (`Dipelajari / Per Bab / Lemah`), & `Atur Audio & Timer` |
-| `11` | `11 Telusuri — Bab Kotoba` | `KOLEKSI KOTOBA` + bar progres, 4 aksi (`Latih bab ini`, `Hafal semua`, `Tambah kartu (AI)`, `Cerita AI`), & daftar kartu bab |
-| `12` | `12 Telusuri — Partikel N5` | Kartu `Latih partikel N5` (satu tombol utama) + `Buat soal baru (AI)`, kartu `Konjugasi & pola kalimat N5` dengan `Latih konjugasi` / `Latih pola` (sekunder), serta daftar `Panduan 12 partikel inti N5` |
-| `13` | `13 Detail Kanji` | Bar flashcard, hero Kanji + goresan/radikal, kartu `ARTI` berisi `KOMPONEN KANJI`, `JEMBATAN KELEDAI` 2 baris, & `CATATAN` |
+| `09` | `09 Impor Selesai` | Konfirmasi impor dan tombol *Mulai latihan* |
+| `10` | `10 Mode Motor (Shadowing)` | Kartu diputar + kontrol (80 px / 56 px), *Cara putar* (*Dengar saja* / *Ikut bacakan*), *Sumber*, baris *Audio dan jeda* dan *Suara offline* |
+| `11` | `11 Telusuri — Bab Kotoba` | Papan nama bab, bar tahap + legenda, *Latih bab ini*, baris *Tandai semua hafal* dan *Bantuan AI*, daftar kata |
+| `12` | `12 Telusuri — Partikel N5` | Modul *Partikel N5* (*Latih partikel* + soal AI), baris *Konjugasi* dan *Pola kalimat*, panduan 12 partikel yang bisa dibuka |
+| `13` | `13 Detail Kanji` | *Kanji*: papan nama, arti, komponen, *Cerita Saya* + *Lihat cerita bawaan*, status belajar, satu tombol *Tandai hafal* |
 | `14` | `14 Drill Kanji — Umpan Balik` | Banner `Belum tepat` + catatan *Kartu ini diulang di akhir sesi (jumlah soal +1)* + Pilihanmu/Jawaban, kartu 2 kolom **`KANJI TERTUKAR · BANDINGKAN`** (`待` vs `持` + `✨ Trik Bedakan (AI)`), **`CONTOH KOTOBA`** tap-to-speak, & CTA `Lanjut` |
-| `15` | `15 Progres` | Heatmap 16 minggu (label hari `Sen/Rab/Jum` + legenda `Sedikit–Banyak`), jatuh tempo 7 hari, hafal per jenis + retensi 30 hari (`N% dari n jawaban`), & daftar kartu lemah |
-| `16` | `16 Telusuri — Kanji` | Segmen `Semua / N5 / N4`, panel aksi, & grid kanji 5 kolom |
+| `15` | `15 Progres` | Jalur per jenis untuk level target, target ujian, retensi 30 hari, jatuh tempo 7 hari |
+| `16` | `16 Telusuri — Kanji` | Segmen level, ringkasan penguasaan + *Latih kanji*, baris aksi, grid 5 kolom berwarna tahap |
 | `17` | `17 Kartu baru` | Pengantar kartu sebelum diuji: papan nama (level, jenis, kata besar, `Dengar`) dengan pita kartu sebelumnya + *Kartu baru 3 dari 10*, modul fakta (Arti, Kun, On), *Contoh kotoba*, baris *Cerita Saya*, CTA `Uji kartu ini` |
-| `18` | `18 Pengantar` | Pertama kali buka: ilustrasi papan nama stasiun, judul `Mulai dari kana`, CTA `Mulai dari kana` dan `Aku sudah bisa kana` |
-| `19` | `19 Ringkasan, semua benar` | Ilustrasi kereta tiba, skor penuh, tanpa daftar *Perlu diulang*, CTA `Ke Beranda` |
+| `18` | `18 Pengantar` | Pertama kali buka, tanpa app bar dan nav: ilustrasi papan nama, *Mulai dari kana* dan *Aku sudah bisa kana* |
+| `19` | `19 Ringkasan, semua benar` | Ilustrasi kereta di modul skor, bar per jenis, tombol *Ke Beranda* |
 | `20` | `20 Latihan bebas` | Lembar dari Beranda: jumlah soal (5/10/20), tipe (`Biasa` / `Dengar saja`), sumber (`Semua` / `Kartu lemah`), CTA `Mulai latihan` |
-| `21` | `21 Kartu lemah, ajakan cerita` | Lembar setelah 8 kali salah tanpa cerita: ilustrasi buku catatan, `Tulis cerita` / `Nanti saja` |
-| `22` | `22 Progres, bagian bawah` | Kartu lemah (`Latih semua`) dan heatmap aktivitas 16 minggu di akhir halaman Progres |
+| `21` | `21 Kartu lemah, ajakan cerita` | Lembar setelah 8 kali salah tanpa cerita: bacaan, kata, arti, ilustrasi buku catatan, *Tulis cerita* / *Nanti saja* |
+| `22` | `22 Progres, bagian bawah` | Bagian bawah Progres: kartu lemah dan *Sering tertukar*, *Level lain*, heatmap aktivitas 16 minggu |
 
 ---
 

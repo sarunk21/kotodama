@@ -1255,7 +1255,7 @@ function addSearchAndFilters(screen, name, active) {
   const box = makeFrame({ parent: screen, x: 20, y: 112, w: 350, h: 46, name: `${name}/SearchInput`, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 10 });
   trackTouchTarget(name, 'SearchInput', 20, 112, 350, 46);
   makeIcon({ parent: box, iconName: 'Icon/Search', x: 14, y: 14, size: 18, color: C['text/muted'] });
-  makeText({ parent: box, text: 'Cari kata, bacaan, romaji, arti…', x: 42, y: 14, w: 294, size: 14, color: C['text/muted'] });
+  makeText({ parent: box, text: 'Cari kata, bacaan, romaji, arti', x: 42, y: 14, w: 294, size: 14, color: C['text/muted'] });
   const chips = {};
   let fx = 20;
   [['Semua', 58], ['Kana', 50], ['Kanji', 52], ['Kotoba', 60], ['Pola', 50], ['Lemah', 54]].forEach(([lbl, w]) => {
@@ -1274,18 +1274,17 @@ function addTag(parent, x, y, w, text) {
   makeText({ parent: t, text, x: 0, y: 5, w, size: 10, weight: 'SemiBold', color: C['text/muted'], align: 'center' });
 }
 
-function addListRow(parent, screenName, { y, term, reading, meaning, stage, stageLabel, tag }) {
-  const row = makeFrame({ parent, x: 20, y, w: 350, h: 66, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 10, name: `${screenName}/Row/${term}` });
+// Flat list row (.opt-stack in main.rs): no card, no chevron, hairline between rows.
+function addListRow(parent, screenName, { x = 0, y, term, reading, meaning, stage, stageLabel, first = false }) {
+  const row = makeFrame({ parent, x, y, w: 350, h: 66, fill: 'none', name: `${screenName}/Row/${term}` });
+  if (!first) makeRect({ parent: row, x: 0, y: 0, w: 350, h: 1, fill: C['border/subtle'] });
   makeText({ parent: row, text: term, x: 14, y: 9, size: 18, weight: 'Bold', family: FONT_JP, color: C['text/ink'] });
   makeText({ parent: row, text: reading, x: 20 + term.length * 18, y: 15, w: 120, size: 11, family: FONT_JP, color: C['text/muted'] });
-  makeText({ parent: row, text: meaning, x: 14, y: 38, w: 200, size: 13, color: C['text/ink'] });
-  // Stage sits on the right in a column (label above dots), like .row-stage in main.rs.
-  makeText({ parent: row, text: stageLabel, x: 190, y: 14, w: 110, size: 11, weight: 'SemiBold', align: 'right', color: stage >= 3 ? XL.band : C['text/muted'] });
+  makeText({ parent: row, text: meaning, x: 14, y: 38, w: 240, size: 13, color: C['text/ink'] });
+  makeText({ parent: row, text: stageLabel, x: 226, y: 14, w: 110, size: 11, weight: 'SemiBold', align: 'right', color: stage >= 3 ? XL.band : C['text/muted'] });
   for (let i = 0; i < 5; i++) {
-    makeRect({ parent: row, x: 255 + i * 9, y: 37, w: 7, h: 7, radius: 2, fill: i < stage ? XL.st[Math.min(stage, 4)] : XL.st[0], name: `Stage_${i + 1}` });
+    makeRect({ parent: row, x: 292 + i * 9, y: 37, w: 7, h: 7, radius: 2, fill: i < stage ? XL.st[Math.min(stage, 4)] : XL.st[0], name: `Stage_${i + 1}` });
   }
-  if (tag) addTag(row, 238, 34, 72, tag);
-  makeIcon({ parent: row, iconName: 'Icon/ChevronRight', x: 318, y: 24, size: 18, color: C['text/muted'] });
   return row;
 }
 
@@ -1377,7 +1376,7 @@ screenDefs.forEach(([key, title], idx) => {
   addStatusBar(S[key], title);
 });
 
-cmd('proto.flow.add', { start: ref(S.s01), name: 'Alur Utama Kotodama v0.10.0' });
+cmd('proto.flow.add', { start: ref(S.s01), name: 'Alur Utama Kotodama v0.12.1' });
 
 const links = [];
 
@@ -1419,7 +1418,7 @@ function listRow(parent, screenName, { y, w = 350, title, sub, go, titleColor, f
   const r = makeFrame({ parent, x: 0, y, w, h: 56, fill: 'none', name: `Row/${title}` });
   if (!first) makeRect({ parent: r, x: 0, y: 0, w, h: 1, fill: C['border/subtle'] });
   makeText({ parent: r, text: title, x: 16, y: sub ? 9 : 18, w: 230, size: 15, weight: 'Medium', color: titleColor || C['text/ink'] });
-  if (sub) makeText({ parent: r, text: sub, x: 16, y: 31, w: 250, size: 12, color: C['text/muted'] });
+  if (sub) makeText({ parent: r, text: sub, x: 16, y: 31, w: 290, size: 12, color: C['text/muted'] });
   if (go) makeText({ parent: r, text: go, x: w - 96, y: 19, w: 80, size: 14, weight: 'SemiBold', color: C['accent/text'], align: 'right' });
   if (screenName && absY !== undefined) trackTouchTarget(screenName, `Row:${title}`, 20, absY, w, 56);
   return r;
@@ -1434,10 +1433,10 @@ function textButton(screen, name, label, y) {
   return b;
 }
 function stageDots(parent, x, y, stage, label) {
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     makeRect({ parent, x: x + i * 10, y: y + 5, w: 8, h: 8, radius: 2, fill: i < stage ? XL.st[Math.min(stage, 4)] : XL.st[0], name: `Stage_${i + 1}` });
   }
-  makeText({ parent, text: label, x: x + 46, y, size: 13, weight: 'Medium', color: C['text/muted'] });
+  makeText({ parent, text: label, x: x + 56, y, size: 13, weight: 'Medium', color: C['text/muted'] });
 }
 function routeModule(screen, y, x = 20) {
   const m = modBox(screen, x, y, 350, 158, 'Beranda/Jalur');
@@ -1448,7 +1447,7 @@ function routeModule(screen, y, x = 20) {
   const stns = [
     { x: 25, kind: 'ok', a: 'Kana', b: '208/208', lx: 16, al: 'left' },
     { x: 25 + 0.36 * 300, kind: 'now', a: 'Kanji N5', b: '41/108', al: 'center' },
-    { x: 25 + 0.66 * 300, kind: 'todo', a: 'Kotoba N5', b: '148/698', al: 'center' },
+    { x: 25 + 0.66 * 300, kind: 'todo', a: 'Kotoba N5', b: '148/674', al: 'center' },
     { x: 325, kind: 'end', a: 'Ujian', b: '208 hari', lx: 234, al: 'right' },
   ];
   stns.forEach((s) => {
@@ -1483,20 +1482,20 @@ plainBar(S.s01, Q01, 'Kotodama', '6 hari berturut');
 routeModule(S.s01, 116);
 
 const plate = makeFrame({ parent: S.s01, x: 20, y: 286, w: 350, h: 206, fill: C['bg/surface'], stroke: XL.band, strokeWeight: 2, radius: 12, name: 'Beranda/Papan' });
-makeText({ parent: plate, text: 'Hari ini', x: 16, y: 14, size: 28, weight: 'Bold', color: C['text/ink'] });
+makeText({ parent: plate, text: 'Hari ini', x: 16, y: 14, size: 28, weight: 'Bold', color: XL.band });
 makeText({ parent: plate, text: 'Selasa, 8 Des', x: 200, y: 25, w: 134, size: 13, color: C['text/muted'], align: 'right' });
 makeText({ parent: plate, text: '24 kartu: 14 ulangan, 10 baru. Sekitar 9 menit.', x: 16, y: 54, w: 318, size: 15, color: C['text/muted'] });
 const band = makeFrame({ parent: plate, x: 0, y: 90, w: 346, h: 34, fill: XL.band, name: 'Papan/Pita' });
-makeText({ parent: band, text: 'Kemarin 18 kartu', x: 16, y: 9, w: 150, size: 12, weight: 'SemiBold', color: '#FFFFFF' });
+makeText({ parent: band, text: 'Kemarin 18 jawaban', x: 16, y: 9, w: 150, size: 12, weight: 'SemiBold', color: '#FFFFFF' });
 makeText({ parent: band, text: 'Besok sekitar 20', x: 180, y: 9, w: 150, size: 12, weight: 'SemiBold', color: '#FFFFFF', align: 'right' });
 const homeStart = addButton(plate, Q01, { label: 'Mulai latihan', x: 16, y: 138, w: 314, h: 52, variant: 'primary', fontSize: 16 });
 trackTouchTarget(Q01, 'Mulai latihan', 36, 424, 314, 52);
 
 const more = modBox(S.s01, 20, 506, 350, 224, 'Beranda/LatihanLain');
 listRow(more, Q01, { y: 0, title: '8 kartu lemah', sub: 'Sering salah, latih sebelum kartu baru', go: 'Latih', titleColor: XL.weak, first: true, absY: 506 });
-listRow(more, Q01, { y: 56, title: 'Latihan bebas', sub: 'Pilih jumlah, tipe, dan sumber soal', go: 'Atur', absY: 562 });
-listRow(more, Q01, { y: 112, title: 'Mode Motor', sub: 'Dengar kartu tanpa melihat layar', go: 'Putar', absY: 618 });
-listRow(more, Q01, { y: 168, title: 'Pola dan partikel', sub: 'Partikel, konjugasi, pola kalimat', go: 'Buka', absY: 674 });
+listRow(more, Q01, { y: 56, title: 'Mode Motor', sub: 'Dengar kartu tanpa melihat layar', go: 'Putar', absY: 562 });
+listRow(more, Q01, { y: 112, title: 'Pola dan partikel', sub: 'Partikel, konjugasi, pola kalimat', go: 'Buka', absY: 618 });
+listRow(more, Q01, { y: 168, title: 'Latihan bebas', sub: 'Pilih jumlah, tipe, dan sumber soal', go: 'Atur', absY: 674 });
 addBottomNav(S.s01, Q01, 'home');
 links.push({ from: homeStart, to: S.s17 }, { from: more, to: S.s20 });
 
@@ -1557,7 +1556,7 @@ links.push({ from: s03Next, to: S.s04 });
 // SCREEN 04: RINGKASAN SESI
 // ---------------------------------------------------------------------------
 const Q04 = '04 Ringkasan sesi';
-plainBar(S.s04, Q04, 'Ringkasan sesi');
+plainBar(S.s04, Q04, 'Ringkasan');
 const score = modBox(S.s04, 20, 116, 350, 176, 'Ringkasan/Skor');
 makeText({ parent: score, text: '22 dari 24 benar', x: 16, y: 16, w: 318, size: 28, weight: 'Bold', color: C['text/ink'] });
 makeText({ parent: score, text: '9 menit. 10 kartu baru sudah dikenalkan.', x: 16, y: 54, w: 318, size: 14, color: C['text/muted'] });
@@ -1569,15 +1568,15 @@ makeText({ parent: score, text: '41 → 44 dari 108', x: 16, y: 138, w: 200, siz
 makeText({ parent: score, text: 'Sesuai jadwal', x: 214, y: 138, w: 120, size: 13, weight: 'SemiBold', color: C['status/success'], align: 'right' });
 const miss = modBox(S.s04, 20, 304, 350, 150, 'Ringkasan/PerluDiulang');
 tabLabel(miss, 'Perlu diulang (2)');
-[['行く', 'いく', 'pergi'], ['待つ', 'まつ', 'menunggu']].forEach(([k, r, m], i) => {
+[['行く', 'いく', 'pergi · tertukar dengan 来る'], ['待つ', 'まつ', 'menunggu · tertukar dengan 持つ']].forEach(([k, r, m], i) => {
   const ry = 34 + i * 56;
   makeRect({ parent: miss, x: 0, y: ry, w: 350, h: 1, fill: C['border/subtle'] });
   makeText({ parent: miss, text: k, x: 16, y: ry + 14, w: 64, size: 20, family: FONT_JP, color: C['text/ink'] });
   makeText({ parent: miss, text: r, x: 84, y: ry + 8, w: 200, size: 15, family: FONT_JP, color: C['text/ink'] });
-  makeText({ parent: miss, text: m, x: 84, y: ry + 31, w: 200, size: 12, color: C['text/muted'] });
+  makeText({ parent: miss, text: m, x: 84, y: ry + 31, w: 250, size: 12, color: C['text/muted'] });
   trackTouchTarget(Q04, `Miss:${k}`, 20, 304 + ry, 350, 56);
 });
-makeText({ parent: S.s04, text: 'Besok sekitar 20 kartu. Dua kartu di atas ikut masuk.', x: 24, y: 468, w: 342, size: 13, color: C['text/muted'] });
+makeText({ parent: S.s04, text: 'Besok sekitar 20 kartu. 2 kartu di atas ikut masuk.', x: 24, y: 468, w: 342, size: 13, color: C['text/muted'] });
 const s04Retry = dockButton(S.s04, Q04, 'Ulangi 2 kartu salah', 700);
 const s04Home = textButton(S.s04, Q04, 'Ke Beranda', 758);
 links.push({ from: s04Retry, to: S.s02 }, { from: s04Home, to: S.s01 });
@@ -1617,7 +1616,6 @@ links.push({ from: s17Test, to: S.s02 });
 // SCREEN 18: PENGANTAR (pertama kali buka, Papan nama stasiun)
 // ---------------------------------------------------------------------------
 const P18 = '18 Pengantar';
-plainBar(S.s18, P18, 'Kotodama');
 const board = makeFrame({ parent: S.s18, x: 45, y: 170, w: 300, h: 130, fill: C['bg/surface'], stroke: XL.band, strokeWeight: 2, radius: 8, name: 'Pengantar/PapanNama' });
 makeEllipse({ parent: board, x: 16, y: 14, w: 26, h: 26, fill: C['bg/surface'], stroke: XL.band, strokeWeight: 2 });
 makeText({ parent: board, text: 'N5', x: 16, y: 20, w: 26, size: 10, weight: 'Bold', color: XL.band, align: 'center' });
@@ -1631,25 +1629,28 @@ makeRect({ parent: S.s18, x: 311, y: 300, w: 4, h: 40, fill: XL.band });
 makeRect({ parent: S.s18, x: 45, y: 340, w: 300, h: 2, fill: XL.lineStrong });
 makeText({ parent: S.s18, text: 'Mulai dari kana', x: 20, y: 380, w: 350, size: 24, weight: 'Bold', color: C['text/ink'], align: 'center' });
 makeText({ parent: S.s18, text: 'Kotodama melatih kana, kanji, kotoba, dan pola. Semua latihan jalan tanpa internet.', x: 40, y: 418, w: 310, size: 15, color: C['text/muted'], align: 'center', lineHeight: 22 });
-const s18Go = dockButton(S.s18, P18, 'Mulai dari kana', 614);
-const s18Skip = textButton(S.s18, P18, 'Aku sudah bisa kana', 676);
+const s18Go = dockButton(S.s18, P18, 'Mulai dari kana', 696);
+const s18Skip = textButton(S.s18, P18, 'Aku sudah bisa kana', 756);
 links.push({ from: s18Go, to: S.s02 }, { from: s18Skip, to: S.s01 });
-addBottomNav(S.s18, P18, 'home');
 
 // ---------------------------------------------------------------------------
 // SCREEN 19: RINGKASAN, SEMUA BENAR (kereta tiba)
 // ---------------------------------------------------------------------------
 const P19 = '19 Ringkasan, semua benar';
-plainBar(S.s19, P19, 'Ringkasan sesi');
-const tr = makeFrame({ parent: S.s19, x: 95, y: 150, w: 200, h: 70, fill: C['bg/surface'], stroke: XL.band, strokeWeight: 2, radius: 14, name: 'Ilustrasi/Kereta' });
-[18, 78, 138].forEach((wx) => makeFrame({ parent: tr, x: wx, y: 14, w: 36, h: 24, fill: 'none', stroke: XL.band, strokeWeight: 2, radius: 4 }));
-makeEllipse({ parent: S.s19, x: 125, y: 216, w: 18, h: 18, fill: C['bg/surface'], stroke: XL.band, strokeWeight: 2 });
-makeEllipse({ parent: S.s19, x: 247, y: 216, w: 18, h: 18, fill: C['bg/surface'], stroke: XL.band, strokeWeight: 2 });
-makeRect({ parent: S.s19, x: 60, y: 238, w: 270, h: 2, fill: XL.lineStrong });
-const score19 = modBox(S.s19, 20, 272, 350, 136, 'Ringkasan/Skor');
-makeText({ parent: score19, text: '24 dari 24 benar', x: 16, y: 16, w: 318, size: 28, weight: 'Bold', color: C['text/ink'] });
-makeText({ parent: score19, text: '9 menit. 10 kartu baru sudah dikenalkan.', x: 16, y: 54, w: 318, size: 14, color: C['text/muted'] });
-makeText({ parent: score19, text: 'Sesuai jadwal', x: 16, y: 92, w: 318, size: 13, weight: 'SemiBold', color: C['status/success'] });
+plainBar(S.s19, P19, 'Ringkasan');
+const score19 = modBox(S.s19, 20, 116, 350, 292, 'Ringkasan/Skor');
+const tr = makeFrame({ parent: score19, x: 75, y: 16, w: 200, h: 66, fill: C['bg/surface'], stroke: XL.band, strokeWeight: 2, radius: 14, name: 'Ilustrasi/Kereta' });
+[18, 78, 138].forEach((wx) => makeFrame({ parent: tr, x: wx, y: 14, w: 36, h: 22, fill: 'none', stroke: XL.band, strokeWeight: 2, radius: 4 }));
+[105, 227].forEach((wx) => makeEllipse({ parent: score19, x: wx, y: 78, w: 18, h: 18, fill: C['bg/surface'], stroke: XL.band, strokeWeight: 2 }));
+makeRect({ parent: score19, x: 40, y: 100, w: 270, h: 2, fill: XL.lineStrong });
+makeText({ parent: score19, text: '24 dari 24 benar', x: 16, y: 122, w: 318, size: 28, weight: 'Bold', color: C['text/ink'] });
+makeText({ parent: score19, text: '9 menit. 10 kartu baru sudah dikenalkan.', x: 16, y: 160, w: 318, size: 14, color: C['text/muted'] });
+tabLabel(score19, 'Kanji N5', 16, 204);
+makeRect({ parent: score19, x: 16, y: 232, w: 318, h: 6, radius: 3, fill: XL.st[1] });
+makeRect({ parent: score19, x: 16, y: 232, w: 121, h: 6, radius: 3, fill: C['accent/indicator'] });
+makeRect({ parent: score19, x: 137, y: 232, w: 10, h: 6, radius: 3, fill: C['accent/primary'] });
+makeText({ parent: score19, text: '41 → 44 dari 108', x: 16, y: 252, w: 200, size: 13, weight: 'SemiBold', color: C['text/ink'] });
+makeText({ parent: score19, text: 'Sesuai jadwal', x: 214, y: 252, w: 120, size: 13, weight: 'SemiBold', color: C['status/success'], align: 'right' });
 makeText({ parent: S.s19, text: 'Besok sekitar 20 kartu.', x: 24, y: 424, w: 342, size: 13, color: C['text/muted'] });
 const s19Home = dockButton(S.s19, P19, 'Ke Beranda');
 links.push({ from: s19Home, to: S.s01 });
@@ -1681,40 +1682,40 @@ const P21 = '21 Kartu lemah';
 plainBar(S.s21, P21, 'Kotodama', '6 hari berturut');
 routeModule(S.s21, 116);
 makeRect({ parent: S.s21, x: 0, y: 0, w: 390, h: 844, fill: '#111827', opacity: 0.5, name: 'Sheet/Backdrop' });
-const wsheet = makeFrame({ parent: S.s21, x: 0, y: 340, w: 390, h: 504, fill: C['bg/surface'], radius: 16, name: 'Sheet/Panel' });
+const wsheet = makeFrame({ parent: S.s21, x: 0, y: 250, w: 390, h: 594, fill: C['bg/surface'], radius: 16, name: 'Sheet/Panel' });
 makeRect({ parent: wsheet, x: 165, y: 10, w: 60, h: 4, radius: 999, fill: XL.lineStrong });
-const book = makeFrame({ parent: wsheet, x: 125, y: 34, w: 140, h: 90, fill: 'none', stroke: XL.band, strokeWeight: 2, radius: 6, name: 'Ilustrasi/Buku' });
+makeText({ parent: wsheet, text: 'まつ', x: 0, y: 28, w: 390, size: 14, family: FONT_JP, color: C['text/muted'], align: 'center' });
+makeText({ parent: wsheet, text: '待つ', x: 0, y: 48, w: 390, size: 40, weight: 'Bold', family: FONT_JP, color: C['text/ink'], align: 'center' });
+makeText({ parent: wsheet, text: 'menunggu', x: 0, y: 104, w: 390, size: 15, color: C['text/muted'], align: 'center' });
+const book = makeFrame({ parent: wsheet, x: 125, y: 140, w: 140, h: 90, fill: 'none', stroke: XL.band, strokeWeight: 2, radius: 6, name: 'Ilustrasi/Buku' });
 makeRect({ parent: book, x: 68, y: 0, w: 2, h: 90, fill: XL.band });
 [[14, 24], [14, 40], [14, 56], [80, 24], [80, 40]].forEach(([lx, ly]) => makeRect({ parent: book, x: lx, y: ly, w: 44, h: 2, fill: XL.lineStrong }));
-makeText({ parent: wsheet, text: '待つ', x: 0, y: 138, w: 390, size: 32, weight: 'Bold', family: FONT_JP, color: C['text/ink'], align: 'center' });
-makeText({ parent: wsheet, text: '8 kali salah', x: 0, y: 184, w: 390, size: 20, weight: 'Bold', color: XL.weak, align: 'center' });
-makeText({ parent: wsheet, text: 'Ulangan yang sama belum menolong. Tulis cerita pendek dengan kata-katamu sendiri.', x: 40, y: 218, w: 310, size: 15, color: C['text/muted'], align: 'center', lineHeight: 22 });
-const s21Write = addButton(wsheet, P21, { label: 'Tulis cerita', x: 20, y: 300, w: 350, h: 52, variant: 'primary', fontSize: 16 });
+makeText({ parent: wsheet, text: '8 kali salah', x: 0, y: 248, w: 390, size: 20, weight: 'Bold', color: XL.weak, align: 'center' });
+makeText({ parent: wsheet, text: 'Ulangan yang sama belum menolong. Tulis cerita pendek dengan kata-katamu sendiri.', x: 40, y: 282, w: 310, size: 15, color: C['text/muted'], align: 'center', lineHeight: 22 });
+const s21Write = addButton(wsheet, P21, { label: 'Tulis cerita', x: 20, y: 390, w: 350, h: 52, variant: 'primary', fontSize: 16 });
 trackTouchTarget(P21, 'Tulis cerita', 20, 640, 350, 52);
-const s21Later = textButton(wsheet, P21, 'Nanti saja', 362);
+const s21Later = textButton(wsheet, P21, 'Nanti saja', 454);
 links.push({ from: s21Write, to: S.s06 }, { from: s21Later, to: S.s02 });
 
 // ---------------------------------------------------------------------------
 // SCREEN 05: TELUSURI (matches Screen::Browse v0.10.0)
 // ---------------------------------------------------------------------------
-addAppBar(S.s05, '05 Telusuri', { title: 'Telusuri' });
-addTag(S.s05, 196, 64, 86, '1.819 kartu');
-const s05Pick = makeFrame({ parent: S.s05, x: 290, y: 55, w: 80, h: 44, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 999, name: '05/Pick' });
-makeText({ parent: s05Pick, text: 'Pilih', x: 0, y: 13, w: 80, size: 12, weight: 'SemiBold', color: C['accent/text'], align: 'center' });
-trackTouchTarget('05 Telusuri', 'Pick', 290, 55, 80, 44);
+addAppBar(S.s05, '05 Telusuri', { title: 'Telusuri', rightBadge: '1.819 kartu' });
 const s05Chips = addSearchAndFilters(S.s05, '05 Telusuri', 'Semua');
 links.push({ from: s05Chips.Kanji, to: S.s16 }, { from: s05Chips.Kotoba, to: S.s11 }, { from: s05Chips.Pola, to: S.s12 });
+makeText({ parent: S.s05, text: 'あ – と', x: 24, y: 232, w: 120, size: 12, weight: 'SemiBold', family: FONT_JP, color: C['text/muted'] });
+makeText({ parent: S.s05, text: 'urut bacaan', x: 246, y: 232, w: 120, size: 12, weight: 'SemiBold', color: C['text/muted'], align: 'right' });
+const s05List = modBox(S.s05, 20, 254, 350, 396, 'Telusuri/Daftar');
 [
-  ['学生', 'がくせい', 'pelajar, mahasiswa', 3, 'Dikuasai'],
-  ['先生', 'せんせい', 'guru, dokter', 4, 'Dikuasai'],
-  ['学校', 'がっこう', 'sekolah', 2, 'Belajar'],
-  ['図書館', 'としょかん', 'perpustakaan', 1, 'Belajar'],
   ['足', 'あし', 'kaki', 0, 'Baru'],
   ['駅', 'えき', 'stasiun', 0, 'Baru'],
+  ['学生', 'がくせい', 'pelajar, mahasiswa', 4, 'Dikuasai'],
+  ['学校', 'がっこう', 'sekolah', 2, 'Belajar'],
+  ['先生', 'せんせい', 'guru, dokter', 4, 'Dikuasai'],
+  ['図書館', 'としょかん', 'perpustakaan', 1, 'Belajar'],
 ].forEach(([term, reading, meaning, stage, stageLabel], i) => {
-  const y = 230 + i * 76;
-  const row = addListRow(S.s05, '05 Telusuri', { y, term, reading, meaning, stage, stageLabel, tag: '' });
-  trackTouchTarget('05 Telusuri', `CardRow_${i + 1}`, 20, y, 350, 66);
+  const row = addListRow(s05List, '05 Telusuri', { y: i * 66, term, reading, meaning, stage, stageLabel, first: i === 0 });
+  trackTouchTarget('05 Telusuri', `CardRow_${i + 1}`, 20, 254 + i * 66, 350, 66);
   links.push({ from: row, to: S.s06 });
 });
 addBottomNav(S.s05, '05 Telusuri', 'browse');
@@ -1723,7 +1724,7 @@ addBottomNav(S.s05, '05 Telusuri', 'browse');
 // SCREEN 06: DETAIL KARTU (matches Screen::Detail in main.rs — TTS + Furigana + AI + Cerita Saya)
 // ---------------------------------------------------------------------------
 const s06Back = addAppBar(S.s06, '06 Detail Kartu', {
-  title: 'Detail Kartu',
+  title: 'Kartu',
   leftIcon: 'Icon/ArrowLeft',
   rightBadge: 'N5',
 });
@@ -1741,7 +1742,7 @@ const detBand = makeFrame({ parent: detHero, x: 0, y: 176, w: 348, h: 44, fill: 
 trackTouchTarget('06 Detail Kartu', 'PrevCard', 20, 288, 100, 44);
 trackTouchTarget('06 Detail Kartu', 'NextCard', 270, 288, 100, 44);
 makeText({ parent: detBand, text: '←  学生', x: 16, y: 12, w: 100, size: 16, family: FONT_JP, color: '#FFFFFF' });
-makeText({ parent: detBand, text: '2/16', x: 124, y: 14, w: 100, size: 12, weight: 'SemiBold', color: '#FFFFFF', align: 'center' });
+makeText({ parent: detBand, text: '2 dari 16', x: 124, y: 14, w: 100, size: 12, weight: 'SemiBold', color: '#FFFFFF', align: 'center' });
 makeText({ parent: detBand, text: '学校  →', x: 232, y: 12, w: 100, size: 16, family: FONT_JP, color: '#FFFFFF', align: 'right' });
 
 // Meaning + Example (Furigana)
@@ -1763,67 +1764,59 @@ makeText({ parent: detInfo, text: 'Contoh kalimat', x: 16, y: 70, size: 10, weig
 makeIcon({ parent: detInfo, iconName: 'Icon/Volume', x: 316, y: 66, size: 16, color: C['accent/text'] });
 makeText({ parent: detInfo, text: 'こうちょう　せんせい　うし　　　はい', x: 16, y: 90, w: 318, size: 9, family: FONT_JP, color: C['accent/text'] });
 makeText({ parent: detInfo, text: '校長が先生の後ろから入ってきた。', x: 16, y: 104, w: 318, size: 15, family: FONT_JP, color: C['text/ink'] });
-// As shipped: the example translation is still English (PLAN-v0.11.0 W-1).
-makeText({ parent: detInfo, text: 'The principal came in after the teacher.', x: 16, y: 140, w: 318, size: 12, color: C['text/muted'] });
+makeText({ parent: detInfo, text: 'Kepala sekolah masuk dari belakang guru.', x: 16, y: 140, w: 318, size: 12, color: C['text/muted'] });
 
-const detNote = makeFrame({ parent: S.s06, x: 20, y: 532, w: 350, h: 56, name: 'Detail/OpenNote', fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14 });
-trackTouchTarget('06 Detail Kartu', 'OpenNote', 20, 532, 350, 56);
-makeText({ parent: detNote, text: 'Catatan & bantuan AI', x: 16, y: 19, w: 260, size: 13, weight: 'SemiBold', color: C['accent/text'] });
-makeIcon({ parent: detNote, iconName: 'Icon/ChevronRight', x: 316, y: 19, size: 18, color: C['accent/text'] });
-
-const detSrs = makeFrame({ parent: S.s06, x: 20, y: 602, w: 350, h: 76, name: 'Detail/SrsStatus', fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14 });
-addStageDots(detSrs, 16, 18, 1, 'Belajar');
-makeText({ parent: detSrs, text: '3× dilatih · 1× salah', x: 16, y: 44, w: 318, size: 12, color: C['text/muted'] });
-
-// Footer CTA (matches Screen::Detail footer: Tandai hafal + Hafal & Lanjut)
-addButton(S.s06, '06 Detail Kartu', {
-  label: 'Tandai hafal',
-  x: 20,
-  y: 742,
-  w: 164,
-  h: 50,
-  variant: 'secondary',
-  fontSize: 13,
+const detSrs = modBox(S.s06, 20, 532, 350, 76, 'Detail/SrsStatus');
+tabLabel(detSrs, 'Status belajar');
+addStageDots(detSrs, 236, 12, 1, 'Belajar');
+makeText({ parent: detSrs, text: 'Dilatih 3 kali, salah 1 kali', x: 16, y: 44, w: 318, size: 13, weight: 'SemiBold', color: C['text/ink'] });
+const detKanji = modBox(S.s06, 20, 620, 350, 106, 'Detail/KanjiDiKata');
+tabLabel(detKanji, 'Kanji di kata ini');
+[['先', 'depan, sebelumnya'], ['生', 'hidup, kelahiran']].forEach(([k, m], i) => {
+  const c = makeFrame({ parent: detKanji, x: 16 + i * 164, y: 38, w: 154, h: 52, fill: C['bg/canvas'], stroke: C['border/subtle'], radius: 10 });
+  makeText({ parent: c, text: k, x: 10, y: 12, w: 28, size: 22, weight: 'Bold', family: FONT_JP, color: C['accent/text'] });
+  makeText({ parent: c, text: m, x: 42, y: 18, w: 108, size: 11, color: C['text/ink'] });
+  trackTouchTarget('06 Detail Kartu', `Kanji:${k}`, 36 + i * 164, 658, 154, 52);
 });
-const s06Reset = addButton(S.s06, '06 Detail Kartu', {
-  label: 'Hafal & lanjut ›',
-  x: 194,
-  y: 742,
-  w: 176,
-  h: 50,
-  variant: 'primary',
-  fontSize: 13,
-});
-links.push({ from: s06Reset, to: S.s02 });
+// "Cerita Saya" and "Bantuan AI" rows follow below the fold in the app.
+const s06Known = addButton(S.s06, '06 Detail Kartu', { label: 'Tandai hafal', x: 20, y: 742, w: 350, h: 50, variant: 'secondary', fontSize: 15 });
+links.push({ from: s06Known, to: S.s02 });
 
 // ---------------------------------------------------------------------------
 // SCREEN 07: PENGATURAN (matches Screen::Settings v0.10.0, all sections folded)
 // ---------------------------------------------------------------------------
 addAppBar(S.s07, '07 Pengaturan', { title: 'Pengaturan', rightBadge: 'v0.12.1' });
-makeText({ parent: S.s07, text: 'Sesi harian', x: 20, y: 114, size: 11, weight: 'SemiBold', color: C['text/muted'] });
-const setDaily = makeFrame({ parent: S.s07, x: 20, y: 132, w: 350, h: 270, name: 'Settings/DailyGroup', fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14 });
-[
-  ['Kartu baru per hari', ['5', '10', '15', '20'], 1, 0],
-  ['Soal per sesi', ['10 soal', '15 soal', '20 soal', '30 soal'], 2, 90],
-  ['Tema warna', ['Ikuti HP', 'Terang', 'Gelap'], 1, 180],
-].forEach(([label, items, activeIndex, y]) => {
-  makeText({ parent: setDaily, text: label, x: 16, y: y + 12, w: 318, size: 13, weight: 'Medium', color: C['text/ink'] });
-  addSegmentedControl(setDaily, '07 Pengaturan', { items, activeIndex, x: 16, y: y + 36, w: 318, h: 44, absX: 36, absY: 132 + y + 36 });
-});
-function settingsGroup(y, rows) {
-  const g = makeFrame({ parent: S.s07, x: 20, y, w: 350, h: rows.length * 46, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14, name: `Settings/Group_${y}` });
-  return rows.map(([label, value], i) => {
-    const row = makeFrame({ parent: g, x: 0, y: i * 46, w: 350, h: 46, name: `Settings/Row/${label}` });
-    if (i) makeRect({ parent: row, x: 16, y: 0, w: 318, h: 1, fill: C['border/subtle'] });
-    makeText({ parent: row, text: label, x: 16, y: 15, w: 262, size: 13, weight: 'Medium', color: C['text/ink'] });
-    if (typeof value === 'boolean') addToggleSwitch(row, 290, 9, value);
-    else makeText({ parent: row, text: value, x: 150, y: 15, w: 184, size: 12, weight: 'SemiBold', color: C['accent/text'], align: 'right' });
-    trackTouchTarget('07 Pengaturan', label, 20, y + i * 46, 350, 46);
-    return row;
-  });
+const setHead = (text, y) => makeText({ parent: S.s07, text, x: 20, y, size: 12, weight: 'SemiBold', color: C['text/muted'] });
+const setBox = (y, h) => modBox(S.s07, 20, y, 350, h, `Settings/Group_${y}`);
+function setRow(g, gy, y, label, value) {
+  const row = makeFrame({ parent: g, x: 0, y, w: 350, h: 44, name: `Settings/Row/${label}` });
+  if (y) makeRect({ parent: row, x: 0, y: 0, w: 350, h: 1, fill: C['border/subtle'] });
+  makeText({ parent: row, text: label, x: 16, y: 14, w: 220, size: 13, weight: 'Medium', color: C['text/ink'] });
+  if (typeof value === 'boolean') addToggleSwitch(row, 290, 8, value);
+  else makeText({ parent: row, text: value, x: 150, y: 14, w: 184, size: 12, weight: 'SemiBold', color: C['accent/text'], align: 'right' });
+  trackTouchTarget('07 Pengaturan', label, 20, gy + y, 350, 44);
+  return row;
 }
-settingsGroup(410, [['Bacakan soal otomatis', true], ['Pilih suara', 'Default HP ▾'], ['Aktifkan pengingat harian', false]]);
-const dataRows = settingsGroup(556, [['Pengaturan lanjutan', 'Klasik · Pilihan ▾'], ['AI (DeepSeek)', 'Opsional ▾'], ['Data & backup', 'Buka ▾'], ['Tentang', 'Buka ▾']]);
+function setSeg(g, gy, y, label, items, activeIndex) {
+  if (y) makeRect({ parent: g, x: 0, y, w: 350, h: 1, fill: C['border/subtle'] });
+  makeText({ parent: g, text: label, x: 16, y: y + 10, w: 318, size: 13, weight: 'Medium', color: C['text/ink'] });
+  addSegmentedControl(g, '07 Pengaturan', { items, activeIndex, x: 16, y: y + 30, w: 318, h: 44, absX: 36, absY: gy + y + 30 });
+}
+setHead('Target', 112);
+const gTarget = setBox(130, 140);
+listRow(gTarget, '07 Pengaturan', { y: 0, title: 'Target ujian', sub: 'JLPT N5 · Minggu, 4 Juli 2027', go: 'Ubah', first: true, absY: 130 });
+setSeg(gTarget, 130, 56, 'Kartu baru per hari', ['5', '10', '15', '20'], 1);
+setHead('Sesi', 280);
+const gSess = setBox(298, 170);
+setSeg(gSess, 298, 0, 'Soal per sesi', ['10', '15', '20', '30'], 2);
+setRow(gSess, 298, 82, 'Bacakan soal otomatis', true);
+setRow(gSess, 298, 126, 'Pengingat harian', false);
+setHead('Lainnya', 478);
+const gOther = setBox(496, 88);
+setRow(gOther, 496, 0, 'Tampilan', 'Terang ▾');
+setRow(gOther, 496, 44, 'Suara', 'Bawaan HP ▾');
+const gMore = setBox(594, 176);
+const dataRows = [['Pengaturan lanjutan', 'Klasik · Pilihan ▾'], ['AI (DeepSeek)', 'Opsional ▾'], ['Data dan backup', 'Buka ▾'], ['Tentang', 'Buka ▾']].map(([l, v], i) => setRow(gMore, 594, i * 44, l, v));
 links.push({ from: dataRows[2], to: S.s08 });
 addBottomNav(S.s07, '07 Pengaturan', 'settings');
 
@@ -1929,36 +1922,40 @@ makeRect({ parent: S.s09, x: 105, y: 258, w: 180, h: 2, fill: XL.lineStrong });
 makeText({ parent: S.s09, text: '623 kartu ditambahkan', x: 20, y: 292, w: 350, size: 24, weight: 'Bold', color: C['text/ink'], align: 'center' });
 makeText({ parent: S.s09, text: 'Kartu tersimpan di HP. Progres lama tetap utuh.', x: 40, y: 330, w: 310, size: 15, color: C['text/muted'], align: 'center' });
 
-const s09Home = addButton(S.s09, '09 Impor selesai', { label: 'Latihan sekarang', x: 20, y: 742, w: 350, h: 52, variant: 'primary', fontSize: 16 });
+const s09Home = addButton(S.s09, '09 Impor selesai', { label: 'Mulai latihan', x: 20, y: 742, w: 350, h: 52, variant: 'primary', fontSize: 16 });
 links.push({ from: s09Home, to: S.s02 });
 
 // ---------------------------------------------------------------------------
 // SCREEN 10: MODE MOTOR / SHADOWING (matches Screen::Commute v0.10.0, idle)
 // ---------------------------------------------------------------------------
 const P10 = '10 Mode Motor (Shadowing)';
-const s10Back = addAppBar(S.s10, P10, { title: 'Mode Motor', leftIcon: 'Icon/ArrowLeft', rightBadge: '20 kata' });
+const s10Back = addAppBar(S.s10, P10, { title: 'Mode Motor', leftIcon: 'Icon/ArrowLeft', rightBadge: '20 kartu' });
 links.push({ from: s10Back, to: S.s01 });
-const voicePill = makeFrame({ parent: S.s10, x: 20, y: 118, w: 240, h: 30, fill: C['status/success-bg'], radius: 10 });
-makeText({ parent: voicePill, text: 'Suara offline: Jepang ✓ · Indonesia ✓', x: 0, y: 7, w: 240, size: 11, weight: 'SemiBold', color: C['status/success-text'], align: 'center' });
-const comHero = makeFrame({ parent: S.s10, x: 20, y: 162, w: 350, h: 384, name: 'Commute/HeroCard', fill: C['bg/surface'], stroke: C['border/subtle'], radius: 16 });
-const ready = makeFrame({ parent: comHero, x: 55, y: 22, w: 240, h: 28, fill: C['bg/surface-alt'], radius: 999 });
-makeText({ parent: ready, text: 'Siap diputar', x: 0, y: 6, w: 240, size: 11, weight: 'SemiBold', color: C['accent/text'], align: 'center' });
-makeText({ parent: comHero, text: 'あじ', x: 0, y: 66, w: 350, size: 14, family: FONT_JP, color: C['text/muted'], align: 'center' });
-makeText({ parent: comHero, text: '味', x: 0, y: 90, w: 350, size: 64, weight: 'Bold', family: FONT_JP, color: C['text/ink'], align: 'center' });
-makeText({ parent: comHero, text: 'rasa', x: 0, y: 182, w: 350, size: 17, weight: 'Bold', color: C['text/ink'], align: 'center' });
-[['⏮', 69, 250, 54, false], ['▶', 139, 241, 72, true], ['⏭', 227, 250, 54, false]].forEach(([label, x, y, size, main]) => {
+const comHero = modBox(S.s10, 20, 116, 350, 340, 'Commute/HeroCard');
+const ready = makeFrame({ parent: comHero, x: 115, y: 16, w: 120, h: 28, fill: C['bg/surface-alt'], radius: 999 });
+makeText({ parent: ready, text: 'Siap diputar', x: 0, y: 6, w: 120, size: 12, weight: 'SemiBold', color: C['accent/text'], align: 'center' });
+makeText({ parent: comHero, text: 'あそこ', x: 0, y: 56, w: 350, size: 13, family: FONT_JP, color: C['text/muted'], align: 'center' });
+makeText({ parent: comHero, text: 'あそこ', x: 0, y: 78, w: 350, size: 52, weight: 'Bold', family: FONT_JP, color: C['text/ink'], align: 'center' });
+makeText({ parent: comHero, text: 'di sana', x: 0, y: 148, w: 350, size: 17, weight: 'Bold', color: C['text/ink'], align: 'center' });
+makeText({ parent: comHero, text: 'あそこに駅があります。', x: 0, y: 178, w: 350, size: 13, family: FONT_JP, color: C['text/muted'], align: 'center' });
+[['⏮', 61, 222, 56, false], ['▶', 135, 210, 80, true], ['⏭', 233, 222, 56, false]].forEach(([label, x, y, size, main]) => {
   const btn = makeFrame({ parent: comHero, x, y, w: size, h: size, fill: main ? C['accent/primary'] : C['bg/canvas'], stroke: main ? undefined : C['border/subtle'], radius: 999 });
   makeText({ parent: btn, text: label, x: 0, y: Math.round(size / 2) - 13, w: size, size: main ? 22 : 17, color: main ? C['accent/on-primary'] : C['text/ink'], align: 'center' });
-  trackTouchTarget(P10, `Control:${label}`, 20 + x, 162 + y, size, size);
+  trackTouchTarget(P10, `Control:${label}`, 20 + x, 116 + y, size, size);
 });
-makeText({ parent: comHero, text: 'Tetap jalan saat layar mati dan bisa dikendalikan dari intercom helm.', x: 20, y: 334, w: 310, size: 12, lineHeight: 17, color: C['text/muted'], align: 'center' });
-const comSrc = makeFrame({ parent: S.s10, x: 20, y: 562, w: 350, h: 104, name: 'Commute/Source', fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14 });
-makeText({ parent: comSrc, text: 'Sumber playlist', x: 16, y: 16, w: 318, size: 13, weight: 'SemiBold', color: C['text/ink'] });
-addSegmentedControl(comSrc, P10, { items: ['Dipelajari', 'Per Bab', 'Lemah'], activeIndex: 0, x: 16, y: 44, w: 318, h: 44, absX: 36, absY: 606 });
-const comCfg = makeFrame({ parent: S.s10, x: 20, y: 682, w: 350, h: 60, name: 'Commute/AudioTimer', fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14 });
-trackTouchTarget(P10, 'AudioTimer', 20, 682, 350, 60);
-makeText({ parent: comCfg, text: 'Atur audio & timer', x: 16, y: 21, w: 150, size: 13, weight: 'SemiBold', color: C['text/ink'] });
-makeText({ parent: comCfg, text: '1.0x JP · 1.2x ID · 2.5d ▾', x: 160, y: 21, w: 174, size: 12, weight: 'SemiBold', color: C['accent/text'], align: 'right' });
+makeText({ parent: comHero, text: 'Layar boleh mati. Kendalikan dari tombol intercom helm.', x: 20, y: 302, w: 310, size: 12, color: C['text/muted'], align: 'center' });
+const comSrc = modBox(S.s10, 20, 466, 350, 204, 'Commute/Source');
+makeText({ parent: comSrc, text: 'Cara putar', x: 16, y: 12, w: 318, size: 13, weight: 'SemiBold', color: C['text/ink'] });
+addSegmentedControl(comSrc, P10, { items: ['Dengar saja', 'Ikut bacakan'], activeIndex: 0, x: 16, y: 34, w: 318, h: 44, absX: 36, absY: 500 });
+makeText({ parent: comSrc, text: 'Ikut bacakan hanya disarankan saat berhenti.', x: 16, y: 86, w: 318, size: 12, color: C['text/muted'] });
+makeText({ parent: comSrc, text: 'Sumber', x: 16, y: 120, w: 318, size: 13, weight: 'SemiBold', color: C['text/ink'] });
+addSegmentedControl(comSrc, P10, { items: ['Dipelajari', 'Per bab', 'Lemah'], activeIndex: 0, x: 16, y: 144, w: 318, h: 44, absX: 36, absY: 610 });
+[['Audio dan jeda', '1,0× JP · 1,2× ID · 2,5 dtk ▾', 680], ['Suara offline', 'Jepang, Indonesia', 738]].forEach(([label, value, y]) => {
+  const row = modBox(S.s10, 20, y, 350, 50, `Commute/${label}`);
+  trackTouchTarget(P10, label, 20, y, 350, 50);
+  makeText({ parent: row, text: label, x: 16, y: 17, w: 130, size: 13, weight: 'SemiBold', color: C['text/ink'] });
+  makeText({ parent: row, text: value, x: 140, y: 17, w: 194, size: 12, weight: 'SemiBold', color: C['accent/text'], align: 'right' });
+});
 
 // ---------------------------------------------------------------------------
 // SCREEN 11: TELUSURI — BAB KOTOBA (matches lesson view v0.10.0: 5 actions)
@@ -1970,27 +1967,27 @@ const backAll = makeFrame({ parent: S.s11, x: 20, y: 228, w: 156, h: 44, name: '
 trackTouchTarget(P11, 'BackAllLessons', 20, 228, 156, 44);
 makeText({ parent: backAll, text: '← Semua Pelajaran', x: 0, y: 13, w: 156, size: 12, weight: 'SemiBold', color: C['accent/text'], align: 'center' });
 links.push({ from: backAll, to: S.s05 });
-const lessonHdr = makeFrame({ parent: S.s11, x: 20, y: 284, w: 350, h: 248, name: 'Lesson/HeaderCard', fill: C['bg/surface'], stroke: C['border/subtle'], radius: 16 });
-const lesIcon = makeFrame({ parent: lessonHdr, x: 16, y: 16, w: 38, h: 38, fill: C['bg/surface-alt'], radius: 10 });
-makeText({ parent: lesIcon, text: '詞', x: 0, y: 8, w: 38, size: 16, weight: 'Bold', family: FONT_JP, color: C['accent/text'], align: 'center' });
-makeText({ parent: lessonHdr, text: 'Koleksi kotoba', x: 64, y: 16, size: 10, weight: 'SemiBold', color: C['text/muted'] });
-makeText({ parent: lessonHdr, text: 'OpenJLPT N5', x: 64, y: 32, w: 180, size: 15, weight: 'Bold', color: C['text/ink'] });
-addTag(lessonHdr, 254, 22, 80, '0/674 hafal');
-makeRect({ parent: lessonHdr, x: 16, y: 66, w: 318, h: 6, radius: 999, fill: C['bg/surface-alt'] });
-[
-  ['Latih bab ini', 16, 82, 318, 'primary'],
-  ['Hafal semua (674)', 16, 140, 318, 'secondary'],
-  ['Tambah kartu (AI)', 16, 192, 188, 'secondary'],
-  ['Cerita AI (674)', 212, 192, 122, 'secondary'],
-].forEach(([label, x, y, w, variant]) => {
-  const btn = addButton(lessonHdr, null, { label, x, y, w, h: 44, variant, fontSize: 11 });
-  trackTouchTarget(P11, label, 20 + x, 284 + y, w, 44);
-  if (variant === 'primary') links.push({ from: btn, to: S.s02 });
+const lPlate = makeFrame({ parent: S.s11, x: 20, y: 282, w: 350, h: 100, fill: C['bg/surface'], stroke: XL.band, strokeWeight: 2, radius: 12, name: 'Lesson/PapanNama' });
+makeEllipse({ parent: lPlate, x: 14, y: 14, w: 32, h: 32, fill: C['bg/surface'], stroke: XL.band, strokeWeight: 2, name: 'Papan/Level' });
+makeText({ parent: lPlate, text: 'N5', x: 14, y: 23, w: 32, size: 11, weight: 'Bold', color: XL.band, align: 'center' });
+makeText({ parent: lPlate, text: 'Pelajaran 詞', x: 0, y: 18, w: 350, size: 24, weight: 'Bold', family: FONT_JP, color: XL.band, align: 'center' });
+makeText({ parent: lPlate, text: '674 kata · 0 dikuasai', x: 0, y: 56, w: 350, size: 12, color: C['text/muted'], align: 'center' });
+makeText({ parent: lPlate, text: 'OpenJLPT N5', x: 0, y: 76, w: 350, size: 12, color: C['text/muted'], align: 'center' });
+const lMod = modBox(S.s11, 20, 394, 350, 240, 'Lesson/Aksi');
+makeRect({ parent: lMod, x: 16, y: 14, w: 318, h: 6, radius: 999, fill: XL.st[0] });
+[['Dikuasai', XL.st[1], 16], ['Belajar', C['bg/surface-alt'], 104], ['Baru', C['bg/surface'], 184]].forEach(([label, fill, x]) => {
+  makeRect({ parent: lMod, x, y: 31, w: 11, h: 11, radius: 3, fill, stroke: C['border/subtle'] });
+  makeText({ parent: lMod, text: label, x: x + 17, y: 30, w: 64, size: 11, color: C['text/muted'] });
 });
+const lGo = addButton(lMod, null, { label: 'Latih bab ini', x: 16, y: 52, w: 318, h: 48, variant: 'primary', fontSize: 14 });
+trackTouchTarget(P11, 'Latih bab ini', 36, 446, 318, 48);
+links.push({ from: lGo, to: S.s02 });
+listRow(lMod, P11, { y: 112, title: 'Tandai semua hafal', sub: 'Untuk kata yang sudah kamu tahu', go: 'Pilih', absY: 506 });
+listRow(lMod, P11, { y: 168, title: 'Bantuan AI', sub: 'Tambah kartu, buat cerita untuk 674 kata di pelajaran ini', go: 'Buka', absY: 562 });
+const lList = modBox(S.s11, 20, 646, 350, 132, 'Lesson/Daftar');
 [['会う', 'あう', 'bertemu'], ['青', 'あお', 'biru']].forEach(([term, reading, meaning], i) => {
-  const y = 544 + i * 76;
-  const row = addListRow(S.s11, P11, { y, term, reading, meaning, stage: 0, stageLabel: 'Baru', tag: '' });
-  trackTouchTarget(P11, `Row_${i + 1}`, 20, y, 350, 66);
+  const row = addListRow(lList, P11, { y: i * 66, term, reading, meaning, stage: 0, stageLabel: 'Baru', first: i === 0 });
+  trackTouchTarget(P11, `Row_${i + 1}`, 20, 646 + i * 66, 350, 66);
   links.push({ from: row, to: S.s06 });
 });
 addBottomNav(S.s11, P11, 'browse');
@@ -2001,24 +1998,20 @@ addBottomNav(S.s11, P11, 'browse');
 const P12 = '12 Telusuri — Partikel N5';
 addAppBar(S.s12, P12, { title: 'Telusuri', rightBadge: '36 soal' });
 addSearchAndFilters(S.s12, P12, 'Pola');
-const pHero = makeFrame({ parent: S.s12, x: 20, y: 230, w: 350, h: 170, name: 'Particles/HeroCard', fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14 });
-makeText({ parent: pHero, text: 'Tata bahasa N5 · kalimat rumpang', x: 16, y: 14, w: 318, size: 10, weight: 'SemiBold', color: C['accent/text'] });
-makeText({ parent: pHero, text: '36 soal isi partikel', x: 16, y: 32, w: 318, size: 13, color: C['text/muted'] });
-const pDrillBtn = addButton(pHero, null, { label: 'Latih partikel N5', x: 16, y: 58, w: 318, h: 46, variant: 'primary', fontSize: 13 });
-trackTouchTarget(P12, 'StartParticleDrill', 36, 288, 318, 46);
+const pHero = modBox(S.s12, 20, 230, 350, 180, 'Particles/HeroCard');
+tabLabel(pHero, 'Partikel N5');
+makeText({ parent: pHero, text: '36 soal isi partikel dalam kalimat.', x: 16, y: 34, w: 318, size: 13, color: C['text/muted'] });
+const pDrillBtn = addButton(pHero, null, { label: 'Latih partikel', x: 16, y: 60, w: 318, h: 48, variant: 'primary', fontSize: 14 });
+trackTouchTarget(P12, 'StartParticleDrill', 36, 290, 318, 48);
 links.push({ from: pDrillBtn, to: S.s02 });
-addButton(pHero, null, { label: 'Buat soal baru (AI)', x: 16, y: 112, w: 318, h: 44, variant: 'secondary', fontSize: 12 });
-trackTouchTarget(P12, 'AIParticleGen', 36, 342, 318, 44);
-const gHero = makeFrame({ parent: S.s12, x: 20, y: 412, w: 350, h: 124, name: 'Particles/GrammarCard', fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14 });
-makeText({ parent: gHero, text: 'Konjugasi & pola kalimat N5', x: 16, y: 14, w: 318, size: 10, weight: 'SemiBold', color: C['accent/text'] });
-makeText({ parent: gHero, text: 'Bentuk ます/て/ない/た, serta ～たい, ～てください, dan lainnya.', x: 16, y: 32, w: 318, size: 11, family: FONT_JP, color: C['text/muted'] });
-const conjBtn = addButton(gHero, null, { label: 'Latih konjugasi', x: 16, y: 64, w: 154, h: 44, variant: 'secondary', fontSize: 12 });
-trackTouchTarget(P12, 'StartConjugationDrill', 36, 476, 154, 44);
-const patternBtn = addButton(gHero, null, { label: 'Latih pola', x: 180, y: 64, w: 154, h: 44, variant: 'secondary', fontSize: 12 });
-trackTouchTarget(P12, 'StartPatternDrill', 200, 476, 154, 44);
-links.push({ from: conjBtn, to: S.s02 }, { from: patternBtn, to: S.s02 });
-makeText({ parent: S.s12, text: 'Panduan 12 partikel inti N5', x: 20, y: 554, size: 11, weight: 'SemiBold', color: C['text/muted'] });
-const pCard = makeFrame({ parent: S.s12, x: 20, y: 574, w: 350, h: 140, name: 'Particles/GuideCard', fill: C['bg/surface'], radius: 14 });
+listRow(pHero, P12, { y: 122, title: 'Buat soal baru dengan AI', sub: 'Kalimat baru dari kata yang sudah kamu pelajari', go: 'Buat', absY: 352 });
+const gHero = modBox(S.s12, 20, 420, 350, 146, 'Particles/GrammarCard');
+tabLabel(gHero, 'Konjugasi dan pola kalimat');
+const conjRow = listRow(gHero, P12, { y: 34, title: 'Konjugasi', sub: 'Bentuk ます、て、ない、た', go: 'Latih', absY: 454 });
+const patternRow = listRow(gHero, P12, { y: 90, title: 'Pola kalimat', sub: '〜たい、〜てください, dan lainnya', go: 'Latih', absY: 510 });
+links.push({ from: conjRow, to: S.s02 }, { from: patternRow, to: S.s02 });
+makeText({ parent: S.s12, text: 'Panduan 12 partikel N5', x: 20, y: 578, size: 12, weight: 'SemiBold', color: C['text/muted'] });
+const pCard = makeFrame({ parent: S.s12, x: 20, y: 598, w: 350, h: 140, name: 'Particles/GuideCard', fill: C['bg/surface'], radius: 14 });
 makeRect({ parent: pCard, x: 0, y: 0, w: 350, h: 140, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14, name: 'Particles/GuideCard/Border' });
 makeText({ parent: pCard, text: 'は', x: 16, y: 10, w: 34, size: 28, weight: 'Bold', family: FONT_JP, color: C['accent/text'] });
 makeText({ parent: pCard, text: 'dibaca wa', x: 62, y: 15, w: 220, size: 12, color: C['text/muted'] });
@@ -2036,7 +2029,7 @@ addBottomNav(S.s12, P12, 'browse');
 // SCREEN 13: DETAIL KANJI (Komponen Bersuara + Jembatan Keledai 2-Baris v0.10.0)
 // ---------------------------------------------------------------------------
 const s13Back = addAppBar(S.s13, '13 Detail Kanji', {
-  title: 'Detail Kartu',
+  title: 'Kanji',
   leftIcon: 'Icon/ArrowLeft',
   rightBadge: '#1 · N5',
 });
@@ -2051,35 +2044,30 @@ makeText({ parent: kHero, text: '1 goresan · Radikal 一', x: 0, y: 100, w: 350
 addSpeakPill(kHero, null, { x: 123, y: 126, w: 104, h: 36, label: 'Dengar' });
 const kBand = makeFrame({ parent: kHero, x: 0, y: 176, w: 348, h: 44, fill: XL.band, name: 'Papan/Pita Pindah kartu' });
 trackTouchTarget('13 Detail Kanji', 'NextKanji', 270, 288, 100, 44);
-makeText({ parent: kBand, text: '1/307', x: 16, y: 14, w: 100, size: 12, weight: 'SemiBold', color: '#FFFFFF' });
+makeText({ parent: kBand, text: '1 dari 307', x: 124, y: 14, w: 100, size: 12, weight: 'SemiBold', color: '#FFFFFF', align: 'center' });
 makeText({ parent: kBand, text: '二  →', x: 232, y: 12, w: 100, size: 16, family: FONT_JP, color: '#FFFFFF', align: 'right' });
 
-const kInfo = makeFrame({ parent: S.s13, x: 20, y: 346, w: 350, h: 388, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 10, name: 'Kanji/Info' });
+const kInfo = modBox(S.s13, 20, 346, 350, 290, 'Kanji/Info');
 const kRule = (y) => makeRect({ parent: kInfo, x: 16, y, w: 318, h: 1, fill: C['border/subtle'] });
-makeText({ parent: kInfo, text: 'Arti', x: 16, y: 12, size: 10, weight: 'SemiBold', color: C['text/muted'] });
-makeText({ parent: kInfo, text: 'satu', x: 16, y: 28, w: 318, size: 16, weight: 'Bold', color: C['text/ink'] });
-kRule(58);
-makeText({ parent: kInfo, text: 'Komponen kanji', x: 16, y: 68, size: 10, weight: 'SemiBold', color: C['accent/text'] });
-const kComp = makeFrame({ parent: kInfo, x: 16, y: 86, w: 142, h: 44, fill: C['bg/canvas'], stroke: C['border/subtle'], radius: 10 });
+tabLabel(kInfo, 'Arti');
+makeText({ parent: kInfo, text: 'satu', x: 16, y: 32, w: 318, size: 17, weight: 'Bold', color: C['text/ink'] });
+kRule(66);
+makeText({ parent: kInfo, text: 'Komponen kanji', x: 16, y: 78, size: 12, weight: 'SemiBold', color: C['accent/text'] });
+const kComp = makeFrame({ parent: kInfo, x: 16, y: 100, w: 142, h: 44, fill: C['bg/canvas'], stroke: C['border/subtle'], radius: 10 });
 makeText({ parent: kComp, text: '一 いち · satu / garis', x: 10, y: 13, w: 124, size: 11, weight: 'SemiBold', family: FONT_JP, color: C['text/ink'] });
-trackTouchTarget('13 Detail Kanji', 'Component', 36, 432, 142, 44);
-kRule(142);
-makeText({ parent: kInfo, text: 'Cara mengingat', x: 16, y: 156, w: 220, size: 10, weight: 'SemiBold', color: C['accent/text'] });
-makeText({ parent: kInfo, text: 'Ubah / AI', x: 254, y: 155, w: 80, size: 11, weight: 'Bold', color: C['accent/text'], align: 'right' });
-[
-  ['Gambaran arti', 'Sebatang jari telunjuk direntangkan lurus mendatar di udara untuk menunjukkan angka satu.'],
-  ['Cara ingat bacaan', 'Cukup ICIP (いち · ichi) satu suap saja kuenya.'],
-].forEach(([label, text], i) => {
-  const box = makeFrame({ parent: kInfo, x: 16, y: 178 + i * 72, w: 318, h: 64, fill: C['bg/canvas'], stroke: C['border/subtle'], radius: 10 });
-  makeText({ parent: box, text: label, x: 10, y: 8, w: 298, size: 10, weight: 'Bold', color: C['accent/text'] });
-  makeText({ parent: box, text, x: 10, y: 26, w: 298, size: 11, lineHeight: 16, family: FONT_JP, color: C['text/ink'] });
-});
-kRule(324);
-makeText({ parent: kInfo, text: 'Catatan', x: 16, y: 332, size: 10, weight: 'SemiBold', color: C['accent/text'] });
-makeText({ parent: kInfo, text: 'Onyomi: イチ、イツ · Kunyomi: ひと-、ひと.つ · Radikal: 一 · 1 goresan · Kartu fisik #1 (N5)', x: 16, y: 348, w: 318, size: 10, lineHeight: 15, family: FONT_JP, color: C['text/ink'] });
-
-addButton(S.s13, '13 Detail Kanji', { label: 'Tandai hafal', x: 20, y: 742, w: 164, h: 50, variant: 'secondary', fontSize: 13 });
-const s13Next = addButton(S.s13, '13 Detail Kanji', { label: 'Hafal & lanjut ›', x: 194, y: 742, w: 176, h: 50, variant: 'primary', fontSize: 13 });
+trackTouchTarget('13 Detail Kanji', 'Component', 36, 446, 142, 44);
+kRule(160);
+makeText({ parent: kInfo, text: 'Cerita Saya', x: 16, y: 172, w: 200, size: 12, weight: 'SemiBold', color: C['accent/text'] });
+makeText({ parent: kInfo, text: 'Belum ada. Tulis dengan kata-katamu sendiri.', x: 16, y: 192, w: 262, size: 13, lineHeight: 19, color: C['text/muted'] });
+makeText({ parent: kInfo, text: 'Tulis', x: 270, y: 192, w: 64, size: 13, weight: 'Bold', color: C['accent/text'], align: 'right' });
+trackTouchTarget('13 Detail Kanji', 'WriteStory', 290, 530, 80, 44);
+makeText({ parent: kInfo, text: 'Lihat cerita bawaan', x: 0, y: 252, w: 350, size: 13, weight: 'SemiBold', color: C['accent/text'], align: 'center' });
+trackTouchTarget('13 Detail Kanji', 'BuiltinStory', 95, 584, 200, 44);
+const kSrs = modBox(S.s13, 20, 648, 350, 76, 'Kanji/SrsStatus');
+tabLabel(kSrs, 'Status belajar');
+addStageDots(kSrs, 250, 12, 0, 'Baru');
+makeText({ parent: kSrs, text: 'Belum pernah dilatih', x: 16, y: 44, w: 318, size: 13, weight: 'SemiBold', color: C['text/ink'] });
+const s13Next = addButton(S.s13, '13 Detail Kanji', { label: 'Tandai hafal', x: 20, y: 742, w: 350, h: 50, variant: 'secondary', fontSize: 15 });
 links.push({ from: s13Next, to: S.s14 });
 
 // ---------------------------------------------------------------------------
@@ -2126,20 +2114,36 @@ const P2 = '15 Progres';
 addAppBar(S.s15, P2, { title: 'Progres' });
 addAppBar(S.s22, '22 Progres, bagian bawah', { title: 'Progres' });
 addBottomNav(S.s22, '22 Progres, bagian bawah', 'progress');
-// Target ujian JLPT card sits first (target_card in progress.rs)
-const tgt = modBox(S.s15, 20, 112, 350, 224, 'Progres/TargetUjian');
+// Order follows progress.rs: route, target, retention, forecast; weak, other levels and activity below.
+const route15 = modBox(S.s15, 20, 112, 350, 170, 'Progres/Jalur');
+tabLabel(route15, 'Jalur ke JLPT N5 · 208 hari lagi');
+[
+  ['Kana', '208/208 · selesai', 1],
+  ['Kanji N5', '41/108 · perlu 1 per hari', 41 / 108],
+  ['Kotoba N5', '148/674 · perlu 3 per hari', 148 / 674],
+].forEach(([label, line, frac], i) => {
+  const ry = 38 + i * 42;
+  makeText({ parent: route15, text: label, x: 16, y: ry, w: 110, size: 13, weight: 'SemiBold', color: C['text/ink'] });
+  makeText({ parent: route15, text: line, x: 126, y: ry, w: 208, size: 12, color: C['text/muted'], align: 'right' });
+  makeRect({ parent: route15, x: 16, y: ry + 22, w: 318, h: 6, radius: 999, fill: XL.st[0] });
+  makeRect({ parent: route15, x: 16, y: ry + 22, w: Math.round(318 * frac), h: 6, radius: 999, fill: C['accent/indicator'] });
+});
+const tgt = modBox(S.s15, 20, 294, 350, 224, 'Progres/TargetUjian');
 tabLabel(tgt, 'Target ujian JLPT');
 makeText({ parent: tgt, text: '208 hari lagi', x: 200, y: 12, w: 134, size: 12, weight: 'SemiBold', color: C['accent/text'], align: 'right' });
-addSegmentedControl(tgt, P2, { items: ['N5', 'N4'], activeIndex: 0, x: 16, y: 36, w: 318, h: 44, absX: 36, absY: 148 });
+addSegmentedControl(tgt, P2, { items: ['N5', 'N4'], activeIndex: 0, x: 16, y: 36, w: 318, h: 44, absX: 36, absY: 330 });
 makeText({ parent: tgt, text: 'Tanggal ujian N5', x: 16, y: 92, w: 150, size: 12, color: C['text/muted'] });
 makeText({ parent: tgt, text: '04/07/2027', x: 200, y: 92, w: 134, size: 13, weight: 'SemiBold', color: C['text/ink'], align: 'right' });
 makeText({ parent: tgt, text: '856 dari 1.819 kartu belum dipelajari', x: 16, y: 116, w: 318, size: 14, weight: 'SemiBold', color: C['text/ink'] });
 makeText({ parent: tgt, text: 'Perlu sekitar 10 kartu baru per hari. Pengaturanmu sekarang 10.', x: 16, y: 138, w: 318, size: 12, color: C['text/muted'] });
 const tgtClear = addButton(tgt, null, { label: 'Hapus target', x: 16, y: 172, w: 140, h: 44, variant: 'secondary', fontSize: 12 });
-trackTouchTarget(P2, 'Hapus target', 36, 284, 140, 44);
-const heatCard = makeFrame({ parent: S.s22, x: 20, y: 274, w: 350, h: 164, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14, name: 'Progres/Heatmap' });
+trackTouchTarget(P2, 'Hapus target', 36, 466, 140, 44);
+const ret = modBox(S.s15, 20, 530, 350, 66, 'Progres/Retensi');
+tabLabel(ret, 'Retensi 30 hari');
+makeText({ parent: ret, text: '87% dari 112 jawaban', x: 16, y: 36, w: 318, size: 15, weight: 'SemiBold', color: C['text/ink'] });
+const heatCard = makeFrame({ parent: S.s22, x: 20, y: 312, w: 350, h: 164, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 10, name: 'Progres/Heatmap' });
 makeText({ parent: heatCard, text: 'Aktivitas 16 minggu', x: 16, y: 12, size: 10, weight: 'SemiBold', color: C['text/muted'] });
-makeText({ parent: heatCard, text: '6 hari beruntun · terbaik 14', x: 150, y: 11, w: 184, size: 11, weight: 'SemiBold', color: C['accent/text'], align: 'right' });
+makeText({ parent: heatCard, text: '6 hari berturut · terbaik 14', x: 150, y: 11, w: 184, size: 11, weight: 'SemiBold', color: C['accent/text'], align: 'right' });
 const HEAT = [C['bg/surface-alt'], '#C8D8FA', '#7FA0E6', C['accent/indicator'], C['accent/primary']];
 for (let day = 0; day <= 110; day++) {
   // shortcut: illustrative pattern only; the app derives levels from practice events per local day.
@@ -2156,7 +2160,7 @@ HEAT.forEach((fill, i) => {
 });
 makeText({ parent: heatCard, text: 'Banyak', x: 303, y: 147, w: 40, size: 10, color: C['text/muted'] });
 
-const fcCard = makeFrame({ parent: S.s15, x: 20, y: 348, w: 350, h: 124, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14, name: 'Progres/Forecast' });
+const fcCard = makeFrame({ parent: S.s15, x: 20, y: 608, w: 350, h: 124, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 10, name: 'Progres/Forecast' });
 makeText({ parent: fcCard, text: 'Jatuh tempo 7 hari ke depan', x: 16, y: 12, size: 10, weight: 'SemiBold', color: C['text/muted'] });
 const FC = [24, 9, 17, 5, 12, 21, 8];
 const FC_DAYS = ['Hari ini', 'Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum'];
@@ -2168,37 +2172,11 @@ FC.forEach((v, i) => {
   makeText({ parent: fcCard, text: FC_DAYS[i], x: bx - 4, y: 94, w: 44, size: 10, color: C['text/muted'], align: 'center' });
 });
 
-const mastCard = makeFrame({ parent: S.s15, x: 20, y: 484, w: 350, h: 154, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14, name: 'Progres/MasteryByKind' });
-makeText({ parent: mastCard, text: 'Hafal per jenis', x: 16, y: 12, size: 10, weight: 'SemiBold', color: C['text/muted'] });
-[
-  ['Kana', '172 / 208', 172 / 208],
-  ['Kanji', '41 / 307', 41 / 307],
-  ['Kotoba', '88 / 1.304', 88 / 1304],
-].forEach(([lbl, val, frac], i) => {
-  const ry = 32 + i * 30;
-  makeText({ parent: mastCard, text: lbl, x: 16, y: ry, w: 120, size: 12, weight: 'Medium', color: C['text/ink'] });
-  makeText({ parent: mastCard, text: val, x: 214, y: ry, w: 120, size: 12, color: C['text/muted'], align: 'right' });
-  makeRect({ parent: mastCard, x: 16, y: ry + 19, w: 318, h: 6, radius: 999, fill: C['bg/surface-alt'] });
-  makeRect({ parent: mastCard, x: 16, y: ry + 19, w: Math.max(6, Math.round(318 * frac)), h: 6, radius: 999, fill: C['accent/indicator'] });
-});
-makeRect({ parent: mastCard, x: 16, y: 124, w: 318, h: 1, fill: C['border/subtle'] });
-makeText({ parent: mastCard, text: 'Retensi 30 hari', x: 16, y: 131, w: 160, size: 12, weight: 'Medium', color: C['text/ink'] });
-makeText({ parent: mastCard, text: '87% dari 112 jawaban · target FSRS 90%', x: 110, y: 131, w: 224, size: 12, weight: 'SemiBold', color: C['accent/text'], align: 'right' });
-
-const leechCard = makeFrame({ parent: S.s22, x: 20, y: 112, w: 350, h: 146, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14, name: 'Progres/LeechList' });
-makeText({ parent: leechCard, text: 'Kartu lemah (8)', x: 16, y: 22, size: 10, weight: 'SemiBold', color: C['status/error-text'] });
-addButton(leechCard, null, { label: 'Latih semua', x: 214, y: 8, w: 120, h: 44, variant: 'secondary', fontSize: 12 });
-trackTouchTarget(P2, 'Latih semua kartu lemah', 234, 120, 120, 44);
-[
-  ['待', 'salah 4× · tertukar dengan 持'],
-  ['会社員', 'salah 3× · karyawan kantor'],
-].forEach(([term, sub], i) => {
-  const ry = 62 + i * 40;
-  makeRect({ parent: leechCard, x: 16, y: ry - 6, w: 318, h: 1, fill: C['border/subtle'] });
-  makeText({ parent: leechCard, text: term, x: 16, y: ry + 2, w: 90, size: 18, weight: 'Bold', family: FONT_JP, color: C['text/ink'] });
-  makeText({ parent: leechCard, text: sub, x: 110, y: ry + 6, w: 200, size: 12, color: C['text/muted'] });
-  makeIcon({ parent: leechCard, iconName: 'Icon/ChevronRight', x: 314, y: ry + 3, size: 16, color: C['text/muted'] });
-});
+const weak = modBox(S.s22, 20, 112, 350, 112, 'Progres/Lemah');
+listRow(weak, P2, { y: 0, title: '8 kartu lemah', sub: 'Paling sering: 待 tertukar dengan 持', go: 'Latih', first: true, absY: 112 });
+listRow(weak, P2, { y: 56, title: 'Sering tertukar (3)', sub: '待 dikira 持 · 行く dikira 来る', go: 'Latih', absY: 168 });
+const other = modBox(S.s22, 20, 236, 350, 64, 'Progres/LevelLain');
+listRow(other, P2, { y: 4, title: 'Level lain', sub: 'N4: 0 dari 630 kotoba, 0 dari 199 kanji', go: 'Lihat', first: true, absY: 240 });
 
 addBottomNav(S.s15, P2, 'progress');
 
@@ -2208,26 +2186,29 @@ addBottomNav(S.s15, P2, 'progress');
 const P16 = '16 Telusuri — Kanji';
 addAppBar(S.s16, P16, { title: 'Telusuri', rightBadge: '307 kartu' });
 addSearchAndFilters(S.s16, P16, 'Kanji');
-addSegmentedControl(S.s16, P16, { items: ['Semua 307', 'N5 · 108', 'N4 · 199'], activeIndex: 0, x: 20, y: 228, w: 350, h: 50 });
-const kPanel = makeFrame({ parent: S.s16, x: 20, y: 290, w: 350, h: 210, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 14, name: 'Kanji/Panel' });
-[C['bg/surface'], C['bg/surface-alt'], C['status/success-bg']].forEach((fill, i) => makeRect({ parent: kPanel, x: 16 + i * 18, y: 15, w: 12, h: 12, radius: 3, fill, stroke: C['border/subtle'] }));
-makeText({ parent: kPanel, text: '0/307 hafal', x: 74, y: 14, w: 140, size: 12, color: C['text/muted'] });
-makeRect({ parent: kPanel, x: 16, y: 36, w: 318, h: 6, radius: 999, fill: C['bg/surface-alt'] });
-[
-  ['Latih semua kanji', 16, 52, 318, 'primary'],
-  ['Hafal semua (307)', 16, 104, 318, 'secondary'],
-  ['Cerita AI kanji (307)', 16, 154, 318, 'secondary'],
-].forEach(([label, x, y, w, variant]) => {
-  const btn = addButton(kPanel, null, { label, x, y, w, h: 44, variant, fontSize: 12 });
-  trackTouchTarget(P16, label, 20 + x, 290 + y, w, 44);
-  if (variant === 'primary') links.push({ from: btn, to: S.s02 });
+addSegmentedControl(S.s16, P16, { items: ['Semua 307', 'N5 · 108', 'N4 · 199'], activeIndex: 1, x: 20, y: 228, w: 350, h: 50 });
+const kPanel = modBox(S.s16, 20, 290, 350, 246, 'Kanji/Panel');
+makeText({ parent: kPanel, text: '41 dari 108 dikuasai', x: 16, y: 12, w: 190, size: 14, weight: 'SemiBold', color: C['text/ink'] });
+makeText({ parent: kPanel, text: 'Urutan kartu fisik', x: 214, y: 13, w: 120, size: 11, color: C['text/muted'], align: 'right' });
+makeRect({ parent: kPanel, x: 16, y: 36, w: 318, h: 6, radius: 999, fill: XL.st[0] });
+makeRect({ parent: kPanel, x: 16, y: 36, w: Math.round(318 * 41 / 108), h: 6, radius: 999, fill: C['accent/indicator'] });
+[['Dikuasai', XL.st[1], 16], ['Belajar', C['bg/surface-alt'], 104], ['Baru', C['bg/surface'], 184]].forEach(([label, fill, x]) => {
+  makeRect({ parent: kPanel, x, y: 53, w: 11, h: 11, radius: 3, fill, stroke: C['border/subtle'] });
+  makeText({ parent: kPanel, text: label, x: x + 17, y: 52, w: 64, size: 11, color: C['text/muted'] });
 });
+const kGo = addButton(kPanel, null, { label: 'Latih kanji N5', x: 16, y: 74, w: 318, h: 48, variant: 'primary', fontSize: 14 });
+trackTouchTarget(P16, 'Latih kanji N5', 36, 364, 318, 48);
+links.push({ from: kGo, to: S.s02 });
+listRow(kPanel, P16, { y: 134, title: 'Tandai semua hafal', sub: 'Untuk kanji yang sudah kamu tahu', go: 'Pilih', absY: 424 });
+listRow(kPanel, P16, { y: 190, title: 'Cerita AI kanji (108)', go: 'Buat', absY: 480 });
 [...'一二三四五六七八九十百千万私母'].forEach((k, i) => {
   const x = 20 + (i % 5) * 71.5;
-  const y = 516 + Math.floor(i / 5) * 72;
-  const cell = makeFrame({ parent: S.s16, x, y, w: 64, h: 60, fill: C['bg/surface'], stroke: C['border/subtle'], radius: 10, name: `Kanji/Cell_${i + 1}` });
+  const y = 550 + Math.floor(i / 5) * 66;
+  const fill = i < 4 ? XL.st[1] : i < 7 ? C['bg/surface-alt'] : C['bg/surface'];
+  const stroke = i < 4 ? XL.st[4] : i < 7 ? XL.st[2] : C['border/subtle'];
+  const cell = makeFrame({ parent: S.s16, x, y, w: 64, h: 60, fill, stroke, strokeWeight: i < 7 ? 2 : 1, radius: 10, name: `Kanji/Cell_${i + 1}` });
   makeText({ parent: cell, text: k, x: 0, y: 6, w: 64, size: 24, weight: 'Bold', family: FONT_JP, color: C['text/ink'], align: 'center' });
-  makeText({ parent: cell, text: `#${i + 1}`, x: 0, y: 42, w: 64, size: 10, color: C['text/muted'], align: 'center' });
+  makeText({ parent: cell, text: `#${i + 1}`, x: 0, y: 42, w: 64, size: 10, color: i < 4 ? C['text/ink'] : C['text/muted'], align: 'center' });
   trackTouchTarget(P16, `Cell_${i + 1}`, x, y, 64, 60);
   if (i === 0) links.push({ from: cell, to: S.s13 });
 });

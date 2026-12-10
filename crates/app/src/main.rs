@@ -414,8 +414,6 @@ struct FeedbackState {
 #[derive(Debug, Clone)]
 enum KnownConfirmAction {
     Mark(Vec<String>),
-    /// Detail "Hafal & lanjut": mark one card, then open the next one.
-    MarkNext(String, String),
     Unmark(Vec<String>),
 }
 
@@ -576,6 +574,7 @@ fn App() -> impl IntoView {
     let (browse_limit, set_browse_limit) = signal(50_usize);
     let (select_mode, set_select_mode) = signal(false);
     let (selected_guids, set_selected_guids) = signal(HashSet::<String>::new());
+    let (les_ai_open, set_les_ai_open) = signal(false);
     // Long press (Android fires `contextmenu`), right click or the Menu key starts multi-select.
     let long_select = move |ev: leptos::ev::MouseEvent, guid: String| {
         ev.prevent_default();
@@ -2346,13 +2345,8 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
     let execute_known_action = move |action: KnownConfirmAction| {
         platform::haptic_tap();
         let now = platform::now_ms();
-        let mut next_after: Option<String> = None;
         let (is_mark, guids) = match action {
             KnownConfirmAction::Mark(g) => (true, g),
-            KnownConfirmAction::MarkNext(g, next) => {
-                next_after = Some(next);
-                (true, vec![g])
-            }
             KnownConfirmAction::Unmark(g) => (false, g),
         };
         if guids.is_empty() {
@@ -2410,9 +2404,6 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
             i18n::unmarked_known_count(cnt)
         };
         set_banner_msg.set(Some(msg));
-        if let Some(next) = next_after {
-            navigate_detail_to(next);
-        }
         spawn_local(async move {
             if let Err(e) = platform::db_insert_reviews_batch(&events).await {
                 set_banner_msg.set(Some(i18n::err_save_known(&e)));
@@ -3472,7 +3463,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 <div class="sheet-backdrop" on:click=move |_| set_weak_prompt.set(None)>
                                     <div class="sheet-panel" on:click=move |ev| ev.stop_propagation()>
                                         <div class="weak-hero">
-                                            <div class="muted-sm jp">{reading}</div>
+                                            <div class="muted-sm jp">{extra_reading(&term, &reading)}</div>
                                             <div class="weak-term jp">{term}</div>
                                             <div class="muted-sm">{meaning}</div>
                                         </div>
@@ -4246,7 +4237,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     </section>
                                     <div class="eyebrow mt-6">{i18n::PARTICLE_GUIDE_EYEBROW}</div>
                                     <div class="opt-stack">
-                                        {guides.into_iter().map(|g| {
+                                        {guides.into_iter().enumerate().map(|(gi, g)| {
                                             let speak_ex = strip_furigana(g.example_furigana);
                                             let hidden = parse_furigana(g.example_furigana).iter().any(|seg| {
                                                 seg.reading.is_some()
@@ -4255,8 +4246,8 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                             && should_hide_furigana_for_base(&seg.base, &mastered_k)))
                                             });
                                             view! {
-                                                <div class="card particle-card">
-                                                    <div class="particle-head">
+                                                <details class="card particle-card" open=gi == 0>
+                                                    <summary class="particle-head">
                                                         <span class="particle-glyph">{g.particle}</span>
                                                         <div class="particle-meta muted-sm">
                                                             <div>{i18n::particle_reading(g.romaji)}</div>
@@ -4274,7 +4265,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                         >
                                                             <span inner_html=ICON_VOLUME></span>
                                                         </button>
-                                                    </div>
+                                                    </summary>
                                                     {if hidden {
                                                         view! {
                                                             <button
@@ -4298,7 +4289,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                     {hidden.then(|| view! {
                                                         <div class="muted-sm mt-6" style="font-size:11px;">{if fmode == "smart" { i18n::FURIGANA_HINT_SMART } else { i18n::FURIGANA_HINT_TAP }}</div>
                                                     })}
-                                                </div>
+                                                </details>
                                             }
                                         }).collect_view()}
                                     </div>
@@ -4483,6 +4474,11 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                         </button>
                                                     }.into_any()
                                                 }}
+                                                <button class="mod-row" aria-expanded=move || if les_ai_open.get() { "true" } else { "false" } on:click=move |_| set_les_ai_open.update(|v| *v = !*v)>
+                                                    <span><div class="t">{i18n::LESSON_HELP_ROW}</div><div class="s">{i18n::lesson_help_sub(les_tot)}</div></span>
+                                                    <span class="go">{move || if les_ai_open.get() { i18n::FOLD_CLOSE } else { i18n::LESSON_ROW_OPEN }}</span>
+                                                </button>
+                                                <div class="mod-fold" style:display=move || if les_ai_open.get() { "" } else { "none" }>
                                                 <button class="mod-row" on:click=move |_| set_show_add_card.update(|v| *v = !*v)>
                                                     <span><div class="t">{i18n::LESSON_AI_ROW}</div><div class="s">{i18n::LESSON_AI_ROW_SUB}</div></span>
                                                     <span class="go">{if adding { i18n::FOLD_CLOSE } else { i18n::LESSON_ROW_OPEN }}</span>
@@ -4502,6 +4498,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                     <span><div class="t">{if missing_les_mn > 0 { i18n::story_missing(missing_les_mn) } else { i18n::AI_STORY_REGENERATE.to_string() }}</div></span>
                                                     <span class="go">{i18n::LESSON_ROW_MAKE}</span>
                                                 </button>
+                                                </div>
                                             })}
                                         </section>
                                         {if adding {
@@ -4777,21 +4774,6 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                     };
                     let prev_guid = ctx_pos.and_then(|p| p.checked_sub(1).and_then(|i| ctx_guids.get(i).cloned()));
                     let next_guid = ctx_pos.and_then(|p| ctx_guids.get(p + 1).cloned());
-                    let next_unm_or_next = ctx_pos.and_then(|p| {
-                        let revs_now = reviews.get();
-                        let by_c = group_reviews_by_card(&revs_now);
-                        let now_ms = platform::now_ms();
-                        let mode_srs = srs_mode();
-                        ctx_guids
-                            .iter()
-                            .skip(p + 1)
-                            .find(|g| {
-                                let evs = by_c.get(g.as_str()).map(Vec::as_slice).unwrap_or(&[]);
-                                !derive_state_with_mode(evs, now_ms, mode_srs).mastered
-                            })
-                            .cloned()
-                            .or_else(|| ctx_guids.get(p + 1).cloned())
-                    });
                     let prev_for_swipe = prev_guid.clone();
                     let next_for_swipe = next_guid.clone();
 
@@ -4801,7 +4783,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 <button class="icon-btn" aria-label=i18n::ACTION_BACK on:click=move |_| handle_back()>
                                     <span inner_html=ICON_BACK></span>
                                 </button>
-                                <h1 class="app-title">{i18n::DETAIL_TITLE}</h1>
+                                <h1 class="app-title">{if card.kind == Kind::Kanji { i18n::DETAIL_TITLE_KANJI } else { i18n::DETAIL_TITLE }}</h1>
                             </div>
                             <span class="badge">{badge_txt}</span>
                         </header>
@@ -4861,7 +4843,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     nav_cards.iter().find(|c| &c.guid == g).map(|c| c.term.clone()).unwrap_or_default()
                                 };
                                 let tot_ctx = ctx_guids.len();
-                                let pos_label = ctx_pos.map(|p| format!("{} / {tot_ctx}", p + 1)).unwrap_or_default();
+                                let pos_label = ctx_pos.map(|p| i18n::position_of(p + 1, tot_ctx)).unwrap_or_default();
                                 let pg_btn = prev_guid.clone();
                                 let ng_btn = next_guid.clone();
                                 let prev_term = pg_btn.as_ref().map(&term_of);
@@ -5197,35 +5179,14 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                         </main>
                         <div class="footer-cta">
                             {if !st.mastered {
-                                if let Some(next_g) = next_unm_or_next {
-                                    let g_cur = guid_for_known.clone();
-                                    let g_cur_2 = guid_for_known.clone();
-                                    view! {
-                                        <div class="ai-btn-row">
-                                            <button class="btn btn-secondary" style="flex:1;" on:click=move |_| {
-                                                platform::haptic_tap();
-                                                set_known_confirm.set(Some(KnownConfirmAction::Mark(vec![g_cur.clone()])));
-                                            }>
-                                                {i18n::DETAIL_MARK_KNOWN}
-                                            </button>
-                                            <button class="btn btn-primary" style="flex:1.15;" on:click=move |_| {
-                                                platform::haptic_tap();
-                                                set_known_confirm.set(Some(KnownConfirmAction::MarkNext(g_cur_2.clone(), next_g.clone())));
-                                            }>
-                                                {i18n::DRILL_KNOWN_NEXT}
-                                            </button>
-                                        </div>
-                                    }.into_any()
-                                } else {
-                                    view! {
-                                        <button class="btn btn-primary" on:click=move |_| {
-                                            platform::haptic_tap();
-                                            set_known_confirm.set(Some(KnownConfirmAction::Mark(vec![guid_for_known.clone()])));
-                                        }>
-                                            {i18n::DETAIL_MARK_KNOWN}
-                                        </button>
-                                    }.into_any()
-                                }
+                                view! {
+                                    <button class="btn btn-secondary" on:click=move |_| {
+                                        platform::haptic_tap();
+                                        set_known_confirm.set(Some(KnownConfirmAction::Mark(vec![guid_for_known.clone()])));
+                                    }>
+                                        {i18n::DETAIL_MARK_KNOWN}
+                                    </button>
+                                }.into_any()
                             } else {
                                 let g_unm = guid_for_known.clone();
                                 view! {
@@ -5288,11 +5249,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                         };
                         let speak_kana = card.reading_kana.clone();
                         let is_kanji = card.kind == Kind::Kanji;
-                        let story = user_notes
-                            .get_untracked()
-                            .get(&card.guid)
-                            .map(|n| n.note.clone())
-                            .filter(|n| !n.trim().is_empty());
+                        let story_guid = card.guid.clone();
                         let example = card.example_jp.clone().filter(|e| !e.trim().is_empty());
                         let example_id = card.example_id.clone().unwrap_or_default();
                         let ex_view = example.map(|jp| {
@@ -5362,14 +5319,57 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     </dl>
                                 </section>
                                 {ex_view}
-                                <section class="mod mod-pad">
-                                    <span class="mod-tab">{i18n::DETAIL_USER_NOTE_EYEBROW}</span>
-                                    <p class="intro-story">{story.unwrap_or_else(|| i18n::INTRO_STORY_EMPTY.to_string())}</p>
-                                </section>
+                                {move || match user_notes.get().get(&story_guid).map(|n| n.note.clone()).filter(|n| !n.trim().is_empty()) {
+                                    Some(text) => view! {
+                                        <section class="mod mod-pad">
+                                            <span class="mod-tab">{i18n::DETAIL_USER_NOTE_EYEBROW}</span>
+                                            <p class="intro-story">{text}</p>
+                                        </section>
+                                    }.into_any(),
+                                    None => {
+                                        let g_open = story_guid.clone();
+                                        let g_show = story_guid.clone();
+                                        let g_save = story_guid.clone();
+                                        view! {
+                                            <section class="mod">
+                                                <button class="mod-row" on:click=move |_| {
+                                                    platform::haptic_tap();
+                                                    set_note_draft.set(String::new());
+                                                    set_fb_note_guid.set(Some(g_open.clone()));
+                                                }>
+                                                    <span><div class="t">{i18n::DETAIL_USER_NOTE_EYEBROW}</div><div class="s">{i18n::INTRO_STORY_EMPTY}</div></span>
+                                                    <span class="go">{i18n::DETAIL_USER_NOTE_WRITE}</span>
+                                                </button>
+                                                {move || (fb_note_guid.get().as_deref() == Some(g_show.as_str())).then(|| {
+                                                    let g = g_save.clone();
+                                                    view! {
+                                                        <div class="mod-pad">
+                                                            <textarea
+                                                                class="note-area"
+                                                                maxlength=i18n::USER_NOTE_MAX.to_string()
+                                                                rows="3"
+                                                                aria-label=i18n::DETAIL_USER_NOTE_EYEBROW
+                                                                placeholder=i18n::DETAIL_USER_NOTE_PLACEHOLDER
+                                                                prop:value=move || note_draft.get()
+                                                                on:input=move |ev| set_note_draft.set(event_target_value(&ev))
+                                                            ></textarea>
+                                                            <button class="btn btn-primary btn-sm" on:click=move |_| {
+                                                                save_user_note(g.clone());
+                                                                set_fb_note_guid.set(None);
+                                                            }>{i18n::DETAIL_USER_NOTE_SAVE}</button>
+                                                        </div>
+                                                    }
+                                                })}
+                                            </section>
+                                        }.into_any()
+                                    }
+                                }}
+                            </main>
+                            <div class="footer-cta">
                                 <button class="btn btn-primary" on:click=move |_| {
                                     set_intro_seen.update(|s| { s.insert(key.clone()); });
                                 }>{i18n::INTRO_TEST}</button>
-                            </main>
+                            </div>
                         }
                         .into_any();
                     }
@@ -6475,7 +6475,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         class=if home_primary { "btn btn-primary" } else { "btn btn-link" }
                                         on:click=move |_| set_screen.set(Screen::Home)
                                     >
-                                        {if home_primary { i18n::SUMMARY_BACK_HOME } else { i18n::SUMMARY_TO_HOME }}
+                                        {i18n::SUMMARY_TO_HOME}
                                     </button>
                                 }.into_any()
                             }}
@@ -6539,150 +6539,14 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                             <button
                                                 aria-pressed=if cur_size == n { "true" } else { "false" } class=if cur_size == n { "seg-btn active" } else { "seg-btn" }
                                                 on:click=move |_| update_setting("session_size", n.to_string())
-                                            >{i18n::question_count(n)}</button>
+                                            >{n}</button>
                                         }).collect_view()}
                                     </div>
                                 </div>
-
-                            </div>
-
-                            <div class="eyebrow">{i18n::SETTINGS_SECTION_LOOK}</div>
-                            <div class="setting-group">
-                                <div class="setting-block">
-                                    <div class="setting-lbl">{i18n::SETTINGS_THEME}</div>
-                                    <div class="seg-group">
-                                        <button
-                                            aria-pressed=if cur_theme == "auto" { "true" } else { "false" } class=if cur_theme == "auto" { "seg-btn active" } else { "seg-btn" }
-                                            on:click=move |_| update_setting("theme", "auto".into())
-                                        >{i18n::SETTINGS_THEME_AUTO}</button>
-                                        <button
-                                            aria-pressed=if cur_theme != "auto" && cur_theme != "dusk" { "true" } else { "false" } class=if cur_theme != "auto" && cur_theme != "dusk" { "seg-btn active" } else { "seg-btn" }
-                                            on:click=move |_| update_setting("theme", "washi".into())
-                                        >{i18n::SETTINGS_THEME_WASHI}</button>
-                                        <button
-                                            aria-pressed=if cur_theme == "dusk" { "true" } else { "false" } class=if cur_theme == "dusk" { "seg-btn active" } else { "seg-btn" }
-                                            on:click=move |_| update_setting("theme", "dusk".into())
-                                        >{i18n::SETTINGS_THEME_DUSK}</button>
-                                    </div>
-                                </div>
-
-                            </div>
-
-                            <div class="setting-group">
                                 <button class="setting-row" role="switch" aria-checked=if cur_tts { "true" } else { "false" } on:click=move |_| update_setting("auto_tts", if cur_tts { "0".into() } else { "1".into() })>
                                     <span>{i18n::SETTINGS_AUTO_TTS}</span>
                                     <span class=if cur_tts { "switch on" } else { "switch" }><span class="switch-knob"></span></span>
                                 </button>
-                                {
-                                    let cat = voice_catalog.get();
-                                    let cur_vjp = tts_voice_jp();
-                                    let cur_vid = tts_voice_id();
-                                    let fold = settings_fold.get();
-                                    let voice_summary = if cur_vjp.is_empty() && cur_vid.is_empty() {
-                                        i18n::SETTINGS_VOICE_DEFAULT
-                                    } else {
-                                        i18n::SETTINGS_VOICE_CUSTOM
-                                    };
-                                    let jp_voices = platform::tidy_voices(&cat.jp, &cur_vjp);
-                                    let id_voices = platform::tidy_voices(&cat.id, &cur_vid);
-                                    let vjp_test = cur_vjp.clone();
-                                    let vid_test = cur_vid.clone();
-                                    view! {
-                                        {fold_row(i18n::SETTINGS_PICK_VOICE, voice_summary.to_string(), "voice", fold, set_settings_fold)}
-                                        {(fold == "voice").then(|| view! {
-                                        <div class="setting-block">
-                                            <div class="setting-lbl">{i18n::SETTINGS_VOICE_JP}</div>
-                                            <div class="ai-btn-row">
-                                                <select
-                                                    class="field-input"
-                                                    style="flex:1;min-width:0;"
-                                                    on:change=move |ev| {
-                                                        let val = event_target_value(&ev);
-                                                        update_setting("tts_voice_jp", val.clone());
-                                                        platform::tts_set_preferred_voice_jp(&val);
-                                                        if commute_state.get_untracked().active {
-                                                            let r = commute_rate.get_untracked();
-                                                            let id_r = commute_id_rate_untracked();
-                                                            let p = commute_pause_ms.get_untracked();
-                                                            let rep = commute_repeat_jp.get_untracked();
-                                                            let ex = commute_include_ex.get_untracked();
-                                                            let tm = commute_timer_min.get_untracked();
-                                                            let vid_now = tts_voice_id_untracked();
-                                                            spawn_local(async move {
-                                                                platform::commute_update_config(r, id_r, p, rep, ex, tm, &val, &vid_now).await;
-                                                            });
-                                                        }
-                                                    }
-                                                >
-                                                    <option value="" selected=cur_vjp.is_empty()>{i18n::SETTINGS_VOICE_DEFAULT}</option>
-                                                    {jp_voices.into_iter().map(|vo| {
-                                                        let selected = vo.name == cur_vjp;
-                                                        let val = vo.name.clone();
-                                                        view! { <option value=val selected=selected>{vo.label}</option> }
-                                                    }).collect_view()}
-                                                </select>
-                                                <button
-                                                    type="button"
-                                                    class="btn btn-secondary btn-sm"
-                                                    style="flex:0 0 auto;width:auto;padding:0 14px;"
-                                                    on:click=move |_| {
-                                                        platform::haptic_tap();
-                                                        let v = vjp_test.clone();
-                                                        spawn_local(async move {
-                                                            platform::commute_test_voice("ja-JP", &v, i18n::VOICE_SAMPLE_JA, 1.0).await;
-                                                        });
-                                                    }
-                                                >{i18n::SETTINGS_VOICE_TEST}</button>
-                                            </div>
-                                        </div>
-                                        <div class="setting-block">
-                                            <div class="setting-lbl">{i18n::SETTINGS_VOICE_ID}</div>
-                                            <div class="ai-btn-row">
-                                                <select
-                                                    class="field-input"
-                                                    style="flex:1;min-width:0;"
-                                                    on:change=move |ev| {
-                                                        let val = event_target_value(&ev);
-                                                        update_setting("tts_voice_id", val.clone());
-                                                        if commute_state.get_untracked().active {
-                                                            let r = commute_rate.get_untracked();
-                                                            let id_r = commute_id_rate_untracked();
-                                                            let p = commute_pause_ms.get_untracked();
-                                                            let rep = commute_repeat_jp.get_untracked();
-                                                            let ex = commute_include_ex.get_untracked();
-                                                            let tm = commute_timer_min.get_untracked();
-                                                            let vjp_now = tts_voice_jp_untracked();
-                                                            spawn_local(async move {
-                                                                platform::commute_update_config(r, id_r, p, rep, ex, tm, &vjp_now, &val).await;
-                                                            });
-                                                        }
-                                                    }
-                                                >
-                                                    <option value="" selected=cur_vid.is_empty()>{i18n::SETTINGS_VOICE_DEFAULT}</option>
-                                                    {id_voices.into_iter().map(|vo| {
-                                                        let selected = vo.name == cur_vid;
-                                                        let val = vo.name.clone();
-                                                        view! { <option value=val selected=selected>{vo.label}</option> }
-                                                    }).collect_view()}
-                                                </select>
-                                                <button
-                                                    type="button"
-                                                    class="btn btn-secondary btn-sm"
-                                                    style="flex:0 0 auto;width:auto;padding:0 14px;"
-                                                    on:click=move |_| {
-                                                        platform::haptic_tap();
-                                                        let v = vid_test.clone();
-                                                        let id_r = commute_id_rate_untracked();
-                                                        spawn_local(async move {
-                                                            platform::commute_test_voice("id-ID", &v, i18n::VOICE_SAMPLE_ID, id_r).await;
-                                                        });
-                                                    }
-                                                >{i18n::SETTINGS_VOICE_TEST}</button>
-                                            </div>
-                                        </div>
-                                        })}
-                                    }
-                                }
                             {
                                 let n_on = notif_enabled();
                                 let n_time = notif_time();
@@ -6814,6 +6678,150 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         })}
                                 }
                             }
+                            </div>
+
+                            <div class="eyebrow">{i18n::SETTINGS_SECTION_OTHER}</div>
+                            <div class="setting-group">
+                                {
+                                    let fold = settings_fold.get();
+                                    let theme_summary = match cur_theme.as_str() {
+                                        "auto" => i18n::SETTINGS_THEME_AUTO,
+                                        "dusk" => i18n::SETTINGS_THEME_DUSK,
+                                        _ => i18n::SETTINGS_THEME_WASHI,
+                                    };
+                                    let theme_btn = |value: &'static str, label: &'static str| {
+                                        let on = theme_summary == label;
+                                        view! {
+                                            <button
+                                                aria-pressed=if on { "true" } else { "false" }
+                                                class=if on { "seg-btn active" } else { "seg-btn" }
+                                                on:click=move |_| update_setting("theme", value.into())
+                                            >{label}</button>
+                                        }
+                                    };
+                                    view! {
+                                        {fold_row(i18n::SETTINGS_SECTION_LOOK, theme_summary.to_string(), "look", fold, set_settings_fold)}
+                                        {(fold == "look").then(|| view! {
+                                            <div class="setting-block">
+                                                <div class="seg-group">
+                                                    {theme_btn("auto", i18n::SETTINGS_THEME_AUTO)}
+                                                    {theme_btn("washi", i18n::SETTINGS_THEME_WASHI)}
+                                                    {theme_btn("dusk", i18n::SETTINGS_THEME_DUSK)}
+                                                </div>
+                                            </div>
+                                        })}
+                                    }
+                                }
+                                {
+                                    let cat = voice_catalog.get();
+                                    let cur_vjp = tts_voice_jp();
+                                    let cur_vid = tts_voice_id();
+                                    let fold = settings_fold.get();
+                                    let voice_summary = if cur_vjp.is_empty() && cur_vid.is_empty() {
+                                        i18n::SETTINGS_VOICE_DEFAULT
+                                    } else {
+                                        i18n::SETTINGS_VOICE_CUSTOM
+                                    };
+                                    let jp_voices = platform::tidy_voices(&cat.jp, &cur_vjp);
+                                    let id_voices = platform::tidy_voices(&cat.id, &cur_vid);
+                                    let vjp_test = cur_vjp.clone();
+                                    let vid_test = cur_vid.clone();
+                                    view! {
+                                        {fold_row(i18n::SETTINGS_PICK_VOICE, voice_summary.to_string(), "voice", fold, set_settings_fold)}
+                                        {(fold == "voice").then(|| view! {
+                                        <div class="setting-block">
+                                            <div class="setting-lbl">{i18n::SETTINGS_VOICE_JP}</div>
+                                            <div class="ai-btn-row">
+                                                <select
+                                                    class="field-input"
+                                                    style="flex:1;min-width:0;"
+                                                    on:change=move |ev| {
+                                                        let val = event_target_value(&ev);
+                                                        update_setting("tts_voice_jp", val.clone());
+                                                        platform::tts_set_preferred_voice_jp(&val);
+                                                        if commute_state.get_untracked().active {
+                                                            let r = commute_rate.get_untracked();
+                                                            let id_r = commute_id_rate_untracked();
+                                                            let p = commute_pause_ms.get_untracked();
+                                                            let rep = commute_repeat_jp.get_untracked();
+                                                            let ex = commute_include_ex.get_untracked();
+                                                            let tm = commute_timer_min.get_untracked();
+                                                            let vid_now = tts_voice_id_untracked();
+                                                            spawn_local(async move {
+                                                                platform::commute_update_config(r, id_r, p, rep, ex, tm, &val, &vid_now).await;
+                                                            });
+                                                        }
+                                                    }
+                                                >
+                                                    <option value="" selected=cur_vjp.is_empty()>{i18n::SETTINGS_VOICE_DEFAULT}</option>
+                                                    {jp_voices.into_iter().map(|vo| {
+                                                        let selected = vo.name == cur_vjp;
+                                                        let val = vo.name.clone();
+                                                        view! { <option value=val selected=selected>{vo.label}</option> }
+                                                    }).collect_view()}
+                                                </select>
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-secondary btn-sm"
+                                                    style="flex:0 0 auto;width:auto;padding:0 14px;"
+                                                    on:click=move |_| {
+                                                        platform::haptic_tap();
+                                                        let v = vjp_test.clone();
+                                                        spawn_local(async move {
+                                                            platform::commute_test_voice("ja-JP", &v, i18n::VOICE_SAMPLE_JA, 1.0).await;
+                                                        });
+                                                    }
+                                                >{i18n::SETTINGS_VOICE_TEST}</button>
+                                            </div>
+                                        </div>
+                                        <div class="setting-block">
+                                            <div class="setting-lbl">{i18n::SETTINGS_VOICE_ID}</div>
+                                            <div class="ai-btn-row">
+                                                <select
+                                                    class="field-input"
+                                                    style="flex:1;min-width:0;"
+                                                    on:change=move |ev| {
+                                                        let val = event_target_value(&ev);
+                                                        update_setting("tts_voice_id", val.clone());
+                                                        if commute_state.get_untracked().active {
+                                                            let r = commute_rate.get_untracked();
+                                                            let id_r = commute_id_rate_untracked();
+                                                            let p = commute_pause_ms.get_untracked();
+                                                            let rep = commute_repeat_jp.get_untracked();
+                                                            let ex = commute_include_ex.get_untracked();
+                                                            let tm = commute_timer_min.get_untracked();
+                                                            let vjp_now = tts_voice_jp_untracked();
+                                                            spawn_local(async move {
+                                                                platform::commute_update_config(r, id_r, p, rep, ex, tm, &vjp_now, &val).await;
+                                                            });
+                                                        }
+                                                    }
+                                                >
+                                                    <option value="" selected=cur_vid.is_empty()>{i18n::SETTINGS_VOICE_DEFAULT}</option>
+                                                    {id_voices.into_iter().map(|vo| {
+                                                        let selected = vo.name == cur_vid;
+                                                        let val = vo.name.clone();
+                                                        view! { <option value=val selected=selected>{vo.label}</option> }
+                                                    }).collect_view()}
+                                                </select>
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-secondary btn-sm"
+                                                    style="flex:0 0 auto;width:auto;padding:0 14px;"
+                                                    on:click=move |_| {
+                                                        platform::haptic_tap();
+                                                        let v = vid_test.clone();
+                                                        let id_r = commute_id_rate_untracked();
+                                                        spawn_local(async move {
+                                                            platform::commute_test_voice("id-ID", &v, i18n::VOICE_SAMPLE_ID, id_r).await;
+                                                        });
+                                                    }
+                                                >{i18n::SETTINGS_VOICE_TEST}</button>
+                                            </div>
+                                        </div>
+                                        })}
+                                    }
+                                }
                             </div>
 
                             {
@@ -7251,7 +7259,6 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                     let cur_id_rate = commute_id_rate();
 
                     let voice_ok = voices.jp_offline && voices.id_offline;
-                    let voice_lbl = i18n::offline_voices(if voices.jp_offline { "✓" } else { "⚠" }, if voices.id_offline { "✓" } else { "⚠" });
 
                     view! {
                         <header class="app-bar">
@@ -7265,21 +7272,11 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 {if cst.active && cst.total > 0 {
                                     format!("{} / {}", cst.index + 1, cst.total)
                                 } else {
-                                    i18n::word_count(preview_len)
+                                    i18n::card_count(preview_len)
                                 }}
                             </span>
                         </header>
                         <main class="content">
-                            <div class="row-between">
-                                <span class=if voice_ok { "notif-status-pill skipped" } else { "notif-status-pill active" }>
-                                    {voice_lbl}
-                                </span>
-                                {(!voice_ok).then(|| view! {
-                                    <button class="btn-ghost-sm" on:click=move |_| {
-                                        spawn_local(async move { platform::commute_open_tts_settings().await; });
-                                    }>{i18n::COMMUTE_DOWNLOAD_VOICE}</button>
-                                })}
-                            </div>
 
                             <div class="card hero-card commute-hero">
                                 <div class="commute-phase-pill">{phase_lbl}</div>
@@ -7389,19 +7386,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
 
                             {
                                 let opts_open = commute_opts_open.get();
-                                let jp_r_lbl = if (cur_rate - 0.85).abs() < 0.05 {
-                                    "0.85x"
-                                } else if (cur_rate - 1.2).abs() < 0.05 {
-                                    "1.2x"
-                                } else {
-                                    "1.0x"
-                                };
-                                let pause_lbl = if cur_pause == 2500 {
-                                    "2.5d".to_string()
-                                } else {
-                                    format!("{}d", cur_pause / 1000)
-                                };
-                                let summary_lbl = i18n::commute_options_summary(jp_r_lbl, cur_id_rate, &pause_lbl);
+                                let summary_lbl = i18n::commute_options_summary(cur_rate, cur_id_rate, cur_pause);
                                 view! {
                                     <div class="setting-group">
                                         <button class="setting-row" on:click=move |_| {
@@ -7519,6 +7504,18 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     </div>
                                 }
                             }
+                            <div class="setting-group">
+                                <button
+                                    class="setting-row"
+                                    disabled=voice_ok
+                                    on:click=move |_| {
+                                        spawn_local(async move { platform::commute_open_tts_settings().await; });
+                                    }
+                                >
+                                    <span>{i18n::COMMUTE_VOICE_ROW}</span>
+                                    <span class="setting-val">{if voice_ok { i18n::COMMUTE_VOICE_READY } else { i18n::COMMUTE_DOWNLOAD_VOICE }}</span>
+                                </button>
+                            </div>
                         </main>
                     }.into_any()
                 }
@@ -7676,12 +7673,6 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                         i18n::KNOWN_ONE_TITLE.to_string(),
                         i18n::KNOWN_ONE_BODY.to_string(),
                         i18n::DETAIL_MARK_KNOWN.to_string(),
-                        false,
-                    ),
-                    KnownConfirmAction::MarkNext(..) => (
-                        i18n::KNOWN_ONE_TITLE.to_string(),
-                        i18n::KNOWN_ONE_BODY.to_string(),
-                        i18n::DRILL_KNOWN_NEXT.to_string(),
                         false,
                     ),
                     KnownConfirmAction::Mark(g) => (
@@ -7894,7 +7885,8 @@ input, textarea, .selectable { -webkit-user-select: text; user-select: text; -we
 .mod-row:first-child { border-top: 0; }
 .mod-row .t { font-size: 15px; font-weight: 600; }
 .mod-row .s { font-size: 13px; color: var(--muted); margin-top: 2px; }
-.mod-row .go { font-size: 14px; font-weight: 600; color: var(--accent-text); }
+.mod-row .go { font-size: 14px; font-weight: 600; color: var(--accent-text); white-space: nowrap; }
+.mod-fold > .mod-row:first-child { border-top: 1px solid var(--border); }
 .mod-row.weak .t, .mod-row.weak .go { color: var(--weak); }
 .weak-hero { text-align: center; padding: 4px 0 0; }
 .weak-term { font-size: 56px; line-height: 1.2; font-weight: 500; color: var(--accent-text); }
@@ -8150,7 +8142,9 @@ button.particle-sentence { background: transparent; border: 0; padding: 0; }
 .note-area:focus { border-color: var(--indicator); }
 .note-count { text-align: right; margin-top: 4px; }
 .furi-tap-box { cursor: pointer; padding: 11px 12px 9px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); line-height: 1.9; overflow-wrap: anywhere; }
-.particle-card { display: flex; flex-direction: column; border-bottom: 1px solid var(--border); }
+.particle-card { display: block; border-bottom: 1px solid var(--border); }
+.particle-card > summary { cursor: pointer; list-style: none; min-height: 44px; }
+.particle-card > summary::-webkit-details-marker { display: none; }
 .particle-glyph { flex: 0 0 auto; min-width: 32px; font-size: 28px; font-weight: 700; line-height: 1.25; color: var(--accent-text); }
 .particle-sentence { font-size: 22px; font-weight: 500; line-height: 2; margin: 8px 0 2px; overflow-wrap: anywhere; }
 .particle-sentence.tappable { cursor: pointer; }

@@ -17,14 +17,15 @@ pub const KANA_KATA: &str = "Katakana";
 
 // Browse & Card Detail
 pub const BROWSE_TITLE: &str = "Telusuri";
-pub const BROWSE_SEARCH_PLACEHOLDER: &str = "Cari kata, bacaan, romaji, arti…";
+pub const BROWSE_SEARCH_PLACEHOLDER: &str = "Cari kata, bacaan, romaji, arti";
 pub const BROWSE_FILTER_ALL: &str = "Semua";
 pub const BROWSE_FILTER_LEECH: &str = "Lemah";
 pub const BROWSE_LOAD_MORE: &str = "Muat 50 kartu lagi";
 pub const BROWSE_EMPTY_LEECH: &str =
     "Belum ada kartu lemah. Kartu yang sering salah muncul di sini.";
 pub const BROWSE_EMPTY: &str = "Tidak ada kartu yang cocok. Coba kata atau arti lain.";
-pub const DETAIL_TITLE: &str = "Detail Kartu";
+pub const DETAIL_TITLE: &str = "Kartu";
+pub const DETAIL_TITLE_KANJI: &str = "Kanji";
 pub const DETAIL_MEANING: &str = "Arti";
 pub const DETAIL_RESET_DUE: &str = "Ulangi di sesi berikutnya";
 pub const DETAIL_RESET_DUE_OK: &str = "Kartu akan muncul lagi di sesi berikutnya.";
@@ -32,7 +33,7 @@ pub const DETAIL_MARK_KNOWN: &str = "Tandai hafal";
 pub const DETAIL_UNMARK_KNOWN: &str = "Batalkan hafal";
 pub const DETAIL_MARKED_OK: &str = "Kartu ditandai hafal.";
 pub const DETAIL_UNMARKED_OK: &str = "Tanda hafal dibatalkan. Kartu kembali jadi kartu baru.";
-pub const SETTINGS_NOTIF_ENABLE: &str = "Aktifkan pengingat harian";
+pub const SETTINGS_NOTIF_ENABLE: &str = "Pengingat harian";
 pub const SETTINGS_NOTIF_TIME: &str = "Jam pengingat";
 pub const SETTINGS_NOTIF_DAYS: &str = "Hari aktif";
 pub const SETTINGS_NOTIF_MSG: &str = "Pesan pengingat";
@@ -121,7 +122,7 @@ pub const DRILL_RECALL_HINT: &str = "Jawab dalam hati dulu";
 pub const INS_MEANING: &str = "Apa artinya?";
 pub const INS_PICK_KANJI: &str = "Mana kanjinya?";
 pub const INS_PICK_TERM: &str = "Mana katanya?";
-pub const INS_READING: &str = "Bagaimana cara bacanya?";
+pub const INS_READING: &str = "Bagaimana cara membacanya?";
 pub const INS_WORD_READING: &str = "Bagaimana cara baca seluruh kata ini?";
 pub const INS_CLOZE: &str = "Kata apa yang hilang?";
 pub const INS_PARTICLE: &str = "Partikel apa yang hilang?";
@@ -150,21 +151,20 @@ pub const DRILL_EXAMPLE_EYEBROW: &str = "Contoh kalimat";
 pub const DRILL_NOTE_EYEBROW: &str = "Catatan";
 
 // Summary screen
-pub const SUMMARY_TITLE: &str = "Ringkasan sesi";
+pub const SUMMARY_TITLE: &str = "Ringkasan";
 pub const SUMMARY_MISSED_HEADER: &str = "Perlu diulang";
-pub const SUMMARY_BACK_HOME: &str = "Kembali ke Beranda";
 pub const SUMMARY_START_AGAIN: &str = "Mulai sesi baru";
 
 // Settings screen
 pub const SETTINGS_TITLE: &str = "Pengaturan";
-pub const SETTINGS_PICK_VOICE: &str = "Pilih suara";
+pub const SETTINGS_PICK_VOICE: &str = "Suara";
 pub const SETTINGS_VOICE_JP: &str = "Suara Jepang (Drill & Motor)";
 pub const SETTINGS_VOICE_ID: &str = "Suara Indonesia (Mode Motor)";
-pub const SETTINGS_VOICE_DEFAULT: &str = "Default HP";
+pub const SETTINGS_VOICE_DEFAULT: &str = "Bawaan HP";
 pub const SETTINGS_VOICE_CUSTOM: &str = "Diatur";
 pub const SETTINGS_VOICE_TEST: &str = "Tes";
 pub const SETTINGS_NOTIF_SCHEDULE: &str = "Jadwal pengingat";
-pub const SETTINGS_DATA: &str = "Data & backup";
+pub const SETTINGS_DATA: &str = "Data dan backup";
 pub const SETTINGS_ABOUT: &str = "Tentang";
 pub const SETTINGS_FOLD_OPEN: &str = "Buka";
 pub const SETTINGS_FOLD_CLOSE: &str = "Tutup ▴";
@@ -182,7 +182,7 @@ pub const SETTINGS_EXAM_CHANGE: &str = "Ubah";
 pub const SETTINGS_SECTION_LOOK: &str = "Tampilan";
 pub const SETTINGS_NEW_PER_DAY: &str = "Kartu baru per hari";
 pub const SETTINGS_SESSION_SIZE: &str = "Soal per sesi";
-pub const SETTINGS_THEME: &str = "Tema warna";
+pub const SETTINGS_SECTION_OTHER: &str = "Lainnya";
 pub const SETTINGS_THEME_AUTO: &str = "Ikuti HP";
 pub const SETTINGS_THEME_WASHI: &str = "Terang";
 pub const SETTINGS_THEME_DUSK: &str = "Gelap";
@@ -226,7 +226,7 @@ pub const CSV_PREVIEW_EYEBROW: &str = "Pratinjau";
 pub const CSV_CANCEL: &str = "Batal";
 pub const CSV_DONE_TITLE: &str = "Impor selesai";
 pub const CSV_DONE_SUB: &str = "Kartu tersimpan di HP. Progres lama tetap utuh.";
-pub const CSV_DONE_START: &str = "Latihan sekarang";
+pub const CSV_DONE_START: &str = "Mulai latihan";
 
 // Beranda (v0.10.0)
 pub const HOME_RESUME_EYEBROW_BTN: &str = "Lanjutkan sesi";
@@ -249,10 +249,10 @@ pub const PROGRESS_EMPTY_SUB: &str =
 pub const WEEKDAYS_SHORT: [&str; 7] = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
 pub fn streak_label(days: u32) -> String {
-    format!("{days} hari beruntun")
+    format!("{days} hari berturut")
 }
 pub fn streak_chip(days: u32) -> String {
-    format!("{days} hari")
+    format!("{days} hari berturut")
 }
 pub fn streak_best(days: u32, best: u32) -> String {
     format!("{days} hari berturut · terbaik {best}")
@@ -307,7 +307,7 @@ pub const PACK_ERROR_TITLE: &str = "Berkas tidak dikenali";
 pub const INTRO_NEW_CARD: &str = "Kartu baru";
 pub const INTRO_READING: &str = "Bacaan";
 pub const INTRO_EXAMPLE: &str = "Contoh";
-pub const INTRO_STORY_EMPTY: &str = "Belum ada. Kamu bisa menulisnya di Detail kartu.";
+pub const INTRO_STORY_EMPTY: &str = "Belum ada. Tulis dengan kata-katamu sendiri.";
 pub const INTRO_TEST: &str = "Uji kartu ini";
 pub fn intro_counter(n: usize, of: usize) -> String {
     format!("{n} dari {of}")
@@ -341,7 +341,7 @@ pub fn route_days(days: i64) -> String {
     if days <= 0 {
         "Hari ujian".to_string()
     } else {
-        format!("{days} hari")
+        format!("{days} hari berturut")
     }
 }
 pub fn route_need(per_day: usize) -> String {
@@ -478,7 +478,7 @@ pub const KANJI_STORY_N4: &str = "Cerita AI kanji N4";
 pub const KANJI_STORY_ALL: &str = "Cerita AI semua kanji";
 pub const KANJI_FILTER_ALL: &str = "Semua 307";
 pub const AI_STORY_REGENERATE: &str = "Buat ulang cerita AI";
-pub const PARTICLE_EYEBROW: &str = "Tata bahasa N5 · kalimat rumpang";
+pub const PARTICLE_EYEBROW: &str = "Partikel N5";
 pub const PARTICLE_CTA: &str = "Latih partikel";
 pub const PARTICLE_AI_ROW: &str = "Buat soal baru dengan AI";
 pub const PARTICLE_AI_ROW_SUB: &str = "Kalimat baru dari kata yang sudah kamu pelajari";
@@ -492,7 +492,7 @@ pub const PARTICLE_AI_EYEBROW: &str = "Soal partikel baru (DeepSeek)";
 pub const PARTICLE_AI_FOCUS_PLACEHOLDER: &str = "Fokus opsional (mis. に vs で, を, waktu)…";
 pub const PARTICLE_AI_BUSY: &str = "Membuat soal AI…";
 pub const PARTICLE_AI_SUBMIT: &str = "Buat & simpan";
-pub const PARTICLE_GUIDE_EYEBROW: &str = "Panduan 12 partikel inti N5";
+pub const PARTICLE_GUIDE_EYEBROW: &str = "Panduan 12 partikel N5";
 pub const LESSON_CTA: &str = "Latih bab ini";
 pub fn lesson_name(num: impl Display) -> String {
     format!("Pelajaran {num}")
@@ -541,7 +541,6 @@ pub const FURIGANA_HINT_SMART: &str =
 pub const FURIGANA_HINT_TAP: &str = "Ketuk kalimat untuk melihat furigana.";
 pub const ACTION_CLOSE: &str = "Tutup";
 pub const AI_STORY_BUSY: &str = "Membuat cerita AI…";
-pub const DRILL_KNOWN_NEXT: &str = "Hafal & lanjut ›";
 pub const DRILL_TARGET_KANJI: &str = "Kanji target";
 pub const DRILL_PARTICLE_BADGE: &str = "Partikel N5";
 pub const DRILL_PARTICLE_NOTE: &str = "Catatan partikel";
@@ -600,13 +599,12 @@ pub const ACTION_PREVIOUS: &str = "Sebelumnya";
 pub const ACTION_NEXT: &str = "Berikutnya";
 pub const COMMUTE_STOP: &str = "⏹ Stop";
 pub const COMMUTE_FROM_START: &str = "Mulai dari #1";
-pub const COMMUTE_BACKGROUND_NOTE: &str =
-    "Tetap jalan saat layar mati dan bisa dikendalikan dari intercom helm.";
-pub const COMMUTE_SOURCE: &str = "Sumber playlist";
+pub const COMMUTE_BACKGROUND_NOTE: &str = "Layar boleh mati. Kendalikan dari tombol intercom helm.";
+pub const COMMUTE_SOURCE: &str = "Sumber";
 pub const COMMUTE_SOURCE_LEARNED: &str = "Dipelajari";
-pub const COMMUTE_SOURCE_LESSON: &str = "Per Bab";
+pub const COMMUTE_SOURCE_LESSON: &str = "Per bab";
 pub const COMMUTE_SOURCE_LEECH: &str = "Lemah";
-pub const COMMUTE_OPTIONS: &str = "Atur audio & timer";
+pub const COMMUTE_OPTIONS: &str = "Audio dan jeda";
 pub const COMMUTE_RATE_JA: &str = "Kecepatan suara Jepang";
 pub const COMMUTE_RATE_ID: &str = "Kecepatan suara Indonesia";
 pub const COMMUTE_PAUSE: &str = "Jeda untuk menirukan";
@@ -731,10 +729,10 @@ pub fn kanji_story_missing(count: impl Display) -> String {
     format!("Cerita AI kanji ({count})")
 }
 pub fn particle_bank_with_ai(total: impl Display, custom: impl Display) -> String {
-    format!("{total} soal isi partikel (36 bawaan + {custom} dari AI)")
+    format!("{total} soal isi partikel dalam kalimat (36 bawaan, {custom} dari AI).")
 }
 pub fn particle_bank(total: impl Display) -> String {
-    format!("{total} soal isi partikel")
+    format!("{total} soal isi partikel dalam kalimat.")
 }
 pub fn particle_reading(romaji: impl Display) -> String {
     format!("dibaca {romaji}")
@@ -761,7 +759,7 @@ pub fn unmark_known_count(count: impl Display) -> String {
     format!("Batalkan hafal ({count})")
 }
 pub fn review_totals(reviews: impl Display, wrong: impl Display) -> String {
-    format!("{reviews}× dilatih · {wrong}× salah")
+    format!("Dilatih {reviews} kali, salah {wrong} kali")
 }
 pub fn retention_line(retention: impl Display, stability: impl Display) -> String {
     format!("Peluang masih ingat {retention}% · tahan {stability:.1} hari")
@@ -773,7 +771,7 @@ pub fn score_line(correct: impl Display, total: impl Display) -> String {
     format!("{correct} dari {total} benar")
 }
 pub fn retry_wrong(count: impl Display) -> String {
-    format!("Ulangi {count} yang salah")
+    format!("Ulangi {count} kartu salah")
 }
 pub fn csv_card_summary(count: impl Display) -> String {
     format!("{count} kartu CSV")
@@ -787,12 +785,6 @@ pub fn csv_delete_confirm(count: impl Display) -> String {
 pub fn err_commute_start(e: impl Display) -> String {
     format!("Gagal memulai Mode Motor: {e}")
 }
-pub fn offline_voices(ja: impl Display, id: impl Display) -> String {
-    format!("Suara offline: Jepang {ja} · Indonesia {id}")
-}
-pub fn word_count(count: impl Display) -> String {
-    format!("{count} kata")
-}
 pub fn commute_heard(count: impl Display) -> String {
     format!("Sudah didengar: {count} kartu (minimal 5 untuk menjaga streak)")
 }
@@ -800,11 +792,12 @@ pub fn commute_resume_from(number: impl Display) -> String {
     format!("Lanjut dari kata #{number}")
 }
 pub fn commute_options_summary(
-    ja_rate: impl Display,
-    id_rate: impl Display,
-    pause: impl Display,
+    ja_rate: impl Into<f64>,
+    id_rate: impl Into<f64>,
+    pause_ms: impl Into<f64>,
 ) -> String {
-    format!("{ja_rate} JP · {id_rate:.1}x ID · {pause} ▾")
+    let (ja, id, pause) = (ja_rate.into(), id_rate.into(), pause_ms.into() / 1000.0);
+    format!("{ja:.1}× JP · {id:.1}× ID · {pause:.1} dtk ▾").replace('.', ",")
 }
 pub fn csv_draft_summary(kb: impl Display, rows: impl Display, lessons: impl Display) -> String {
     format!("{kb} KB · {rows} baris data · {lessons} pelajaran")
@@ -906,8 +899,8 @@ pub fn confused_pair(card: &str, other: &str) -> String {
 pub const COMMUTE_QUIZ: &str = "Tanya jawab (arti dulu)";
 pub const COMMUTE_FOLLOW_LABEL: &str = "Cara putar";
 pub const COMMUTE_FOLLOW_OFF: &str = "Dengar saja";
-pub const COMMUTE_FOLLOW_ON: &str = "Ikut bacaan";
-pub const COMMUTE_FOLLOW_HINT: &str = "Ikut bacaan hanya disarankan saat berhenti.";
+pub const COMMUTE_FOLLOW_ON: &str = "Ikut bacakan";
+pub const COMMUTE_FOLLOW_HINT: &str = "Ikut bacakan hanya disarankan saat berhenti.";
 pub const COMMUTE_PHASE_ASK: &str = "Memutar pertanyaan";
 pub const COMMUTE_PHASE_ANSWER: &str = "Giliranmu menjawab";
 pub const COMMUTE_QUIZ_HIDDEN: &str = "Apa bahasa Jepangnya?";
@@ -989,6 +982,19 @@ pub fn guide_range(first: char, last: char) -> String {
 }
 pub fn missed_confused(meaning: &str, other: &str) -> String {
     format!("{meaning} · tertukar dengan {other}")
+}
+
+pub const COMMUTE_VOICE_ROW: &str = "Suara offline";
+pub const COMMUTE_VOICE_READY: &str = "Jepang, Indonesia";
+pub const LESSON_HELP_ROW: &str = "Bantuan AI";
+pub fn lesson_help_sub(words: usize) -> String {
+    format!(
+        "Tambah kartu, buat cerita untuk {} kata di pelajaran ini",
+        fmt_num(words)
+    )
+}
+pub fn position_of(position: usize, total: usize) -> String {
+    format!("{position} dari {total}")
 }
 
 #[cfg(test)]
