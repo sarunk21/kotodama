@@ -79,7 +79,7 @@ pub const DRILL_TYPING_PLACEHOLDER: &str = "Ketik romaji (mis. gakusei)…";
 pub const DRILL_TYPING_HINT: &str = "Ketik nn untuk ん dan huruf ganda untuk っ.";
 pub const DRILL_TYPING_SUBMIT: &str = "Periksa jawaban";
 pub const DRILL_SHOW_MCQ: &str = "Tampilkan 4 pilihan";
-pub const DETAIL_COMPONENTS_EYEBROW: &str = "Komponen kanji";
+pub const DETAIL_COMPONENTS_EYEBROW: &str = "Komponen";
 pub const LESSON_AI_SAVE: &str = "Simpan ke bab";
 pub const LESSON_AI_SAVED_OK: &str = "Kartu tersimpan di bab ini dan bisa dilatih tanpa internet.";
 pub const DETAIL_AI_MNEMONIC_BTN: &str = "Buatkan cerita (AI)";
@@ -303,6 +303,34 @@ pub fn weak_note_title(wrong: u32) -> String {
     format!("{wrong} kali salah")
 }
 pub const DETAIL_NAV_LABEL: &str = "Pindah kartu";
+pub const KANJI_KUN: &str = "Kun";
+pub const KANJI_ON: &str = "On";
+pub const KANJI_STROKES: &str = "Goresan";
+pub const KANJI_ALIKE_GO: &str = "Bandingkan";
+pub const KANJI_ALIKE_CONFUSED: &str = "Pernah tertukar dengan kanji ini";
+pub const KANJI_STORY_EMPTY: &str = "Belum ada cerita. Tulis dengan kata-katamu sendiri.";
+pub const KANJI_STORY_EDIT: &str = "Ubah cerita";
+pub const KANJI_BUILTIN_SUB: &str = "Gambaran arti dan cara ingat bacaan";
+pub fn kanji_number(order: u32, total: usize) -> String {
+    format!("#{order} dari {total}")
+}
+pub fn strokes_radical(strokes: i32, radical: &str) -> String {
+    format!("{strokes} · radikal {radical}")
+}
+pub fn kanji_alike_title(term: &str, meaning: &str) -> String {
+    format!("{term} {meaning}")
+}
+pub fn kanji_alike_part(glyph: &str, name: &str) -> String {
+    format!("Mirip, bedanya di {glyph}: {name}")
+}
+pub fn weak_note_confused(wrong: u32, other: &str) -> String {
+    format!("{wrong} kali salah, terakhir tertukar dengan {other}")
+}
+pub fn weak_note_pair_body(term: &str, other: &str) -> String {
+    format!(
+        "Ulangan yang sama belum menolong. Tulis cerita pendek yang membedakan {term} dari {other}."
+    )
+}
 pub const PACK_ERROR_TITLE: &str = "Berkas tidak dikenali";
 pub const INTRO_NEW_CARD: &str = "Kartu baru";
 pub const INTRO_READING: &str = "Bacaan";
@@ -341,7 +369,7 @@ pub fn route_days(days: i64) -> String {
     if days <= 0 {
         "Hari ujian".to_string()
     } else {
-        format!("{days} hari berturut")
+        format!("{days} hari")
     }
 }
 pub fn route_need(per_day: usize) -> String {
@@ -365,8 +393,11 @@ pub fn today_date(weekday: usize, day: u32, month: u32) -> String {
         .unwrap_or("");
     format!("{w}, {day} {m}")
 }
-pub fn today_load(ready: usize, due: usize, new: usize, minutes: u32) -> String {
-    format!("{ready} kartu: {due} ulangan, {new} baru. Sekitar {minutes} menit.")
+pub fn today_count(ready: usize) -> String {
+    format!("{ready} kartu")
+}
+pub fn today_load(due: usize, new: usize, minutes: u32) -> String {
+    format!(": {due} ulangan, {new} baru. Sekitar {minutes} menit.")
 }
 pub fn today_done_detail(answers: usize) -> String {
     format!("{answers} jawaban hari ini.")

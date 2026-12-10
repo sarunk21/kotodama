@@ -88,14 +88,14 @@ Modul datar: garis 1 px, sudut 10 px, tanpa bayangan. Ilustrasi garis hanya lima
 | `03` | `03 Drill — Umpan Balik` | Banner *Belum tepat*, *Jawaban* dan *Pilihanmu* berdampingan, contoh kalimat, baris *Cerita Saya*, tombol *Lanjut* |
 | `04` | `04 Ringkasan Sesi` | *Ringkasan*: skor, waktu, bar per jenis, daftar *Perlu diulang* (dengan *tertukar dengan*), perkiraan besok, *Ulangi N kartu salah* dan *Ke Beranda* |
 | `05` | `05 Telusuri` | Pencarian, 6 filter, kata panduan + *urut bacaan*, daftar datar (istilah + arti, tahap + 5 kotak); pilih banyak lewat tekan lama |
-| `06` | `06 Detail Kartu` | *Kartu*: papan nama (pita pindah kartu, *N dari M*), arti + contoh, status belajar, kanji di kata ini, baris *Cerita Saya* dan *Bantuan AI*, satu tombol *Tandai hafal* |
+| `06` | `06 Detail Kartu` | *Kartu*: papan nama (pita pindah kartu, *N dari M*), arti + contoh, baris *Cerita Saya* dan *Bantuan AI*, status belajar, kanji di kata ini, satu tombol *Tandai hafal* |
 | `07` | `07 Pengaturan` | Grup *Target* (target ujian, kartu baru per hari), *Sesi* (soal per sesi, bacakan otomatis, pengingat), *Lainnya* (tampilan, suara), lalu lanjutan, AI, data, tentang |
 | `08` | `08 Impor CSV` | Pratinjau parsing RFC 4180 `623` kartu unik, banner peringatan pemakaian pribadi, & pratinjau GUID |
 | `09` | `09 Impor Selesai` | Konfirmasi impor dan tombol *Mulai latihan* |
 | `10` | `10 Mode Motor (Shadowing)` | Kartu diputar + kontrol (80 px / 56 px), *Cara putar* (*Dengar saja* / *Ikut bacakan*), *Sumber*, baris *Audio dan jeda* dan *Suara offline* |
 | `11` | `11 Telusuri — Bab Kotoba` | Papan nama bab, bar tahap + legenda, *Latih bab ini*, baris *Tandai semua hafal* dan *Bantuan AI*, daftar kata |
 | `12` | `12 Telusuri — Partikel N5` | Modul *Partikel N5* (*Latih partikel* + soal AI), baris *Konjugasi* dan *Pola kalimat*, panduan 12 partikel yang bisa dibuka |
-| `13` | `13 Detail Kanji` | *Kanji*: papan nama, arti, komponen, *Cerita Saya* + *Lihat cerita bawaan*, status belajar, satu tombol *Tandai hafal* |
+| `13` | `13 Detail Kanji` | *Kanji* (*#N dari 307*): papan nama berisi arti, *Kun* / *On* / *Goresan*, *Komponen* + kanji mirip (*Bandingkan*), *Cara mengingat* + cerita bawaan, status belajar dengan *Tandai hafal*, tombol bawah *Tulis cerita* |
 | `14` | `14 Drill Kanji — Umpan Balik` | Banner `Belum tepat` + catatan *Kartu ini diulang di akhir sesi (jumlah soal +1)* + Pilihanmu/Jawaban, kartu 2 kolom **`KANJI TERTUKAR · BANDINGKAN`** (`待` vs `持` + `✨ Trik Bedakan (AI)`), **`CONTOH KOTOBA`** tap-to-speak, & CTA `Lanjut` |
 | `15` | `15 Progres` | Jalur per jenis untuk level target, target ujian, retensi 30 hari, jatuh tempo 7 hari |
 | `16` | `16 Telusuri — Kanji` | Segmen level, ringkasan penguasaan + *Latih kanji*, baris aksi, grid 5 kolom berwarna tahap |

@@ -5,6 +5,7 @@ pub mod conjugation;
 pub mod drill;
 pub mod furigana;
 pub mod grammar;
+pub mod kanji;
 pub mod pack;
 pub mod particles;
 pub mod prng;

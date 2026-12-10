@@ -727,11 +727,11 @@ fn flipped_qtype(card: &Card, prev: QType) -> QType {
     }
 }
 
-fn kanji_radical(card: &Card) -> Option<&str> {
+pub(crate) fn kanji_radical(card: &Card) -> Option<&str> {
     card.tags.iter().find_map(|t| t.strip_prefix("radical:"))
 }
 
-fn kanji_strokes(card: &Card) -> Option<i32> {
+pub(crate) fn kanji_strokes(card: &Card) -> Option<i32> {
     card.tags
         .iter()
         .find_map(|t| t.strip_prefix("strokes:")?.parse::<i32>().ok())
