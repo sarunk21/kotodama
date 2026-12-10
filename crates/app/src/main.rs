@@ -47,7 +47,7 @@ use leptos::task::spawn_local;
 
 /// A weak card with this many wrong answers is offered a self-written story first (F5).
 const WEAK_NOTE_MIN_WRONG: u32 = 8;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Screen {
@@ -512,6 +512,21 @@ fn fold_row(
     }
 }
 
+/// Sort key for the dictionary-style list: kana only, in hiragana, so okurigana marks such as
+/// "-こ.む" do not count. Entries without kana sort last.
+fn reading_sort_key(reading: &str, term: &str) -> (bool, String) {
+    let source = if reading.is_empty() { term } else { reading };
+    let key: String = source
+        .chars()
+        .map(|c| match c {
+            '\u{30a1}'..='\u{30f6}' => char::from_u32(u32::from(c) - 0x60).unwrap_or(c),
+            _ => c,
+        })
+        .filter(|c| matches!(c, '\u{3041}'..='\u{3096}' | 'ー'))
+        .collect();
+    (key.is_empty(), key)
+}
+
 #[component]
 fn App() -> impl IntoView {
     let initial_seed: Vec<Card> = load_kana_seed().unwrap_or_default();
@@ -561,6 +576,15 @@ fn App() -> impl IntoView {
     let (browse_limit, set_browse_limit) = signal(50_usize);
     let (select_mode, set_select_mode) = signal(false);
     let (selected_guids, set_selected_guids) = signal(HashSet::<String>::new());
+    // Long press (Android fires `contextmenu`), right click or the Menu key starts multi-select.
+    let long_select = move |ev: leptos::ev::MouseEvent, guid: String| {
+        ev.prevent_default();
+        platform::haptic_tap();
+        set_select_mode.set(true);
+        set_selected_guids.update(|s| {
+            s.insert(guid);
+        });
+    };
     let (known_confirm, set_known_confirm) = signal(Option::<KnownConfirmAction>::None);
     let (notif_msg_input, set_notif_msg_input) = signal(String::new());
     let (detail_stack, set_detail_stack) = signal(Vec::<String>::new());
@@ -574,6 +598,9 @@ fn App() -> impl IntoView {
     // Weak-card story prompt (T4.7, I8): guid of the card being offered, once per app run.
     let (weak_prompt, set_weak_prompt) = signal(Option::<(String, u32)>::None);
     let (weak_dismissed, set_weak_dismissed) = signal(HashSet::<String>::new());
+    // (session id, card guid) -> the word picked instead, for the summary of that session.
+    let (session_confused, set_session_confused) =
+        signal(HashMap::<(String, String), String>::new());
     let (free_count, set_free_count) = signal(10_usize);
     let (free_listen, set_free_listen) = signal(false);
     let (free_weak, set_free_weak) = signal(false);
@@ -2583,6 +2610,10 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
             if let Some(wrong) = confused_with {
                 let key = progress::confused_key(&qu.card_guid);
                 let term = wrong.term.clone();
+                let here = (sess.session_id.clone(), qu.card_guid.clone());
+                set_session_confused.update_untracked(|map| {
+                    map.insert(here, term.clone());
+                });
                 // Untracked: the drill screen must not re-render while feedback is being built.
                 set_settings.update_untracked(|map| {
                     map.insert(key.clone(), term.clone());
@@ -3583,7 +3614,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                     let is_kotoba_lessons =
                         bf == BrowseFilter::Kotoba && q_lower.is_empty() && sel_lesson.is_none();
 
-                    let matched: Vec<(Card, u8, bool, bool)> = all
+                    let mut matched: Vec<(Card, u8, bool, bool)> = all
                         .iter()
                         .filter_map(|c| {
                             let evs = by_card.get(c.guid.as_str()).map(Vec::as_slice).unwrap_or(&[]);
@@ -3652,6 +3683,11 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                         })
                         .collect();
 
+                    // The flat "Semua" list reads like a dictionary, with guide kana above it.
+                    let by_reading = bf == BrowseFilter::All && q_lower.is_empty();
+                    if by_reading {
+                        matched.sort_by_cached_key(|(c, ..)| reading_sort_key(&c.reading_kana, &c.term));
+                    }
                     let total_matched = matched.len();
                     let matched_mast = matched.iter().filter(|(_, _, m, _)| *m).count();
                     let matched_learn = matched
@@ -3711,6 +3747,12 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                         matched.into_iter().take(limit).collect()
                     };
 
+                    let guide = by_reading
+                        .then(|| {
+                            let first = |c: &Card| reading_sort_key(&c.reading_kana, &c.term).1.chars().next();
+                            Some((first(&page_items.first()?.0)?, first(&page_items.last()?.0)?))
+                        })
+                        .flatten();
                     let can_select =
                         !is_kotoba_lessons && bf != BrowseFilter::Particles && !page_items.is_empty();
                     let in_select = select_mode.get() && can_select;
@@ -3778,17 +3820,6 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     </div>
                                     <div class="row-right">
                                         <span class="badge">{browse_badge_lbl}</span>
-                                        {if can_select {
-                                            view! {
-                                                <button class="select-pill" on:click=move |_| {
-                                                    platform::haptic_tap();
-                                                    set_select_mode.set(true);
-                                                    set_selected_guids.set(HashSet::new());
-                                                }>{i18n::BROWSE_SELECT}</button>
-                                            }.into_any()
-                                        } else {
-                                            view! { <span></span> }.into_any()
-                                        }}
                                     </div>
                                 </header>
                             }.into_any()
@@ -3958,8 +3989,9 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                                 base_cls.to_string()
                                                             };
                                                             let cell_ctx = kana_ctx.clone();
+                                                            let g_hold = guid.clone();
                                                             view! {
-                                                                <button class=cls on:click=move |_| {
+                                                                <button class=cls on:contextmenu=move |ev| long_select(ev, g_hold.clone()) on:click=move |_| {
                                                                     if in_select {
                                                                         platform::haptic_tap();
                                                                         let g = guid.clone();
@@ -4108,8 +4140,9 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 base_cls.to_string()
                                             };
                                             let k_cell_ctx = kanji_ctx.clone();
+                                            let g_hold = guid.clone();
                                             view! {
-                                                <button class=cls on:click=move |_| {
+                                                <button class=cls on:contextmenu=move |ev| long_select(ev, g_hold.clone()) on:click=move |_| {
                                                     if in_select {
                                                         platform::haptic_tap();
                                                         let g = guid.clone();
@@ -4539,6 +4572,12 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         view! { <p class="muted-sm empty-line">{empty_msg}</p> }.into_any()
                                     } else {
                                         view! {
+                                            {guide.map(|(a, b)| view! {
+                                                <div class="guide-words">
+                                                    <span lang="ja">{i18n::guide_range(a, b)}</span>
+                                                    <span>{i18n::BROWSE_BY_READING}</span>
+                                                </div>
+                                            })}
                                             <div class="opt-stack">
                                                 {page_items.into_iter().map(|(c, stage, mastered, _leech)| {
                                                     let guid = c.guid.clone();
@@ -4547,8 +4586,9 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                     let tag = c.source_name.clone().unwrap_or_else(|| c.jlpt_display.clone());
                                                     let stage_lbl = if stage == 0 { i18n::STAGE_NEW.to_string() } else if mastered { i18n::STAGE_MASTERED.to_string() } else { i18n::stage_learning(stage) };
                                                     let row_ctx = row_ctx_guids.clone();
+                                                    let g_hold = guid.clone();
                                                     view! {
-                                                        <button class=if is_sel { "card-row row-selected" } else { "card-row" } on:click=move |_| {
+                                                        <button class=if is_sel { "card-row row-selected" } else { "card-row" } on:contextmenu=move |ev| long_select(ev, g_hold.clone()) on:click=move |_| {
                                                             if in_select {
                                                                 platform::haptic_tap();
                                                                 let g = guid.clone();
@@ -4578,7 +4618,6 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                                     </span>
                                                                 </div>
                                                                 {(!tag.starts_with("OpenJLPT") && tag != "N5").then(|| view! { <span class="badge">{tag.clone()}</span> })}
-                                                                {(!in_select).then(|| view! { <span class="muted" inner_html=ICON_CHEVRON></span> })}
                                                             </div>
                                                         </button>
                                                     }
@@ -6222,22 +6261,57 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                     let tz = platform::tz_offset_minutes();
                     let all = all_cards();
                     let revs = reviews.get();
-                    let (n4, _) = progress::exam_target(&settings.get());
-                    let route_sum = |rv: &[ReviewEvent]| {
-                        [Kind::Kana, Kind::Kanji, Kind::Kotoba]
-                            .into_iter()
-                            .map(|k| kind_mastery(&all, rv, k, n4, now, srs_mode()))
-                            .fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
-                    };
-                    let (route_before, route_after, route_total) = match &sess_meta {
+                    let (n4, exam_day) = progress::exam_target(&settings.get());
+                    // The station this session moved most, else the one it drilled most.
+                    let station = match &sess_meta {
                         Some((id, _, _)) if is_srs_summary => {
                             let before_revs: Vec<ReviewEvent> =
                                 revs.iter().filter(|e| &e.session_id != id).cloned().collect();
-                            let (b, t) = route_sum(&before_revs);
-                            let (a, _) = route_sum(&revs);
-                            (b, a, t)
+                            let asked: HashSet<&str> = revs
+                                .iter()
+                                .filter(|e| &e.session_id == id)
+                                .map(|e| e.card_guid.as_str())
+                                .collect();
+                            [Kind::Kana, Kind::Kanji, Kind::Kotoba]
+                                .into_iter()
+                                .filter_map(|k| {
+                                    let n = all
+                                        .iter()
+                                        .filter(|c| c.kind == k && asked.contains(c.guid.as_str()))
+                                        .count();
+                                    let (before, total) =
+                                        kind_mastery(&all, &before_revs, k, n4, now, srs_mode());
+                                    let (after, _) = kind_mastery(&all, &revs, k, n4, now, srs_mode());
+                                    (n > 0 && total > 0).then_some((k, before, after, total, n))
+                                })
+                                .max_by_key(|&(_, before, after, _, n)| (after.saturating_sub(before), n))
                         }
-                        _ => (0, 0, 0),
+                        _ => None,
+                    };
+                    let pace = exam_day.map(|day| {
+                        let per_day = jlpt_plan(&all, &revs, n4, now, tz, day).per_day;
+                        schedule_status(&revs, now, tz, per_day.min(MAX_NEW_PER_DAY))
+                    });
+                    let due_tomorrow = {
+                        let by_card = group_reviews_by_card(&revs);
+                        let limit = local_day_index(now, tz) + 1;
+                        wrong_guids
+                            .iter()
+                            .filter(|g| {
+                                let evs = by_card.get(g.as_str()).map(Vec::as_slice).unwrap_or(&[]);
+                                derive_state_with_mode(evs, now, srs_mode())
+                                    .due_at
+                                    .is_some_and(|d| local_day_index(d, tz) == limit)
+                            })
+                            .count()
+                    };
+                    let mistaken: Vec<Option<String>> = {
+                        let map = session_confused.get_untracked();
+                        let id = sess_meta.as_ref().map(|(id, _, _)| id.clone()).unwrap_or_default();
+                        wrong_guids
+                            .iter()
+                            .map(|g| map.get(&(id.clone(), g.clone())).cloned())
+                            .collect()
                     };
                     let minutes = sess_meta.as_ref().map_or(0, |(id, start, _)| {
                         let end = revs
@@ -6255,7 +6329,6 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                         .copied()
                         .unwrap_or(0) as usize
                         + new_per_day();
-                    let route_pct = (route_after * 100).checked_div(route_total).unwrap_or(0);
 
                     view! {
                         <header class="app-bar">
@@ -6272,10 +6345,28 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 } else {
                                     view! { <div class="muted-sm">{i18n::SUMMARY_FREE_NOTE}</div> }.into_any()
                                 }}
-                                {(is_srs_summary && route_total > 0).then(|| view! {
-                                    <span class="mod-tab score-tab">{i18n::route_title(if n4 { "N4" } else { "N5" })}</span>
-                                    <span class="progress-track"><span class="progress-fill" style=format!("display:block;width:{route_pct}%;")></span></span>
-                                    <div class="muted-sm score-route">{i18n::route_progress(route_before, route_after, route_total)}</div>
+                                {station.map(|(kind, before, after, total, _)| {
+                                    let level = if n4 { "N4" } else { "N5" };
+                                    let name = match kind {
+                                        Kind::Kanji => i18n::route_station(i18n::MODE_KANJI, level),
+                                        Kind::Kotoba => i18n::route_station(i18n::MODE_KOTOBA, level),
+                                        _ => i18n::MODE_KANA.to_string(),
+                                    };
+                                    let pct = |n: usize| n as f64 * 100.0 / total as f64;
+                                    view! {
+                                        <span class="mod-tab score-tab">{name}</span>
+                                        <span class="progress-track score-bar">
+                                            <span class="progress-fill-learning" style=format!("width:{:.2}%;", pct(after))></span>
+                                            <span class="progress-fill" style=format!("display:block;width:{:.2}%;", pct(before.min(after)))></span>
+                                        </span>
+                                        <div class="score-route">
+                                            <span>{i18n::route_progress(before, after, total)}</span>
+                                            {pace.map(|status| match status {
+                                                ScheduleStatus::OnTrack => view! { <span class="ok">{i18n::ROUTE_ON_TRACK}</span> }.into_any(),
+                                                ScheduleStatus::Behind(n) => view! { <span class="late">{i18n::route_behind(n)}</span> }.into_any(),
+                                            })}
+                                        </div>
+                                    }
                                 })}
                             </section>
 
@@ -6285,8 +6376,12 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 view! {
                                     <div class="eyebrow">{format!("{} ({})", i18n::SUMMARY_MISSED_HEADER, wrong_cards.len())}</div>
                                     <div class="card missed-list">
-                                        {wrong_cards.into_iter().map(|(term, reading, meaning)| {
+                                        {wrong_cards.into_iter().zip(mistaken).map(|((term, reading, meaning), other)| {
                                             let sub = extra_reading(&meaning, &reading);
+                                            let meaning = match other {
+                                                Some(other) => i18n::missed_confused(&meaning, &other),
+                                                None => meaning,
+                                            };
                                             view! {
                                                 <div class="missed-row">
                                                     <span class="missed-term" lang="ja">{term}</span>
@@ -6298,7 +6393,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     </div>
                                 }.into_any()
                             }}
-                            {is_srs_summary.then(|| view! { <p class="summary-tomorrow">{i18n::summary_tomorrow(tomorrow)}</p> })}
+                            {is_srs_summary.then(|| view! { <p class="summary-tomorrow">{i18n::summary_tomorrow(tomorrow, due_tomorrow)}</p> })}
                         </main>
                         <div class="footer-cta footer-split">
                             {if wrong_count > 0 && drill_return.get() != Screen::Browse {
@@ -8183,6 +8278,13 @@ body.kb-open .bottom-nav { display: none; }
 .switch.on .switch-knob { transform: translateX(20px); background: var(--on-primary); }
 .score-mod { padding: 18px 16px 16px; text-align: left; }
 .score-mod .progress-track { display: block; margin-top: 6px; }
+.score-bar .progress-fill { background: var(--st2); }
+.score-bar .progress-fill-learning { background: var(--primary); opacity: 1; }
+.score-route { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.score-route .ok { color: var(--ok-text); font-weight: 600; }
+.score-route .late { color: var(--weak); font-weight: 600; }
+.guide-words { display: flex; justify-content: space-between; padding: 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.card-row, .kana-cell { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .score-tab { padding: 14px 0 0; }
 .score-route { margin-top: 6px; }
 .summary-tomorrow { margin: 0; padding: 0 4px; font-size: 13px; color: var(--muted); line-height: 1.45; }
@@ -8342,6 +8444,14 @@ svg.ic-sm { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn reading_sort_key_keeps_kana_only() {
+        use super::reading_sort_key;
+        assert_eq!(reading_sort_key("-こ.む、こ.む", "込").1, "こむこむ");
+        assert_eq!(reading_sort_key("コーヒー", "コーヒー").1, "こーひー");
+        assert!(reading_sort_key("", "OK").0);
+    }
+
     use super::resume_label;
     use crate::i18n;
 

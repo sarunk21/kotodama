@@ -273,8 +273,12 @@ pub fn route_progress(before: usize, after: usize, total: usize) -> String {
         format!("{after} dari {total}")
     }
 }
-pub fn summary_tomorrow(n: usize) -> String {
-    format!("Besok sekitar {n} kartu.")
+pub fn summary_tomorrow(n: usize, missed_back: usize) -> String {
+    if missed_back > 0 {
+        format!("Besok sekitar {n} kartu. {missed_back} kartu di atas ikut masuk.")
+    } else {
+        format!("Besok sekitar {n} kartu.")
+    }
 }
 pub const FREE_TITLE: &str = "Latihan bebas";
 pub const FREE_ROW_SUB: &str = "Pilih jumlah, tipe, dan sumber soal";
@@ -462,7 +466,6 @@ pub const CAB_CANCEL_SELECT: &str = "Batal pilih";
 pub const CAB_UNMARK: &str = "Belum Hafal";
 pub const CAB_RESET_SELECTION: &str = "Reset";
 pub const CAB_SELECT_ALL: &str = "Semua";
-pub const BROWSE_SELECT: &str = "Pilih";
 pub const BROWSE_PARTICLE: &str = "Pola";
 pub const GRAMMAR_EYEBROW: &str = "Konjugasi dan pola kalimat";
 pub const GRAMMAR_EMPTY: &str = "Belum ada kata kerja atau kata sifat di pilihan kartu ini.";
@@ -974,6 +977,18 @@ pub const KANJI_ORDER_NOTE: &str = "Urutan kartu fisik";
 pub const KANJI_MARK_ALL_SUB: &str = "Untuk kanji yang sudah kamu tahu";
 pub fn mastered_of(total: usize) -> String {
     format!("dari {} dikuasai", fmt_num(total))
+}
+
+pub const BROWSE_BY_READING: &str = "urut bacaan";
+pub fn guide_range(first: char, last: char) -> String {
+    if first == last {
+        first.to_string()
+    } else {
+        format!("{first} – {last}")
+    }
+}
+pub fn missed_confused(meaning: &str, other: &str) -> String {
+    format!("{meaning} · tertukar dengan {other}")
 }
 
 #[cfg(test)]
