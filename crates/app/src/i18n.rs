@@ -239,11 +239,10 @@ pub const HOME_QUICK_COMMUTE: &str = "Mode Motor";
 pub const PROGRESS_ACTIVITY: &str = "Aktivitas 16 minggu";
 pub const PROGRESS_FORECAST: &str = "Jatuh tempo 7 hari ke depan";
 pub const PROGRESS_TODAY: &str = "Hari ini";
-pub const PROGRESS_MASTERY: &str = "Hafal per jenis";
+pub const PROGRESS_OTHER_LEVELS: &str = "Level lain";
+pub const PROGRESS_OTHER_GO: &str = "Lihat";
 pub const PROGRESS_RETENTION: &str = "Retensi 30 hari";
 pub const PROGRESS_NO_DATA: &str = "Belum ada data";
-pub const PROGRESS_LEECH: &str = "Kartu lemah";
-pub const PROGRESS_LEECH_ALL: &str = "Latih semua";
 pub const PROGRESS_EMPTY_TITLE: &str = "Perjalanan belum dimulai";
 pub const PROGRESS_EMPTY_SUB: &str =
     "Grafik, retensi, dan kisi aktivitas muncul setelah sesi pertama.";
@@ -256,7 +255,7 @@ pub fn streak_chip(days: u32) -> String {
     format!("{days} hari")
 }
 pub fn streak_best(days: u32, best: u32) -> String {
-    format!("{days} hari beruntun · terbaik {best}")
+    format!("{days} hari berturut · terbaik {best}")
 }
 pub const DRILL_UNKNOWN: &str = "Saya belum tahu";
 pub const SUMMARY_TO_HOME: &str = "Ke Beranda";
@@ -376,12 +375,6 @@ pub fn band_tomorrow(n: usize) -> String {
 }
 pub fn leech_banner_title(count: usize) -> String {
     format!("{count} kartu lemah")
-}
-pub fn leech_row_sub(wrong: u32, meaning: &str) -> String {
-    format!("salah {wrong}× · {meaning}")
-}
-pub fn leech_row_confused(wrong: u32, other: &str) -> String {
-    format!("salah {wrong}× · tertukar dengan {other}")
 }
 pub fn err_save_backup_cards(e: impl Display) -> String {
     format!("Gagal menyimpan kartu dari backup: {e}")
@@ -901,7 +894,6 @@ pub const JLPT_ALL_SEEN: &str = "Semua kartu di level ini sudah pernah dipelajar
 
 // Mistaken pairs (v0.11.0).
 pub const PROGRESS_PAIRS: &str = "Sering tertukar";
-pub const PROGRESS_PAIRS_START: &str = "Latih pasangan";
 
 pub fn confused_pair(card: &str, other: &str) -> String {
     format!("{card} dikira {other}")
@@ -954,6 +946,34 @@ pub fn fb_story_for(term: impl Display) -> String {
 }
 pub fn fb_story_sub_vs(other: impl Display) -> String {
     format!("Tulis cara membedakannya dari {other}")
+}
+
+pub fn route_line_done(counts: &str) -> String {
+    format!("{counts} · selesai")
+}
+pub fn route_line_pace(counts: &str, per_day: usize) -> String {
+    format!("{counts} · perlu {per_day} per hari")
+}
+pub fn weak_top(term: &str) -> String {
+    format!("Paling sering: {term}")
+}
+pub fn weak_top_confused(term: &str, other: &str) -> String {
+    format!("Paling sering: {term} tertukar dengan {other}")
+}
+pub fn other_levels_line(level: &str, kotoba: (usize, usize), kanji: (usize, usize)) -> String {
+    format!(
+        "{level}: {} dari {} kotoba, {} dari {} kanji",
+        fmt_num(kotoba.0),
+        fmt_num(kotoba.1),
+        fmt_num(kanji.0),
+        fmt_num(kanji.1)
+    )
+}
+
+pub const KANJI_ORDER_NOTE: &str = "Urutan kartu fisik";
+pub const KANJI_MARK_ALL_SUB: &str = "Untuk kanji yang sudah kamu tahu";
+pub fn mastered_of(total: usize) -> String {
+    format!("dari {} dikuasai", fmt_num(total))
 }
 
 #[cfg(test)]

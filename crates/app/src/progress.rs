@@ -2,16 +2,16 @@
 
 use crate::components::empty_state;
 use crate::i18n::{self, fmt_num};
-use crate::{ICON_CHEVRON, illustrations, platform};
+use crate::{illustrations, platform};
 use kotodama_core::card::{Card, Kind, ReviewEvent};
 use kotodama_core::srs::{SrsMode, local_day_index};
 use kotodama_core::stats::{
-    ParticleAccuracy, ProgressStats, jlpt_plan, parse_iso_day, weekday_mon0,
+    ParticleAccuracy, ProgressStats, jlpt_plan, kind_mastery, parse_iso_day, weekday_mon0,
 };
 use leptos::prelude::*;
 use std::collections::BTreeMap;
 
-const LEECH_PREVIEW: usize = 5;
+const PAIR_PREVIEW: usize = 3;
 const FSRS_TARGET_PCT: u8 = 90;
 
 /// Heatmap shade (0..=4) for a day's practice count.
@@ -108,6 +108,92 @@ where
     }
 }
 
+/// Station-by-station progress for the exam level, counted the same way as Beranda,
+/// and one row folding the level outside it.
+pub fn route_summary<B>(
+    cards: &[Card],
+    reviews: &[ReviewEvent],
+    settings: &BTreeMap<String, String>,
+    mode: SrsMode,
+    on_browse: B,
+) -> (AnyView, Option<AnyView>)
+where
+    B: Fn() + Copy + Send + 'static,
+{
+    let (n4, exam_day) = exam_target(settings);
+    let level = if n4 { "N4" } else { "N5" };
+    let (now, tz) = (platform::now_ms(), platform::tz_offset_minutes());
+    let title = match exam_day {
+        Some(day) => format!(
+            "{} · {}",
+            i18n::route_title(level),
+            i18n::jlpt_countdown(day - local_day_index(now, tz))
+        ),
+        None => i18n::route_title(level),
+    };
+    let rows = [
+        (Kind::Kana, i18n::MODE_KANA.to_string()),
+        (Kind::Kanji, i18n::route_station(i18n::MODE_KANJI, level)),
+        (Kind::Kotoba, i18n::route_station(i18n::MODE_KOTOBA, level)),
+    ]
+    .map(|(kind, name)| {
+        let (done, total) = kind_mastery(cards, reviews, kind, n4, now, mode);
+        let counts = format!("{}/{}", fmt_num(done), fmt_num(total));
+        let line = if total > 0 && done >= total {
+            i18n::route_line_done(&counts)
+        } else if let Some(day) = exam_day {
+            let of_kind: Vec<Card> = cards.iter().filter(|c| c.kind == kind).cloned().collect();
+            let plan = jlpt_plan(&of_kind, reviews, n4, now, tz, day);
+            if plan.days_left > 0 && plan.per_day > 0 {
+                i18n::route_line_pace(&counts, plan.per_day)
+            } else {
+                counts
+            }
+        } else {
+            counts
+        };
+        let pct = (done * 100).checked_div(total).unwrap_or(0);
+        view! {
+            <div class="mt-10">
+                <div class="row-between">
+                    <span class="setting-val-ink">{name}</span>
+                    <span class="muted-sm">{line}</span>
+                </div>
+                <div class="progress-track mt-6"><div class="progress-fill" style=format!("width:{pct}%;")></div></div>
+            </div>
+        }
+    })
+    .into_iter()
+    .collect_view();
+    let route = view! {
+        <section class="mod mod-pad">
+            <span class="mod-tab">{title}</span>
+            {rows}
+        </section>
+    }
+    .into_any();
+
+    // The app ships N5 and N4 only, so "other levels" is N4 while the exam is N5.
+    let n4_only = |kind| {
+        let (all_done, all) = kind_mastery(cards, reviews, kind, true, now, mode);
+        let (n5_done, n5) = kind_mastery(cards, reviews, kind, false, now, mode);
+        (all_done - n5_done, all - n5)
+    };
+    let (kotoba, kanji) = (n4_only(Kind::Kotoba), n4_only(Kind::Kanji));
+    let others = (!n4 && kotoba.1 + kanji.1 > 0).then(|| {
+        view! {
+            <section class="mod">
+                <button class="mod-row" on:click=move |_| on_browse()>
+                    <span><div class="t">{i18n::PROGRESS_OTHER_LEVELS}</div><div class="s">{i18n::other_levels_line("N4", kotoba, kanji)}</div></span>
+                    <span class="go">{i18n::PROGRESS_OTHER_GO}</span>
+                </button>
+            </section>
+        }
+        .into_any()
+    });
+    (route, others)
+}
+
 /// `(card, mistaken_for)` guid pairs recorded under `confused:` settings keys.
 pub fn confused_pairs(
     cards: &[Card],
@@ -127,23 +213,22 @@ pub fn confused_pairs(
 }
 
 #[allow(clippy::too_many_arguments)] // one view, each argument is a distinct input
-pub fn view<S, L, O, P, C>(
+pub fn view<S, L, P, C>(
     stats: ProgressStats,
     cards: &[Card],
     settings: &BTreeMap<String, String>,
     particles: Vec<ParticleAccuracy>,
     target: AnyView,
+    (route, other_levels): (AnyView, Option<AnyView>),
     srs_mode: SrsMode,
     on_start: S,
     on_leech_all: L,
-    on_open: O,
     on_particle: P,
     on_pairs: C,
-) -> impl IntoView + use<S, L, O, P, C>
+) -> impl IntoView + use<S, L, P, C>
 where
     S: Fn() + Copy + Send + 'static,
     L: Fn() + Copy + Send + 'static,
-    O: Fn(String, Vec<String>) + Copy + Send + 'static,
     P: Fn(String) + Copy + Send + 'static,
     C: Fn() + Copy + Send + 'static,
 {
@@ -203,28 +288,6 @@ where
         })
         .collect_view();
 
-    let mastery = stats
-        .mastery
-        .iter()
-        .map(|&(kind, done, total)| {
-            let name = match kind {
-                Kind::Kana => i18n::MODE_KANA,
-                Kind::Kanji => i18n::MODE_KANJI,
-                Kind::Kotoba => i18n::MODE_KOTOBA,
-            };
-            let pct = (done * 100).checked_div(total).unwrap_or(0);
-            view! {
-                <div class="mt-10">
-                    <div class="row-between">
-                        <span class="setting-val-ink">{name}</span>
-                        <span class="muted-sm">{format!("{} / {}", fmt_num(done), fmt_num(total))}</span>
-                    </div>
-                    <div class="progress-track mt-6"><div class="progress-fill" style=format!("width:{pct}%;")></div></div>
-                </div>
-            }
-        })
-        .collect_view();
-
     let retention = match stats.retention_pct {
         Some(p) if srs_mode == SrsMode::Fsrs => {
             i18n::retention_with_target(p, FSRS_TARGET_PCT, stats.retention_n)
@@ -234,52 +297,43 @@ where
     };
 
     let leech_total = stats.leeches.len();
-    let leech_guids: Vec<String> = stats.leeches.iter().map(|(g, _)| g.clone()).collect();
-    let leech_rows = stats
-        .leeches
-        .iter()
-        .take(LEECH_PREVIEW)
-        .filter_map(|(guid, wrong)| {
-            let card = cards.iter().find(|c| &c.guid == guid)?;
-            let sub = match settings.get(&confused_key(guid)) {
-                Some(other) => i18n::leech_row_confused(*wrong, other),
-                None => i18n::leech_row_sub(*wrong, card.display_meaning()),
-            };
-            let (guid, context) = (guid.clone(), leech_guids.clone());
-            Some(view! {
-                <button class="leech-row" on:click=move |_| on_open(guid.clone(), context.clone())>
-                    <span class="leech-term">{card.term.clone()}</span>
-                    <span class="muted-sm leech-sub">{sub}</span>
-                    <span class="accent-text" inner_html=ICON_CHEVRON></span>
-                </button>
-            })
-        })
-        .collect_view();
-
-    let pairs = confused_pairs(cards, settings);
-    let pairs_card = (!pairs.is_empty()).then(|| {
-        let term = |g: &str| {
-            cards
-                .iter()
-                .find(|c| c.guid == g)
-                .map(|c| c.term.clone())
-                .unwrap_or_default()
-        };
-        let rows = pairs
+    let term = |g: &str| {
+        cards
             .iter()
-            .take(LEECH_PREVIEW)
-            .map(|(a, b)| view! { <div class="setting-val-ink mt-10">{i18n::confused_pair(&term(a), &term(b))}</div> })
-            .collect_view();
+            .find(|c| c.guid == g)
+            .map(|c| c.term.clone())
+            .unwrap_or_default()
+    };
+    let weak_row = stats.leeches.first().map(|(guid, _)| {
+        let top = term(guid);
+        let sub = match settings.get(&confused_key(guid)) {
+            Some(other) => i18n::weak_top_confused(&top, other),
+            None => i18n::weak_top(&top),
+        };
         view! {
-            <div class="card">
-                <div class="row-between">
-                    <span class="eyebrow">{format!("{} ({})", i18n::PROGRESS_PAIRS, pairs.len())}</span>
-                    <button class="btn btn-secondary btn-compact" on:click=move |_| on_pairs()>{i18n::PROGRESS_PAIRS_START}</button>
-                </div>
-                {rows}
-            </div>
+            <button class="mod-row" on:click=move |_| on_leech_all()>
+                <span><div class="t">{i18n::leech_banner_title(leech_total)}</div><div class="s">{sub}</div></span>
+                <span class="go">{i18n::ROW_PRACTICE}</span>
+            </button>
         }
     });
+    let pairs = confused_pairs(cards, settings);
+    let pairs_row = (!pairs.is_empty()).then(|| {
+        let sample = pairs
+            .iter()
+            .take(PAIR_PREVIEW)
+            .map(|(a, b)| i18n::confused_pair(&term(a), &term(b)))
+            .collect::<Vec<_>>()
+            .join(" · ");
+        view! {
+            <button class="mod-row" on:click=move |_| on_pairs()>
+                <span><div class="t">{format!("{} ({})", i18n::PROGRESS_PAIRS, pairs.len())}</div><div class="s">{sample}</div></span>
+                <span class="go">{i18n::ROW_PRACTICE}</span>
+            </button>
+        }
+    });
+    let weak_card = (weak_row.is_some() || pairs_row.is_some())
+        .then(|| view! { <section class="mod">{weak_row}{pairs_row}</section> });
 
     let particle_card = particles.first().map(|p| p.particle.clone()).map(|weakest| {
         let rows = particles
@@ -305,31 +359,19 @@ where
     view! {
         {header}
         <main class="content">
+            {route}
             {target}
+            <section class="mod mod-pad">
+                <span class="mod-tab">{i18n::PROGRESS_RETENTION}</span>
+                <div class="setting-val-ink">{retention}</div>
+            </section>
             <div class="card">
                 <div class="eyebrow">{i18n::PROGRESS_FORECAST}</div>
                 <div class="fc-row mt-10">{bars}</div>
             </div>
-            <div class="card">
-                <div class="eyebrow">{i18n::PROGRESS_MASTERY}</div>
-                {mastery}
-                <div class="divider"></div>
-                <div class="row-between">
-                    <span class="setting-val-ink">{i18n::PROGRESS_RETENTION}</span>
-                    <span class="muted-sm accent-text">{retention}</span>
-                </div>
-            </div>
-            {(leech_total > 0).then(|| view! {
-                <div class="card">
-                    <div class="row-between">
-                        <span class="eyebrow danger-text">{format!("{} ({leech_total})", i18n::PROGRESS_LEECH)}</span>
-                        <button class="btn btn-secondary btn-compact" on:click=move |_| on_leech_all()>{i18n::PROGRESS_LEECH_ALL}</button>
-                    </div>
-                    {leech_rows}
-                </div>
-            })}
-            {pairs_card}
+            {weak_card}
             {particle_card}
+            {other_levels}
             <div class="card">
                 <div class="row-between">
                     <span class="eyebrow">{i18n::PROGRESS_ACTIVITY}</span>

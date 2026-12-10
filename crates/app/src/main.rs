@@ -1482,8 +1482,6 @@ fn App() -> impl IntoView {
         }
     };
 
-    let start_free_practice = move || start_free_sized(session_size());
-
     let start_subset_srs = move |subset_cards: Vec<Card>, kind: SessionKind| {
         stop_commute_if_active();
         if subset_cards.is_empty() {
@@ -3359,7 +3357,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 <button class="btn btn-secondary" on:click=add_bonus_quota>{i18n::HOME_ADD_QUOTA}</button>
                                             })}
                                             <button class="btn btn-link" on:click=move |_| {
-                                                if has_work { start_new_session() } else { start_free_practice() }
+                                                if has_work { start_new_session() } else { set_free_open.set(true) }
                                             }>
                                                 {if has_work { i18n::HOME_START_NEW } else { i18n::HOME_FREE_PRACTICE }}
                                             </button>
@@ -3371,7 +3369,7 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                             }>{i18n::HOME_START_DRILL}</button>
                                         }.into_any(),
                                         None => view! {
-                                            <button class="btn btn-secondary" on:click=move |_| start_free_practice()>{i18n::HOME_FREE_PRACTICE}</button>
+                                            <button class="btn btn-secondary" on:click=move |_| set_free_open.set(true)>{i18n::HOME_FREE_PRACTICE}</button>
                                             <button class="btn btn-link" on:click=add_bonus_quota>{i18n::HOME_ADD_QUOTA}</button>
                                         }.into_any(),
                                     }}
@@ -3424,10 +3422,12 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                     <span><div class="t">{i18n::ROW_GRAMMAR}</div><div class="s">{i18n::ROW_GRAMMAR_SUB}</div></span>
                                     <span class="go">{i18n::ROW_OPEN}</span>
                                 </button>
-                                <button class="mod-row" on:click=move |_| set_free_open.set(true)>
-                                    <span><div class="t">{i18n::FREE_TITLE}</div><div class="s">{i18n::FREE_ROW_SUB}</div></span>
-                                    <span class="go">{i18n::FREE_ROW_GO}</span>
-                                </button>
+                                {has_work.then(|| view! {
+                                    <button class="mod-row" on:click=move |_| set_free_open.set(true)>
+                                        <span><div class="t">{i18n::FREE_TITLE}</div><div class="s">{i18n::FREE_ROW_SUB}</div></span>
+                                        <span class="go">{i18n::FREE_ROW_GO}</span>
+                                    </button>
+                                })}
                             </section>
                         </main>
                         {move || weak_prompt.get().map(|(guid, wrong)| {
@@ -3541,13 +3541,23 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                 update_setting,
                             )
                             .into_any(),
+                            progress::route_summary(
+                                &cards,
+                                &reviews.get(),
+                                &settings.get(),
+                                srs_mode(),
+                                move || {
+                                    set_browse_filter.set(BrowseFilter::Kotoba);
+                                    set_browse_lesson.set(None);
+                                    set_screen.set(Screen::Browse);
+                                },
+                            ),
                             srs_mode(),
                             move || {
                                 set_selected_mode.set(SessionKind::Mixed);
                                 start_new_session();
                             },
                             start_leech_drill,
-                            open_detail_in_context,
                             move |p| start_particle_drill_for(Some(p), Screen::Progress),
                             start_confused_drill,
                         )}
@@ -4015,55 +4025,56 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                         <button aria-pressed=if b_kanji_lv == JlptFilter::N4 { "true" } else { "false" } class=if b_kanji_lv == JlptFilter::N4 { "seg-btn active" } else { "seg-btn" } on:click=move |_| { set_browse_kanji_level.set(JlptFilter::N4); set_browse_limit.set(50); }>"N4 · 199"</button>
                                     </div>
                                     {(!in_select).then(|| view! {
-                                        <div class="card compact-drill-card">
-                                            <div class="row-between">
-                                                <div class="legend-inline">
-                                                    <span class="legend-dot cell-new"></span>
-                                                    <span class="legend-dot cell-learning"></span>
-                                                    <span class="legend-dot cell-mastered"></span>
-                                                    <span class="muted-sm">{i18n::mastered_ratio(matched_mast, kanji_cnt)}</span>
-                                                    {(matched_learn > 0).then(|| view! {
-                                                        <span class="lesson-sub-stat">{i18n::learning_extra(matched_learn)}</span>
-                                                    })}
-                                                </div>
+                                        <section class="mod">
+                                            <div class="grid-head">
+                                                <span><b>{matched_mast}</b>" "{i18n::mastered_of(kanji_cnt)}</span>
+                                                <span>{i18n::KANJI_ORDER_NOTE}</span>
                                             </div>
-                                            <div class="progress-track mt-6">
+                                            <div class="progress-track lesson-bar">
                                                 <div class="progress-fill-learning" style=format!("width:{k_touched_pct}%;")></div>
                                                 <div class="progress-fill" style=format!("width:{k_pct}%;")></div>
                                             </div>
-                                            {if kanji_active {
+                                            <div class="lesson-legend">
+                                                <span><i class="legend-dot cell-mastered"></i>{i18n::LESSON_LEGEND_MASTERED}</span>
+                                                <span><i class="legend-dot cell-learning"></i>{i18n::LESSON_LEGEND_LEARNING}</span>
+                                                <span><i class="legend-dot cell-new"></i>{i18n::LESSON_LEGEND_NEW}</span>
+                                            </div>
+                                            <div class="lesson-cta">
+                                                {if kanji_active {
+                                                    view! {
+                                                        <button class="btn btn-primary" on:click=move |_| start_subset_srs(kanji_pool.clone(), SessionKind::Kanji)>
+                                                            {kanji_cta}
+                                                        </button>
+                                                    }.into_any()
+                                                } else {
+                                                    view! { <div class="notif-status-pill skipped">{i18n::BROWSE_ALL_KNOWN_MSG}</div> }.into_any()
+                                                }}
+                                            </div>
+                                            {if kanji_unm_cnt > 0 {
+                                                let ku = kanji_unm_guids.clone();
                                                 view! {
-                                                    <button
-                                                        class="btn btn-primary btn-sm mt-10"
-                                                        on:click=move |_| start_subset_srs(kanji_pool.clone(), SessionKind::Kanji)
-                                                    >
-                                                        {kanji_cta}
+                                                    <button class="mod-row" on:click=move |_| {
+                                                        platform::haptic_tap();
+                                                        set_known_confirm.set(Some(KnownConfirmAction::Mark(ku.clone())));
+                                                    }>
+                                                        <span><div class="t">{i18n::LESSON_MARK_ALL}</div><div class="s">{i18n::KANJI_MARK_ALL_SUB}</div></span>
+                                                        <span class="go">{i18n::LESSON_ROW_PICK}</span>
                                                     </button>
                                                 }.into_any()
                                             } else {
-                                                view! { <div class="notif-status-pill skipped mt-10">{i18n::BROWSE_ALL_KNOWN_MSG}</div> }.into_any()
+                                                let ka = kanji_all_guids.clone();
+                                                view! {
+                                                    <button class="mod-row weak" on:click=move |_| {
+                                                        platform::haptic_tap();
+                                                        set_known_confirm.set(Some(KnownConfirmAction::Unmark(ka.clone())));
+                                                    }>
+                                                        <span><div class="t">{i18n::unmark_all_known(kanji_cnt)}</div></span>
+                                                        <span class="go">{i18n::LESSON_ROW_PICK}</span>
+                                                    </button>
+                                                }.into_any()
                                             }}
-                                            <div class="ai-btn-row mt-6">
-                                                {if kanji_unm_cnt > 0 {
-                                                    let ku = kanji_unm_guids.clone();
-                                                    view! {
-                                                        <button class="btn btn-secondary btn-sm" style="flex:1;" on:click=move |_| {
-                                                            platform::haptic_tap();
-                                                            set_known_confirm.set(Some(KnownConfirmAction::Mark(ku.clone())));
-                                                        }>{i18n::mark_all_known(kanji_unm_cnt)}</button>
-                                                    }.into_any()
-                                                } else {
-                                                    let ka = kanji_all_guids.clone();
-                                                    view! {
-                                                        <button class="btn btn-secondary btn-sm danger-text" style="flex:1;" on:click=move |_| {
-                                                            platform::haptic_tap();
-                                                            set_known_confirm.set(Some(KnownConfirmAction::Unmark(ka.clone())));
-                                                        }>{i18n::unmark_all_known(kanji_cnt)}</button>
-                                                    }.into_any()
-                                                }}
-                                            </div>
                                             <button
-                                                class="btn btn-secondary btn-sm mt-6"
+                                                class="mod-row"
                                                 disabled=ai_batch_progress.get().is_some()
                                                 on:click=move |_| {
                                                     platform::haptic_tap();
@@ -4074,13 +4085,10 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                     );
                                                 }
                                             >
-                                                {if missing_k_mn > 0 {
-                                                    i18n::kanji_story_missing(missing_k_mn)
-                                                } else {
-                                                    i18n::AI_STORY_REGENERATE.to_string()
-                                                }}
+                                                <span><div class="t">{if missing_k_mn > 0 { i18n::kanji_story_missing(missing_k_mn) } else { i18n::AI_STORY_REGENERATE.to_string() }}</div></span>
+                                                <span class="go">{i18n::LESSON_ROW_MAKE}</span>
                                             </button>
-                                        </div>
+                                        </section>
                                     })}
                                     <div class="kana-grid">
                                         {page_items.into_iter().map(|(c, stage, mastered, _)| {
@@ -4401,9 +4409,9 @@ Wajib beri furigana format {{kanji|kana}} di example_jp. Kembalikan JSON.",
                                                 <div class="progress-fill" style=format!("width:{les_pct}%;")></div>
                                             </div>
                                             <div class="lesson-legend">
-                                                <span>{i18n::LESSON_LEGEND_MASTERED}</span>
-                                                <span>{i18n::LESSON_LEGEND_LEARNING}</span>
-                                                <span>{i18n::LESSON_LEGEND_NEW}</span>
+                                                <span><i class="legend-dot cell-mastered"></i>{i18n::LESSON_LEGEND_MASTERED}</span>
+                                                <span><i class="legend-dot cell-learning"></i>{i18n::LESSON_LEGEND_LEARNING}</span>
+                                                <span><i class="legend-dot cell-new"></i>{i18n::LESSON_LEGEND_NEW}</span>
                                             </div>
                                             {(!in_select).then(|| view! {
                                                 <div class="lesson-cta">
@@ -7781,6 +7789,9 @@ input, textarea, .selectable { -webkit-user-select: text; user-select: text; -we
 .lesson-bar { margin: 14px 16px 0; }
 .lesson-legend { display: flex; gap: 14px; padding: 8px 16px 12px; font-size: 12px; color: var(--muted); }
 .lesson-cta { padding: 0 16px 14px; }
+.lesson-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.grid-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 16px 0; font-size: 12px; color: var(--muted); }
+.grid-head b { font-size: 20px; color: var(--ink); }
 .setting-group > .mod-row { border-bottom: 1px solid var(--border); }
 .mod-lead { padding: 8px 16px 14px; }
 .mod-lead p { margin: 0 0 14px; font-size: 15px; color: var(--muted); }
@@ -7878,9 +7889,9 @@ input, textarea, .selectable { -webkit-user-select: text; user-select: text; -we
 .fc-col.now .fc-bar { background: var(--primary); opacity: 1; }
 .fc-col.now .fc-num { color: var(--accent-text); font-weight: 700; }
 .setting-val-ink { font-size: 13px; font-weight: 600; }
-.leech-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 0; margin-top: 6px; border: 0; border-top: 1px solid var(--border); background: transparent; color: inherit; text-align: left; cursor: pointer; }
-.leech-term { font-size: 18px; font-weight: 700; flex-shrink: 0; }
-.leech-sub { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
+
 .compact-drill-card { padding: 12px 14px; }
 .legend-inline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .accordion-row { width: 100%; min-height: 44px; border: none; background: transparent; padding: 0; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font: inherit; font-size: 14px; text-align: left; }
@@ -8001,8 +8012,9 @@ button.particle-sentence { background: transparent; border: 0; padding: 0; }
 .kana-glyph { font-size: 22px; font-weight: 700; line-height: 1.1; }
 .kana-romaji { font-size: 10px; color: var(--muted); font-weight: 600; }
 .cell-new { background: var(--surface); }
-.cell-learning { background: var(--learn-bg); border-color: var(--learn-border); border-bottom-color: var(--indicator); }
-.cell-mastered { background: var(--ok-bg); border-color: var(--ok); color: var(--ok-text); }
+.cell-learning { background: var(--learn-bg); border: 2px solid var(--st2); }
+.cell-mastered { background: var(--st1); border: 2px solid var(--st4); }
+.cell-mastered span, .cell-mastered div { color: var(--ink); }
 .legend-row { display: flex; gap: 14px; justify-content: center; font-size: 11px; color: var(--muted); }
 .legend-item { display: inline-flex; align-items: center; gap: 5px; }
 .legend-dot { width: 12px; height: 12px; border-radius: 4px; border: 1px solid var(--border); display: inline-block; }
