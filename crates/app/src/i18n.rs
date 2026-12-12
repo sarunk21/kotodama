@@ -3,7 +3,7 @@
 use std::fmt::Display;
 
 pub const APP_NAME: &str = "Kotodama";
-pub const APP_VERSION: &str = "0.12.1";
+pub const APP_VERSION: &str = "0.13.0";
 
 // Bottom navigation (4 tabs)
 pub const NAV_HOME: &str = "Beranda";
