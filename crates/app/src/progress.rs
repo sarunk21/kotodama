@@ -6,7 +6,8 @@ use crate::{illustrations, platform};
 use kotodama_core::card::{Card, Kind, ReviewEvent};
 use kotodama_core::srs::{SrsMode, local_day_index};
 use kotodama_core::stats::{
-    ParticleAccuracy, ProgressStats, jlpt_plan, kind_mastery, parse_iso_day, weekday_mon0,
+    ParticleAccuracy, ProgressStats, civil_from_days, jlpt_plan, kind_mastery, level_in_target,
+    parse_iso_day, weekday_mon0,
 };
 use leptos::prelude::*;
 use std::collections::BTreeMap;
@@ -30,19 +31,42 @@ pub fn confused_key(guid: &str) -> String {
     format!("confused:{guid}")
 }
 
-const KEY_JLPT_DATE_N5: &str = "jlpt_target_date";
-const KEY_JLPT_DATE_N4: &str = "jlpt_target_date_n4";
 pub const KEY_JLPT_LEVEL: &str = "jlpt_target_level";
 
-/// `(include_n4, exam day)` from settings: the level picked in Progres and its date, if set.
-pub fn exam_target(settings: &BTreeMap<String, String>) -> (bool, Option<i64>) {
-    let n4 = settings.get(KEY_JLPT_LEVEL).is_some_and(|v| v == "N4");
-    let key = if n4 {
-        KEY_JLPT_DATE_N4
+/// Levels from easiest to hardest, each with the setting that holds its exam date.
+pub const LEVELS: [(&str, &str); 5] = [
+    ("N5", "jlpt_target_date"),
+    ("N4", "jlpt_target_date_n4"),
+    ("N3", "jlpt_target_date_n3"),
+    ("N2", "jlpt_target_date_n2"),
+    ("N1", "jlpt_target_date_n1"),
+];
+
+fn target_entry(settings: &BTreeMap<String, String>) -> (&'static str, &'static str) {
+    let picked = settings.get(KEY_JLPT_LEVEL);
+    LEVELS
+        .into_iter()
+        .find(|(level, _)| picked.is_some_and(|v| v == level))
+        .unwrap_or(LEVELS[0])
+}
+
+/// The app has kanji up to N4, so a higher target still names that station N4.
+pub fn kanji_level(level: &'static str) -> &'static str {
+    if matches!(level, "N5" | "N4") {
+        level
     } else {
-        KEY_JLPT_DATE_N5
-    };
-    (n4, settings.get(key).and_then(|d| parse_iso_day(d)))
+        "N4"
+    }
+}
+
+pub fn target_level(settings: &BTreeMap<String, String>) -> &'static str {
+    target_entry(settings).0
+}
+
+/// `(level, exam day)` from settings: the level picked in Progres and its date, if set.
+pub fn exam_target(settings: &BTreeMap<String, String>) -> (&'static str, Option<i64>) {
+    let (level, key) = target_entry(settings);
+    (level, settings.get(key).and_then(|d| parse_iso_day(d)))
 }
 
 /// Exam countdown card, one target date per level; `on_set(key, value)` persists the date and level.
@@ -56,18 +80,19 @@ pub fn target_card<F>(
 where
     F: Fn(&'static str, String) + Copy + Send + 'static,
 {
-    let n4 = settings.get(KEY_JLPT_LEVEL).is_some_and(|v| v == "N4");
-    let date_key = if n4 {
-        KEY_JLPT_DATE_N4
-    } else {
-        KEY_JLPT_DATE_N5
-    };
+    let (level, date_key) = target_entry(settings);
+    // N5 and N4 ship with the app; words for higher levels come from the user's files.
+    let missing: Vec<&'static str> = LEVELS
+        .iter()
+        .map(|(lv, _)| *lv)
+        .filter(|lv| level_in_target(lv, level) && !cards.iter().any(|c| c.jlpt_display == *lv))
+        .collect();
     let date = settings.get(date_key).cloned().unwrap_or_default();
     let plan = parse_iso_day(&date).map(|target| {
         jlpt_plan(
             cards,
             reviews,
-            n4,
+            level,
             platform::now_ms(),
             platform::tz_offset_minutes(),
             target,
@@ -89,11 +114,10 @@ where
                 <span class="eyebrow">{i18n::JLPT_EYEBROW}</span>
                 {plan.as_ref().map(|p| view! { <span class="muted-sm accent-text">{i18n::jlpt_countdown(p.days_left)}</span> })}
             </div>
-            <div class="seg-group mt-10">{level_btn("N5", !n4)}{level_btn("N4", n4)}</div>
-            <label class="muted-sm mt-10 jlpt-date">
-                <span>{i18n::jlpt_date_label(if n4 { "N4" } else { "N5" })}</span>
-                <input class="field-input" type="date" prop:value=date.clone() on:change=move |ev| on_set(date_key, event_target_value(&ev)) />
-            </label>
+            <div class="seg-group mt-10">{LEVELS.iter().map(|(lv, _)| level_btn(lv, *lv == level)).collect_view()}</div>
+            {(!missing.is_empty()).then(|| view! { <div class="muted-sm mt-6">{i18n::jlpt_missing(&missing.join(", "))}</div> })}
+            <div class="muted-sm mt-10">{i18n::jlpt_date_label(level)}</div>
+            {date_field(date.clone(), move |day| on_set(date_key, day))}
             {match plan {
                 None => view! { <div class="muted-sm mt-10">{i18n::JLPT_PICK_HINT}</div> }.into_any(),
                 Some(p) => view! {
@@ -108,6 +132,75 @@ where
     }
 }
 
+/// Exam date with a calendar drawn by the app: the Android date dialog ignores the app theme.
+fn date_field<F>(value: String, on_pick: F) -> impl IntoView
+where
+    F: Fn(String) + Copy + Send + 'static,
+{
+    let today = local_day_index(platform::now_ms(), platform::tz_offset_minutes());
+    let chosen = parse_iso_day(&value);
+    let label = chosen.map_or_else(
+        || i18n::DATE_PICK.to_string(),
+        |day| {
+            let (y, m, d) = civil_from_days(day);
+            i18n::route_date(d, m, y)
+        },
+    );
+    let (now_year, now_month, _) = civil_from_days(today);
+    let (start_year, start_month, _) = civil_from_days(chosen.unwrap_or(today));
+    let (open, set_open) = signal(false);
+    let (shown, set_shown) = signal((start_year, start_month));
+    let first_of = |y: i64, m: u32| parse_iso_day(&format!("{y:04}-{m:02}-01"));
+    let calendar = move || {
+        let (year, month) = shown.get();
+        let next = if month == 12 {
+            (year + 1, 1)
+        } else {
+            (year, month + 1)
+        };
+        let prev = if month == 1 {
+            (year - 1, 12)
+        } else {
+            (year, month - 1)
+        };
+        let first = first_of(year, month).unwrap_or(today);
+        let length = first_of(next.0, next.1).map_or(31, |n| n - first);
+        let blanks = weekday_mon0(first);
+        view! {
+            <div class="cal">
+                <div class="cal-head">
+                    <button type="button" class="icon-btn cal-prev" aria-label=i18n::DATE_PREV_MONTH disabled=(year, month) <= (now_year, now_month) on:click=move |_| set_shown.set(prev) inner_html=crate::ICON_CHEVRON></button>
+                    <span class="cal-title">{i18n::month_title(month, year)}</span>
+                    <button type="button" class="icon-btn" aria-label=i18n::DATE_NEXT_MONTH on:click=move |_| set_shown.set(next) inner_html=crate::ICON_CHEVRON></button>
+                </div>
+                <div class="cal-grid">
+                    {i18n::WEEKDAYS_SHORT.iter().map(|w| view! { <span class="cal-week">{*w}</span> }).collect_view()}
+                    {(0..blanks).map(|_| view! { <span></span> }).collect_view()}
+                    {(0..length).map(|offset| {
+                        let day = first + offset;
+                        let (y, m, d) = civil_from_days(day);
+                        let on = chosen == Some(day);
+                        view! {
+                            <button type="button" class="cal-day" class:active=on class:today={day == today} aria-pressed=on.to_string() aria-label=i18n::route_date(d, m, y) disabled=day < today on:click=move |_| {
+                                platform::haptic_tap();
+                                set_open.set(false);
+                                on_pick(format!("{y:04}-{m:02}-{d:02}"));
+                            }>{d}</button>
+                        }
+                    }).collect_view()}
+                </div>
+            </div>
+        }
+    };
+    view! {
+        <button type="button" class="field-input pick-field mt-6" aria-expanded=move || open.get().to_string() on:click=move |_| set_open.update(|v| *v = !*v)>
+            <span class="pick-val">{label}</span>
+            <span class="pick-ic" inner_html=crate::ICON_CHEVRON></span>
+        </button>
+        {move || open.get().then(calendar)}
+    }
+}
+
 /// Station-by-station progress for the exam level, counted the same way as Beranda,
 /// and one row folding the level outside it.
 pub fn route_summary<B>(
@@ -116,12 +209,11 @@ pub fn route_summary<B>(
     settings: &BTreeMap<String, String>,
     mode: SrsMode,
     on_browse: B,
-) -> (AnyView, Option<AnyView>)
+) -> (String, AnyView, Option<AnyView>)
 where
     B: Fn() + Copy + Send + 'static,
 {
-    let (n4, exam_day) = exam_target(settings);
-    let level = if n4 { "N4" } else { "N5" };
+    let (level, exam_day) = exam_target(settings);
     let (now, tz) = (platform::now_ms(), platform::tz_offset_minutes());
     let title = match exam_day {
         Some(day) => format!(
@@ -133,17 +225,17 @@ where
     };
     let rows = [
         (Kind::Kana, i18n::MODE_KANA.to_string()),
-        (Kind::Kanji, i18n::route_station(i18n::MODE_KANJI, level)),
+        (Kind::Kanji, i18n::route_station(i18n::MODE_KANJI, kanji_level(level))),
         (Kind::Kotoba, i18n::route_station(i18n::MODE_KOTOBA, level)),
     ]
     .map(|(kind, name)| {
-        let (done, total) = kind_mastery(cards, reviews, kind, n4, now, mode);
+        let (done, total) = kind_mastery(cards, reviews, kind, level, now, mode);
         let counts = format!("{}/{}", fmt_num(done), fmt_num(total));
         let line = if total > 0 && done >= total {
             i18n::route_line_done(&counts)
         } else if let Some(day) = exam_day {
             let of_kind: Vec<Card> = cards.iter().filter(|c| c.kind == kind).cloned().collect();
-            let plan = jlpt_plan(&of_kind, reviews, n4, now, tz, day);
+            let plan = jlpt_plan(&of_kind, reviews, level, now, tz, day);
             if plan.days_left > 0 && plan.per_day > 0 {
                 i18n::route_line_pace(&counts, plan.per_day)
             } else {
@@ -154,44 +246,47 @@ where
         };
         let pct = (done * 100).checked_div(total).unwrap_or(0);
         view! {
-            <div class="mt-10">
-                <div class="row-between">
-                    <span class="setting-val-ink">{name}</span>
+            <div class="cat">
+                <div class="cat-head">
+                    <span>{name}</span>
                     <span class="muted-sm">{line}</span>
                 </div>
-                <div class="progress-track mt-6"><div class="progress-fill" style=format!("width:{pct}%;")></div></div>
+                <div class="progress-track"><div class="progress-fill" style=format!("width:{pct}%;")></div></div>
             </div>
         }
     })
     .into_iter()
-    .collect_view();
-    let route = view! {
-        <section class="mod mod-pad">
-            <span class="mod-tab">{title}</span>
-            {rows}
-        </section>
-    }
+    .collect_view()
     .into_any();
 
-    // The app ships N5 and N4 only, so "other levels" is N4 while the exam is N5.
-    let n4_only = |kind| {
-        let (all_done, all) = kind_mastery(cards, reviews, kind, true, now, mode);
-        let (n5_done, n5) = kind_mastery(cards, reviews, kind, false, now, mode);
-        (all_done - n5_done, all - n5)
+    // Everything the exam target does not count, folded into one row.
+    let beyond = |kind| {
+        let (all_done, all) = kind_mastery(cards, reviews, kind, "N1", now, mode);
+        let (done, total) = kind_mastery(cards, reviews, kind, level, now, mode);
+        (all_done - done, all - total)
     };
-    let (kotoba, kanji) = (n4_only(Kind::Kotoba), n4_only(Kind::Kanji));
-    let others = (!n4 && kotoba.1 + kanji.1 > 0).then(|| {
+    let (kotoba, kanji) = (beyond(Kind::Kotoba), beyond(Kind::Kanji));
+    let names: Vec<&str> = LEVELS
+        .iter()
+        .map(|(lv, _)| *lv)
+        .filter(|lv| !level_in_target(lv, level) && cards.iter().any(|c| c.jlpt_display == *lv))
+        .collect();
+    let span = match (names.first(), names.last()) {
+        (Some(first), Some(last)) => i18n::level_span(first, last),
+        _ => String::new(),
+    };
+    let others = (kotoba.1 + kanji.1 > 0).then(|| {
         view! {
             <section class="mod">
                 <button class="mod-row" on:click=move |_| on_browse()>
-                    <span><div class="t">{i18n::PROGRESS_OTHER_LEVELS}</div><div class="s">{i18n::other_levels_line("N4", kotoba, kanji)}</div></span>
+                    <span><div class="t">{i18n::PROGRESS_OTHER_LEVELS}</div><div class="s">{i18n::other_levels_line(&span, kotoba, kanji)}</div></span>
                     <span class="go">{i18n::PROGRESS_OTHER_GO}</span>
                 </button>
             </section>
         }
         .into_any()
     });
-    (route, others)
+    (title, rows, others)
 }
 
 /// `(card, mistaken_for)` guid pairs recorded under `confused:` settings keys.
@@ -218,8 +313,7 @@ pub fn view<S, L, P, C>(
     cards: &[Card],
     settings: &BTreeMap<String, String>,
     particles: Vec<ParticleAccuracy>,
-    target: AnyView,
-    (route, other_levels): (AnyView, Option<AnyView>),
+    (route_title, route_rows, other_levels): (String, AnyView, Option<AnyView>),
     srs_mode: SrsMode,
     on_start: S,
     on_leech_all: L,
@@ -251,7 +345,6 @@ where
                     i18n::PROGRESS_EMPTY_SUB,
                     Some((i18n::HOME_START_DRILL, Box::new(on_start))),
                 )}
-                {target}
             </main>
         }
         .into_any();
@@ -359,11 +452,15 @@ where
     view! {
         {header}
         <main class="content">
-            {route}
-            {target}
-            <section class="mod mod-pad">
-                <span class="mod-tab">{i18n::PROGRESS_RETENTION}</span>
-                <div class="setting-val-ink">{retention}</div>
+            <section class="mod">
+                <span class="mod-tab">{route_title}</span>
+                {route_rows}
+                <div class="cat">
+                    <div class="cat-head last">
+                        <span>{i18n::PROGRESS_RETENTION}</span>
+                        <span class="muted-sm">{retention}</span>
+                    </div>
+                </div>
             </section>
             <div class="card">
                 <div class="eyebrow">{i18n::PROGRESS_FORECAST}</div>

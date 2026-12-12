@@ -59,11 +59,36 @@ pub struct JlptPlan {
     pub per_day: usize,
 }
 
-/// Countdown and new-card pace for an N5 target, or N4 (which includes N5).
+/// 5 for "N5" down to 1 for "N1"; anything else counts as N5.
+pub fn level_rank(level: &str) -> u8 {
+    match level {
+        "N1" => 1,
+        "N2" => 2,
+        "N3" => 3,
+        "N4" => 4,
+        _ => 5,
+    }
+}
+
+/// True when an exam target counts this level: an N3 target counts N5, N4 and N3.
+pub fn level_in_target(level: &str, target: &str) -> bool {
+    level_rank(level) >= level_rank(target)
+}
+
+/// The cards the daily queue draws from: only what the exam target counts. Cards above it
+/// keep their history and return when the target is raised.
+pub fn daily_scope(cards: Vec<Card>, target: &str) -> Vec<Card> {
+    cards
+        .into_iter()
+        .filter(|c| level_in_target(&c.jlpt_display, target))
+        .collect()
+}
+
+/// Countdown and new-card pace for the cards an exam target counts.
 pub fn jlpt_plan(
     cards: &[Card],
     reviews: &[ReviewEvent],
-    include_n4: bool,
+    target: &str,
     now_ms: i64,
     tz_offset_minutes: i32,
     target_day: i64,
@@ -77,8 +102,7 @@ pub fn jlpt_plan(
     }
     let (mut total, mut unstudied) = (0_usize, 0_usize);
     for card in cards {
-        let in_scope = card.jlpt_display == "N5" || (include_n4 && card.jlpt_display == "N4");
-        if !in_scope {
+        if !level_in_target(&card.jlpt_display, target) {
             continue;
         }
         total += 1;
@@ -182,6 +206,32 @@ pub fn avg_seconds_per_question(reviews: &[ReviewEvent], now_ms: i64) -> u32 {
     }
 }
 
+/// Minutes spent answering today, from the gaps inside each session (capped like the pace).
+/// 0 when nothing can be measured.
+pub fn minutes_today(reviews: &[ReviewEvent], now_ms: i64, tz_offset_minutes: i32) -> u32 {
+    let today = local_day_index(now_ms, tz_offset_minutes);
+    let mut by_session: BTreeMap<&str, Vec<i64>> = BTreeMap::new();
+    for ev in reviews
+        .iter()
+        .filter(|e| is_practice(e) && local_day_index(e.ts, tz_offset_minutes) == today)
+    {
+        by_session
+            .entry(ev.session_id.as_str())
+            .or_default()
+            .push(ev.ts);
+    }
+    let secs: i64 = by_session
+        .values_mut()
+        .map(|ts| {
+            ts.sort_unstable();
+            ts.windows(2)
+                .map(|w| ((w[1] - w[0]) / 1000).clamp(0, MAX_QUESTION_SECONDS))
+                .sum::<i64>()
+        })
+        .sum();
+    u32::try_from((secs + 59) / 60).unwrap_or(0)
+}
+
 /// SRS answers given `days_ago` local days before today (0 = today).
 pub fn answers_on_day(
     reviews: &[ReviewEvent],
@@ -198,21 +248,19 @@ pub fn answers_on_day(
         .count()
 }
 
-/// `(mastered, total)` for one kind. Kana has no level; Kanji and Kotoba count N5, plus N4 when `include_n4`.
+/// `(mastered, total)` for one kind. Kana has no level; Kanji and Kotoba count up to `target`.
 pub fn kind_mastery(
     cards: &[Card],
     reviews: &[ReviewEvent],
     kind: Kind,
-    include_n4: bool,
+    target: &str,
     now_ms: i64,
     mode: SrsMode,
 ) -> (usize, usize) {
     let by_card = group_reviews_by_card(reviews);
     let (mut mastered, mut total) = (0, 0);
     for card in cards.iter().filter(|c| c.kind == kind) {
-        let in_scope = kind == Kind::Kana
-            || card.jlpt_display == "N5"
-            || (include_n4 && card.jlpt_display == "N4");
+        let in_scope = kind == Kind::Kana || level_in_target(&card.jlpt_display, target);
         if !in_scope {
             continue;
         }
@@ -243,6 +291,7 @@ pub fn compute_progress(
     now_ms: i64,
     tz_offset_minutes: i32,
     mode: SrsMode,
+    rest_days: &[i64],
 ) -> ProgressStats {
     let today = local_day_index(now_ms, tz_offset_minutes);
     let mut heat = vec![0_u32; HEAT_PAST_WEEKS * 7 + weekday_mon0(today) + 1];
@@ -295,8 +344,8 @@ pub fn compute_progress(
 
     ProgressStats {
         has_practice,
-        streak: compute_streak(reviews, now_ms, tz_offset_minutes),
-        best_streak: best_streak(reviews, tz_offset_minutes),
+        streak: compute_streak(reviews, now_ms, tz_offset_minutes, rest_days),
+        best_streak: best_streak(reviews, tz_offset_minutes, rest_days),
         heat,
         forecast,
         mastery,

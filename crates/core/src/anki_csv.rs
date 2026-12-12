@@ -14,6 +14,17 @@ pub struct CsvImportPreview {
     pub cards: Vec<Card>,
 }
 
+/// The JLPT level named in a tag such as `NTJ::N3::L102_conj`; N5 when none is named.
+fn level_from_tags(tags: &str) -> &'static str {
+    let parts: Vec<&str> = tags
+        .split(|c: char| c.is_whitespace() || c == ':' || c == '_')
+        .collect();
+    ["N1", "N2", "N3", "N4"]
+        .into_iter()
+        .find(|lv| parts.contains(lv))
+        .unwrap_or("N5")
+}
+
 /// Parses an Anki CSV export (such as `NTJ_N5_anki_id.csv`) strictly following RFC 4180
 /// and `docs/CSV-IMPORT.md` §3–§6.
 pub fn parse_anki_csv(input: &str, source_name: &str) -> Result<CsvImportPreview, CoreError> {
@@ -168,14 +179,6 @@ pub fn parse_anki_csv(input: &str, source_name: &str) -> Result<CsvImportPreview
             continue;
         }
 
-        // The app only has N5 and N4; anything higher would silently be filed as N5.
-        if ["N1", "N2", "N3"].iter().any(|lv| tags_raw.contains(lv)) {
-            errors.push(format!(
-                "Baris {line_no}: level N1 sampai N3 belum didukung."
-            ));
-            continue;
-        }
-
         let mut tags: Vec<String> = tags_raw.split_whitespace().map(str::to_string).collect();
         if !deck_raw.is_empty()
             && let Some(lesson_part) = deck_raw.rsplit("::").next()
@@ -184,7 +187,7 @@ pub fn parse_anki_csv(input: &str, source_name: &str) -> Result<CsvImportPreview
             tags.push(lesson_part.trim().to_string());
         }
 
-        let jlpt = if tags_raw.contains("N4") { "N4" } else { "N5" }.to_string();
+        let jlpt = level_from_tags(tags_raw).to_string();
         let merge_key = (term.clone(), meaning_id.clone());
 
         if let Some(&existing_idx) = term_meaning_index.get(&merge_key) {

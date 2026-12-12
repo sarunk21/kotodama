@@ -7,11 +7,19 @@ use crate::drill::{kanji_radical, kanji_strokes};
 pub fn okurigana(reading: &str) -> String {
     let kana = |s: &str| !s.is_empty() && s.chars().all(|c| ('\u{3040}'..='\u{30ff}').contains(&c));
     let one = |r: &str| match r.split_once('.') {
-        Some((stem, tail)) if !stem.is_empty() => match tail.split_once(" · ") {
-            Some((tail, rest)) if kana(tail) => format!("{stem}({tail}) · {rest}"),
-            None if kana(tail) => format!("{stem}({tail})"),
-            _ => r.to_string(),
-        },
+        Some((stem, tail)) if !stem.is_empty() => {
+            let (tail, rest) = match tail.find(" · ") {
+                Some(i) => tail.split_at(i),
+                None => (tail, ""),
+            };
+            // A trailing hyphen marks a prefix form (は.れ-) and stays outside the brackets.
+            let (tail, dash) = tail.strip_suffix('-').map_or((tail, ""), |t| (t, "-"));
+            if kana(tail) {
+                format!("{stem}({tail}){dash}{rest}")
+            } else {
+                r.to_string()
+            }
+        }
         _ => r.to_string(),
     };
     reading.split('、').map(one).collect::<Vec<_>>().join("、")
@@ -47,20 +55,29 @@ pub fn differing_component<'a>(card: &Card, other: &'a Card) -> Option<&'a Kanji
     extra.next().filter(|_| extra.next().is_none())
 }
 
-/// A kanji built almost like `card`. Simple kanji are skipped: sharing one or two
+/// Whether `other` is built almost like `card`. Simple kanji are skipped: sharing one or two
 /// primitive strokes (万 and 下) does not make them look alike.
+pub fn looks_like(card: &Card, other: &Card) -> bool {
+    if card.kind != Kind::Kanji
+        || other.kind != Kind::Kanji
+        || card.guid == other.guid
+        || card.components.len() < 3
+        || differing_component(card, other).is_none()
+    {
+        return false;
+    }
+    kanji_strokes(card)
+        .zip(kanji_strokes(other))
+        .is_some_and(|(a, b)| a >= 6 && a.abs_diff(b) <= 2)
+}
+
+/// The closest kanji in `cards` that looks like `card`.
 pub fn look_alike<'a>(card: &Card, cards: &'a [Card]) -> Option<&'a Card> {
     let strokes = kanji_strokes(card)?;
-    if strokes < 6 || card.components.len() < 3 {
-        return None;
-    }
     cards
         .iter()
-        .filter(|c| c.kind == Kind::Kanji && c.guid != card.guid)
-        .filter_map(|c| Some((kanji_strokes(c)?.abs_diff(strokes), c)))
-        .filter(|(gap, c)| *gap <= 2 && differing_component(card, c).is_some())
-        .min_by_key(|(gap, c)| (*gap, c.deck_order))
-        .map(|(_, c)| c)
+        .filter(|c| looks_like(card, c))
+        .min_by_key(|c| (kanji_strokes(c).map(|n| n.abs_diff(strokes)), c.deck_order))
 }
 
 #[cfg(test)]
@@ -98,6 +115,10 @@ mod tests {
         assert_eq!(readings(&wait), ("ま(つ)、-ま(ち)".into(), "タイ".into()));
         assert_eq!(okurigana("いつ、いつ.つ · ゴ"), "いつ、いつ(つ) · ゴ");
         assert_eq!(okurigana("あ.う · ゴウ"), "あ(う) · ゴウ");
+        assert_eq!(
+            okurigana("は(れる)、は.れ- · セイ"),
+            "は(れる)、は(れ)- · セイ"
+        );
         assert_eq!(okurigana("St. Petersburg, dll."), "St. Petersburg, dll.");
         assert_eq!(
             look_alike(&wait, &cards).map(|c| c.term.as_str()),

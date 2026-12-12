@@ -1,13 +1,15 @@
 use crate::card::{Card, CardState, Kind, QType, ReviewEvent, SessionKind};
 use crate::furigana::{blank_term_preserving_furigana, clean_id_for_tts, strip_furigana};
 use crate::grammar::{is_virtual_guid, question_for_guid};
+use crate::kanji::looks_like;
 use crate::particles::{
     ParticleItem, builtin_n5_particles, try_extract_unambiguous_particle_cloze,
 };
 use crate::prng::Prng;
 use crate::romaji_ime::check_reading_answer;
 use crate::srs::{SrsMode, derive_state_with_mode, local_day_index};
-use crate::streak::{compute_streak, is_practice};
+use crate::stats::level_rank;
+use crate::streak::is_practice;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
@@ -88,7 +90,6 @@ pub struct HomeSummary {
     pub mastered_count: usize,
     pub learning_count: usize,
     pub total_cards: usize,
-    pub streak: u32,
     pub leech_count: usize,
 }
 
@@ -182,6 +183,11 @@ pub fn new_cards_learned_today(
     now_ms: i64,
     tz_offset_minutes: i32,
 ) -> usize {
+    introduced_today(reviews, now_ms, tz_offset_minutes).len()
+}
+
+/// Cards behind `new_cards_learned_today`.
+fn introduced_today(reviews: &[ReviewEvent], now_ms: i64, tz_offset_minutes: i32) -> HashSet<&str> {
     let today = local_day_index(now_ms, tz_offset_minutes);
     let mut first_ts: HashMap<&str, i64> = HashMap::new();
     for ev in reviews {
@@ -204,9 +210,84 @@ pub fn new_cards_learned_today(
             .or_insert(ev.ts);
     }
     first_ts
-        .values()
-        .filter(|&&ts| local_day_index(ts, tz_offset_minutes) == today)
-        .count()
+        .into_iter()
+        .filter(|&(_, ts)| local_day_index(ts, tz_offset_minutes) == today)
+        .map(|(guid, _)| guid)
+        .collect()
+}
+
+/// New kanji that look like one met today, or like one ahead of them in the queue, move to the back,
+/// so a pair is only learned on the same day when nothing else is left (REDESIGN.md F3).
+fn spread_look_alikes<'a>(
+    new_cards: Vec<&'a Card>,
+    all_cards: &'a [Card],
+    today: &HashSet<&str>,
+) -> Vec<&'a Card> {
+    let mut taken: Vec<&Card> = all_cards
+        .iter()
+        .filter(|c| c.kind == Kind::Kanji && today.contains(c.guid.as_str()))
+        .collect();
+    let (mut first, mut later) = (Vec::with_capacity(new_cards.len()), Vec::new());
+    for card in new_cards {
+        if card.kind != Kind::Kanji {
+            first.push(card);
+        } else if taken
+            .iter()
+            .any(|t| looks_like(card, t) || looks_like(t, card))
+        {
+            later.push(card);
+        } else {
+            taken.push(card);
+            first.push(card);
+        }
+    }
+    first.extend(later);
+    first
+}
+
+/// Once both kanji of a look-alike pair are mastered, each is asked with the other among the choices
+/// (REDESIGN.md F3).
+fn contrast_look_alike(
+    q: &mut DrillQuestion,
+    card: &Card,
+    all_cards: &[Card],
+    by_card: &HashMap<&str, Vec<ReviewEvent>>,
+    now_ms: i64,
+    mode: SrsMode,
+    prng: &mut Prng,
+) {
+    let mastered = |c: &Card| {
+        let evs = by_card
+            .get(c.guid.as_str())
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        derive_state_with_mode(evs, now_ms, mode).mastered
+    };
+    if card.kind != Kind::Kanji || !mastered(card) {
+        return;
+    }
+    if let Some(partner) = all_cards
+        .iter()
+        .find(|c| looks_like(card, c) && mastered(c))
+    {
+        offer_partner(q, card, partner, prng);
+    }
+}
+
+/// Puts `partner`'s answer into one of the wrong choices.
+fn offer_partner(q: &mut DrillQuestion, card: &Card, partner: &Card, prng: &mut Prng) {
+    if let Some(label) = same_field(partner, card, &q.answer)
+        && label != q.answer
+        && !q.options.iter().any(|o| o.label == label)
+    {
+        let wrong: Vec<usize> = (0..q.options.len())
+            .filter(|&i| !q.options[i].is_correct)
+            .collect();
+        if !wrong.is_empty() {
+            let slot = wrong[(prng.next_u64() % wrong.len() as u64) as usize];
+            q.options[slot].label = label.to_string();
+        }
+    }
 }
 
 /// Returns true if the user completed at least 1 real drill question today
@@ -265,7 +346,6 @@ pub fn compute_home_summary(
         .saturating_add(config.extra_new_today)
         .saturating_sub(learned_today);
     let new_remaining = quota_left.min(total_new_available);
-    let streak = compute_streak(reviews, now_ms, config.tz_offset_minutes);
 
     HomeSummary {
         due_count,
@@ -273,7 +353,6 @@ pub fn compute_home_summary(
         mastered_count,
         learning_count,
         total_cards,
-        streak,
         leech_count,
     }
 }
@@ -365,6 +444,10 @@ pub fn build_session(
         }
     }
 
+    let met = introduced_today(reviews, now_ms, config.tz_offset_minutes);
+    let mut new_cards = spread_look_alikes(new_cards, cards, &met);
+    // Finish the easier level first: the card data lists N4 kanji before N5 words.
+    new_cards.sort_by_key(|c| std::cmp::Reverse(level_rank(&c.jlpt_display)));
     for card in new_cards.into_iter().take(new_quota) {
         if selected.len() >= config.session_size {
             break;
@@ -387,9 +470,18 @@ pub fn build_session(
             .map(Vec::as_slice)
             .unwrap_or(&[]);
         let st = derive_state_with_mode(evs, now_ms, config.srs_mode);
-        if let Some(q) =
+        if let Some(mut q) =
             build_question_for_stage(card, cards, st.stage, config.typing_mode, &mut prng)
         {
+            contrast_look_alike(
+                &mut q,
+                card,
+                cards,
+                &by_card,
+                now_ms,
+                config.srs_mode,
+                &mut prng,
+            );
             if st.is_new {
                 fresh.push(q);
             } else {
@@ -582,18 +674,7 @@ pub fn build_confused_pairs_session(
             let Some(mut q) = build_question(card, cards, &mut prng) else {
                 continue;
             };
-            if let Some(label) = same_field(partner, card, &q.answer)
-                && label != q.answer
-                && !q.options.iter().any(|o| o.label == label)
-            {
-                let wrong: Vec<usize> = (0..q.options.len())
-                    .filter(|&i| !q.options[i].is_correct)
-                    .collect();
-                if !wrong.is_empty() {
-                    let slot = wrong[(prng.next_u64() % wrong.len() as u64) as usize];
-                    q.options[slot].label = label.to_string();
-                }
-            }
+            offer_partner(&mut q, card, partner, &mut prng);
             q.is_retry = true; // practice only: srs_counted = 0
             q.allow_typing = false;
             questions.push(q);
@@ -1018,6 +1099,7 @@ pub fn submit_typed_answer(
     let q = session.questions.get(session.current_index)?.clone();
     // じゃない and ではない are the same negative.
     let is_correct = check_reading_answer(user_input, &q.answer)
+        || typed_card_romaji(user_input, &q.answer, all_cards)
         || (q.qtype == QType::Conjugation
             && q.answer.ends_with("じゃない")
             && check_reading_answer(user_input, &q.answer.replace("じゃない", "ではない")));
@@ -1066,6 +1148,23 @@ pub fn submit_typed_answer(
 
     session.answered = true;
     Some((is_correct, event))
+}
+
+/// The card's own romaji also counts: the converter follows IME rules, so "onna" becomes おんあ,
+/// "koohii" misses the ー in コーヒー, and "konnichiwa" misses the は in こんにちは.
+fn typed_card_romaji(input: &str, answer: &str, cards: &[Card]) -> bool {
+    let key = |s: &str| -> String {
+        s.chars()
+            .filter(char::is_ascii_alphabetic)
+            .map(|c| c.to_ascii_lowercase())
+            .collect()
+    };
+    let typed = key(input);
+    input.is_ascii()
+        && !typed.is_empty()
+        && cards.iter().any(|c| {
+            c.kind != Kind::Kanji && c.reading_kana == answer && key(&c.reading_romaji) == typed
+        })
 }
 
 /// Applies the user's answer to the current question, returns `(is_correct, ReviewEvent)`.
@@ -1563,6 +1662,7 @@ pub fn build_subset_srs_session(
     session_id: String,
     srs_mode: SrsMode,
     typing_mode: bool,
+    tz_offset_minutes: i32,
 ) -> Option<SessionState> {
     if subset_cards.is_empty() {
         return None;
@@ -1614,7 +1714,8 @@ pub fn build_subset_srs_session(
         }
         selected.push((c, stage, false));
     }
-    for c in new_cards {
+    let met = introduced_today(reviews, now_ms, tz_offset_minutes);
+    for c in spread_look_alikes(new_cards, all_cards, &met) {
         if selected.len() >= limit {
             break;
         }
@@ -1653,6 +1754,15 @@ pub fn build_subset_srs_session(
         if let Some(mut q) =
             build_question_for_stage(card, distractor_pool, stage, typing_mode, &mut prng)
         {
+            contrast_look_alike(
+                &mut q,
+                card,
+                distractor_pool,
+                &by_card,
+                now_ms,
+                srs_mode,
+                &mut prng,
+            );
             q.practice = practice;
             questions.push(q);
         }
@@ -1959,6 +2069,17 @@ pub fn build_particle_drill_session(
     if let Some(p) = only_particle {
         pool.retain(|item| item.particle == p);
     }
+    build_cloze_session(pool, now_ms, session_size, seed, session_id)
+}
+
+/// Fill-the-gap practice over any set of items; never counts toward SRS.
+pub fn build_cloze_session(
+    mut pool: Vec<ParticleItem>,
+    now_ms: i64,
+    session_size: usize,
+    seed: u64,
+    session_id: String,
+) -> Option<SessionState> {
     if pool.is_empty() {
         return None;
     }

@@ -281,10 +281,12 @@ pub fn word_class(card: &Card) -> Option<WordClass> {
     .then_some(WordClass::IAdjective)
 }
 
-fn forms_for(class: WordClass) -> &'static [Form] {
-    match class {
-        WordClass::Verb(_) => &Form::ALL,
-        _ => &[Form::Te, Form::Nai, Form::Ta],
+fn forms_for(class: WordClass, n4: bool) -> &'static [Form] {
+    match (class, n4) {
+        (WordClass::Verb(_), false) => &Form::ALL,
+        (WordClass::Verb(_), true) => &Form::N4,
+        (_, false) => &[Form::Te, Form::Nai, Form::Ta],
+        (_, true) => &[Form::Ba],
     }
 }
 
@@ -294,6 +296,10 @@ fn form_label(form: Form) -> &'static str {
         Form::Te => "て",
         Form::Nai => "ない",
         Form::Ta => "た",
+        Form::Potential => "potensial",
+        Form::Passive => "pasif",
+        Form::Causative => "kausatif",
+        Form::Ba => "ば (kalau)",
     }
 }
 
@@ -309,7 +315,10 @@ fn class_label(class: WordClass) -> &'static str {
 
 fn parse_conj_guid(guid: &str) -> Option<(Form, &str)> {
     let (form, base) = guid.strip_prefix(CONJ_PREFIX)?.split_once(':')?;
-    let form = Form::ALL.into_iter().find(|f| f.as_str() == form)?;
+    let form = Form::ALL
+        .into_iter()
+        .chain(Form::N4)
+        .find(|f| f.as_str() == form)?;
     Some((form, base))
 }
 
@@ -417,7 +426,8 @@ fn conjugation_distractors(
                 Form::Nai => Some(format!("{reading}くない")),
                 Form::Ta => Some(format!("{reading}かった")),
                 Form::Te => Some(format!("{reading}くて")),
-                Form::Masu => None,
+                Form::Ba => Some(format!("{reading}ば")),
+                _ => None,
             });
         }
         WordClass::NaAdjective => {
@@ -430,9 +440,13 @@ fn conjugation_distractors(
             wrong.push(format!("{reading}{}", form_label(form)));
         }
     }
+    // な-adjectives have one N4 form, so the other mistakes are spelled out.
+    if form == Form::Ba && class == WordClass::NaAdjective {
+        wrong.extend(["ければ", "れば", "ば"].map(|tail| format!("{reading}{tail}")));
+    }
     prng.shuffle(&mut wrong);
     wrong.extend(
-        forms_for(class)
+        forms_for(class, Form::N4.contains(&form))
             .iter()
             .filter(|f| **f != form)
             .filter_map(|f| conjugate(reading, class, *f)),
@@ -602,8 +616,10 @@ fn build_virtual_session(
     })
 }
 
+/// `n4` drills potential, passive, causative and ば instead of ます, て, ない and た.
 pub fn build_conjugation_session(
     cards: &[Card],
+    n4: bool,
     reviews: &[ReviewEvent],
     now_ms: i64,
     config: &DrillConfig,
@@ -614,8 +630,10 @@ pub fn build_conjugation_session(
         .iter()
         .filter_map(|c| word_class(c).map(|class| (c, class)))
         .flat_map(|(c, class)| {
-            forms_for(class)
+            forms_for(class, n4)
                 .iter()
+                // ある, わかる and a few others lack some forms.
+                .filter(move |f| conjugate(&c.reading_kana, class, **f).is_some())
                 .map(move |f| format!("{CONJ_PREFIX}{}:{}", f.as_str(), c.guid))
         })
         .collect();

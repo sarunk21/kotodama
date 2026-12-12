@@ -41,6 +41,9 @@ pub mod raw_files {
         #[wasm_bindgen(catch, js_name = pickText)]
         pub async fn pick_text() -> Result<JsValue, JsValue>;
 
+        #[wasm_bindgen(catch, js_name = pickFiles)]
+        pub async fn pick_files(accept: &str) -> Result<JsValue, JsValue>;
+
         #[wasm_bindgen(catch, js_name = pickFile)]
         pub async fn pick_file(accept: &str) -> Result<JsValue, JsValue>;
     }
@@ -117,6 +120,7 @@ pub mod raw_notif {
             days_csv: &str,
             body_text: &str,
             skip_today: bool,
+            rest_offsets: &str,
         ) -> Result<JsValue, JsValue>;
 
         #[wasm_bindgen(catch, js_name = sendTest)]
@@ -540,6 +544,17 @@ pub async fn files_pick_text() -> Result<Option<String>, String> {
     Ok(val.as_string())
 }
 
+/// Lets the user pick any number of CSV files; empty when the picker is dismissed.
+pub async fn files_pick_csv_many() -> Result<Vec<PickedFile>, String> {
+    let val = raw_files::pick_files(".csv,text/csv,text/plain")
+        .await
+        .map_err(js_err_string)?;
+    match val.as_string() {
+        Some(raw) => serde_json::from_str(&raw).map_err(|e| e.to_string()),
+        None => Ok(Vec::new()),
+    }
+}
+
 pub async fn files_pick_csv() -> Result<Option<PickedFile>, String> {
     let val = raw_files::pick_file(".csv,text/csv,text/plain")
         .await
@@ -742,12 +757,24 @@ pub async fn load_content_json() -> Result<String, String> {
         .ok_or_else(|| "content.json kosong".to_string())
 }
 
+/// `navigator.onLine`; true when it cannot be read.
+fn is_online() -> bool {
+    js_sys::Reflect::get(&js_sys::global(), &JsValue::from_str("navigator"))
+        .and_then(|nav| js_sys::Reflect::get(&nav, &JsValue::from_str("onLine")))
+        .ok()
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true)
+}
+
 /// Calls DeepSeek (`deepseek-chat`) JSON mode via native `CapacitorHttp`.
 pub async fn ai_chat_json(
     api_key: &str,
     system_prompt: &str,
     user_prompt: &str,
 ) -> Result<String, String> {
+    if !is_online() {
+        return Err(crate::i18n::AI_OFFLINE.to_string());
+    }
     let val = raw_ai::chat_json(api_key, system_prompt, user_prompt)
         .await
         .map_err(|e| {
@@ -801,17 +828,26 @@ pub async fn notif_sync_schedule(
     days_csv: &str,
     body_text: &str,
     skip_today: bool,
+    rest_offsets: &str,
 ) -> Result<String, String> {
-    let val = raw_notif::sync_schedule(enabled, hour, minute, days_csv, body_text, skip_today)
-        .await
-        .map_err(|e| {
-            if let Ok(msg) = js_sys::Reflect::get(&e, &JsValue::from_str("message"))
-                && let Some(s) = msg.as_string()
-            {
-                return s;
-            }
-            js_err_string(e)
-        })?;
+    let val = raw_notif::sync_schedule(
+        enabled,
+        hour,
+        minute,
+        days_csv,
+        body_text,
+        skip_today,
+        rest_offsets,
+    )
+    .await
+    .map_err(|e| {
+        if let Ok(msg) = js_sys::Reflect::get(&e, &JsValue::from_str("message"))
+            && let Some(s) = msg.as_string()
+        {
+            return s;
+        }
+        js_err_string(e)
+    })?;
     Ok(val.as_string().unwrap_or_default())
 }
 

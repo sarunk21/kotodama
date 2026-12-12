@@ -1,10 +1,10 @@
 use kotodama_core::anki_csv::{export_cards_csv, parse_anki_csv};
 use kotodama_core::backup::{export_backup, merge_reviews, parse_backup};
-use kotodama_core::card::{Kind, QType, ReviewEvent, SessionKind};
+use kotodama_core::card::{Card, Kind, QType, ReviewEvent, SessionKind};
 use kotodama_core::drill::{
-    DrillConfig, advance_session, build_free_practice_session, build_missed_review_session,
-    build_session, make_mark_known_event, new_cards_learned_today, submit_answer,
-    submit_typed_answer,
+    DrillConfig, DrillQuestion, SessionState, advance_session, build_free_practice_session,
+    build_missed_review_session, build_session, make_mark_known_event, new_cards_learned_today,
+    submit_answer, submit_typed_answer,
 };
 use kotodama_core::load_kana_seed;
 use kotodama_core::srs::SrsMode;
@@ -130,11 +130,11 @@ fn golden_streak_respects_local_timezone_and_yesterday() {
         ev("a", day0 - MS_PER_DAY, 1, 1, "s2"),
         ev("a", day0, 1, 1, "s3"),
     ];
-    assert_eq!(compute_streak(&events, day0, tz), 3);
+    assert_eq!(compute_streak(&events, day0, tz, &[]), 3);
     // Yesterday still counts as active streak
-    assert_eq!(compute_streak(&events, day0 + MS_PER_DAY, tz), 3);
+    assert_eq!(compute_streak(&events, day0 + MS_PER_DAY, tz, &[]), 3);
     // Missing 2 days breaks streak
-    assert_eq!(compute_streak(&events, day0 + 2 * MS_PER_DAY, tz), 0);
+    assert_eq!(compute_streak(&events, day0 + 2 * MS_PER_DAY, tz, &[]), 0);
 }
 
 #[test]
@@ -625,6 +625,48 @@ fn golden_v060_romaji_ime_and_answer_check() {
     assert!(check_reading_answer("shashin", "しゃしん"));
     assert!(check_reading_answer("sensei", "せんせい"));
     assert!(!check_reading_answer("gakko", "がっこう"));
+
+    // A typed answer may follow the romaji the card shows, even where IME rules read it otherwise.
+    let raw = include_str!("../../app/assets/content.json");
+    let cards = kotodama_core::parse_content_json(raw).expect("parse content.json");
+    for (term, typed, ok) in [
+        ("女", "onna", true),
+        ("コーヒー", "koohii", true),
+        ("こんにちは", "konnichiwa", true),
+        ("女", "onnna", true),
+        ("女", "otoko", false),
+    ] {
+        let card = cards
+            .iter()
+            .find(|c| c.term == term && c.kind == kotodama_core::card::Kind::Kotoba)
+            .expect(term);
+        let mut sess = SessionState {
+            session_id: "t".into(),
+            kind: SessionKind::Kotoba,
+            started_at: 0,
+            questions: vec![DrillQuestion {
+                card_guid: card.guid.clone(),
+                qtype: kotodama_core::card::QType::TermToReading,
+                prompt: card.term.clone(),
+                prompt_sub: String::new(),
+                answer: card.reading_kana.clone(),
+                options: Vec::new(),
+                is_retry: false,
+                practice: false,
+                cloze_translation: None,
+                grammar_tip: None,
+                allow_typing: true,
+                intro_before: Vec::new(),
+            }],
+            current_index: 0,
+            correct_count: 0,
+            wrong_guids: Vec::new(),
+            finished: false,
+            answered: false,
+        };
+        let (got, _) = submit_typed_answer(&mut sess, typed, 1, &cards, 1).expect("typed");
+        assert_eq!(got, ok, "{term} {typed}");
+    }
 }
 
 #[test]
@@ -826,6 +868,7 @@ fn golden_v080_has_studied_today_and_subset_srs() {
         "sub_0".into(),
         SrsMode::Classic,
         false,
+        420,
     )
     .expect("practice subset session");
     assert!(early.questions.iter().all(|q| q.practice));
@@ -842,6 +885,7 @@ fn golden_v080_has_studied_today_and_subset_srs() {
         "sub_1".into(),
         SrsMode::Classic,
         false,
+        420,
     )
     .expect("subset SRS session should be built");
 
@@ -889,6 +933,7 @@ fn golden_v080_has_studied_today_and_subset_srs() {
             "sub_none".into(),
             SrsMode::Classic,
             false,
+            420,
         )
         .is_none()
     );
@@ -992,7 +1037,8 @@ fn golden_v082_mark_known_full_stage5_excluded_everywhere_and_quota_safe() {
             11,
             "sub".into(),
             SrsMode::Classic,
-            false
+            false,
+            420,
         )
         .is_none()
     );
@@ -1223,7 +1269,7 @@ fn golden_v0100_progress_stats() {
     let b = cards[1].guid.as_str();
 
     // Empty log: no practice, no retention, nothing scheduled.
-    let empty = compute_progress(&cards, &[], now, tz, SrsMode::Classic);
+    let empty = compute_progress(&cards, &[], now, tz, SrsMode::Classic, &[]);
     assert!(!empty.has_practice);
     assert_eq!(empty.retention_pct, None);
     assert_eq!(empty.forecast, [0; 7]);
@@ -1235,8 +1281,8 @@ fn golden_v0100_progress_stats() {
 
     // Manual "mark_known" never creates streak or activity (bug fixed in v0.10.0).
     let marked = vec![make_mark_known_event(a.to_string(), now)];
-    assert_eq!(compute_streak(&marked, now, tz), 0);
-    let st = compute_progress(&cards, &marked, now, tz, SrsMode::Classic);
+    assert_eq!(compute_streak(&marked, now, tz, &[]), 0);
+    let st = compute_progress(&cards, &marked, now, tz, SrsMode::Classic, &[]);
     assert!(!st.has_practice);
     assert_eq!(st.mastery[0].1, 1);
     assert_eq!(st.forecast, [0; 7], "marked-known cards are never due");
@@ -1249,9 +1295,9 @@ fn golden_v0100_progress_stats() {
         ev(b, now - MS_PER_DAY + 1_000, 0, 1, "s2"),
         ev(a, now, 1, 1, "s3"),
     ];
-    assert_eq!(compute_streak(&events, now, tz), 3);
-    assert_eq!(best_streak(&events, tz), 3);
-    let st = compute_progress(&cards, &events, now, tz, SrsMode::Classic);
+    assert_eq!(compute_streak(&events, now, tz, &[]), 3);
+    assert_eq!(best_streak(&events, tz, &[]), 3);
+    let st = compute_progress(&cards, &events, now, tz, SrsMode::Classic, &[]);
     assert_eq!(st.heat.last(), Some(&1));
     assert_eq!(st.heat[st.heat.len() - 2], 2);
     assert_eq!(st.retention_pct, Some(50));
@@ -1403,10 +1449,44 @@ fn golden_v0110_jlpt_plan_and_confused_pairs() {
     assert_eq!(parse_iso_day(""), None);
 
     let now = 20_792 * 86_400_000;
-    let n5 = jlpt_plan(&cards, &[], false, now, 0, 20_802);
+    let n5 = jlpt_plan(&cards, &[], "N5", now, 0, 20_802);
     assert_eq!((n5.days_left, n5.total, n5.unstudied), (10, 990, 990));
     assert_eq!(n5.per_day, 99);
-    assert_eq!(jlpt_plan(&cards, &[], true, now, 0, 20_802).total, 1819);
+    assert_eq!(jlpt_plan(&cards, &[], "N4", now, 0, 20_802).total, 1819);
+
+    // The daily queue holds nothing above the exam target.
+    let mixed: Vec<Card> = ["N5", "N4", "N3"]
+        .iter()
+        .map(|level| {
+            let mut card = cards[0].clone();
+            card.guid = format!("kotodama:kotoba:{level}-sample");
+            card.jlpt_display = level.to_string();
+            card
+        })
+        .collect();
+    let size = |target| kotodama_core::stats::daily_scope(mixed.clone(), target).len();
+    assert_eq!((size("N5"), size("N4"), size("N3")), (1, 2, 3));
+
+    // New cards go level by level, whatever order the list has.
+    let by_level: Vec<Card> = cards
+        .iter()
+        .take(6)
+        .zip(["N4", "N4", "N4", "N5", "N4", "N4"])
+        .map(|(card, level)| Card {
+            jlpt_display: level.to_string(),
+            ..card.clone()
+        })
+        .collect();
+    let cfg = DrillConfig {
+        session_size: 10,
+        new_per_day: 1,
+        ..DrillConfig::default()
+    };
+    let first = build_session(&by_level, &[], SessionKind::Mixed, now, &cfg, 1, "s".into());
+    assert_eq!(
+        first.map(|s| s.questions[0].card_guid.clone()),
+        Some(by_level[3].guid.clone())
+    );
 
     let kana = |term: &str| {
         cards
@@ -1443,11 +1523,9 @@ fn golden_v0113_private_pack_overlays_builtin_words() {
 \"<div><ruby>辞書<rt>じしょ</rt></ruby></div><div>jisho</div>\",\"<div>kamus uji</div><div><ruby>辞書<rt>じしょ</rt></ruby>を <ruby>買<rt>か</rt></ruby>う。</div><div style=\"\"color:#826453\"\">Membeli kamus.</div>\",TEST::N5,Test::N5,t:1\n\
 \"<div>上級</div><div>じょうきゅう</div><div>joukyuu</div>\",\"<div>tingkat atas</div>\",TEST::N3,Test::N3,t:2\n";
     let (level, entries) = parse_pack_csv(csv).expect("pack");
-    assert_eq!(
-        (level.as_str(), entries.len()),
-        ("N5", 1),
-        "N3 row rejected"
-    );
+    assert_eq!((level.as_str(), entries.len()), ("N5", 2));
+    let level_of = |i: usize| entries[i].card.as_ref().map(|c| c.jlpt_display.as_str());
+    assert_eq!((level_of(0), level_of(1)), (Some("N5"), Some("N3")));
     assert_eq!(
         entries[0].example_jp.as_deref(),
         Some("{辞書|じしょ}を {買|か}う。")
@@ -1468,10 +1546,12 @@ fn golden_v0113_private_pack_overlays_builtin_words() {
     );
 
     let view = apply_private_pack(&content, &entries, false);
-    assert_eq!((view.matched, view.added), (1, 0));
+    // 辞書 is bundled; 上級 (N3) only exists in the file.
+    assert_eq!((view.matched, view.added), (1, 1));
     assert!(view.shadowed.contains("kotodama:kotoba:t:1"));
     let packed = view.cards;
-    assert_eq!(packed.len(), content.len());
+    assert_eq!(packed.len(), content.len() + 1);
+    assert_eq!(packed.last().map(|c| c.jlpt_display.as_str()), Some("N3"));
     let (before, after) = content
         .iter()
         .zip(&packed)
@@ -1585,7 +1665,7 @@ fn golden_v0117_void_marker_neutralizes_answer_in_srs_streak_and_merge() {
 
     // A marker alone (even for a missing target) never counts as practice.
     assert_eq!(
-        compute_streak(std::slice::from_ref(&marker), t0 + 2000, 0),
+        compute_streak(std::slice::from_ref(&marker), t0 + 2000, 0, &[]),
         0
     );
     // Void markers are harmless without a target and unparsable ones are dropped.
@@ -1897,7 +1977,7 @@ fn golden_v0120_conjugation_and_grammar_drills() {
     };
     let now = 1_800_000_000_000_i64;
 
-    let mut conj = build_conjugation_session(&cards, &[], now, &cfg, 7, "conj_t".into())
+    let mut conj = build_conjugation_session(&cards, false, &[], now, &cfg, 7, "conj_t".into())
         .expect("conjugation session");
     assert!(conj.questions.len() > 500);
     for q in &conj.questions {
@@ -1943,12 +2023,66 @@ fn golden_v0120_conjugation_and_grammar_drills() {
         new_per_day: 0,
         ..cfg.clone()
     };
-    let mut typed = build_conjugation_session(&cards, &history, now, &one, 7, "conj_k".into())
-        .expect("due item");
+    let mut typed =
+        build_conjugation_session(&cards, false, &history, now, &one, 7, "conj_k".into())
+            .expect("due item");
     assert_eq!(typed.questions[0].card_guid, nai);
     assert!(typed.questions[0].allow_typing);
     let (ok, _) = submit_typed_answer(&mut typed, "shizukadehanai", now, &cards, 1).expect("typed");
     assert!(ok);
+
+    // N4 forms, one verb of each paradigm.
+    use kotodama_core::conjugation::{Form, VerbClass, conjugate_verb};
+    let n4_table = [
+        (
+            "書く",
+            VerbClass::Godan,
+            ["書ける", "書かれる", "書かせる", "書けば"],
+        ),
+        (
+            "買う",
+            VerbClass::Godan,
+            ["買える", "買われる", "買わせる", "買えば"],
+        ),
+        (
+            "食べる",
+            VerbClass::Ichidan,
+            ["食べられる", "食べられる", "食べさせる", "食べれば"],
+        ),
+        (
+            "勉強する",
+            VerbClass::Suru,
+            ["勉強できる", "勉強される", "勉強させる", "勉強すれば"],
+        ),
+        (
+            "来る",
+            VerbClass::Kuru,
+            ["来られる", "来られる", "来させる", "来れば"],
+        ),
+    ];
+    for (term, class, want) in n4_table {
+        for (form, want) in Form::N4.into_iter().zip(want) {
+            assert_eq!(
+                conjugate_verb(term, class, form).as_deref(),
+                Some(want),
+                "{term} {form:?}"
+            );
+        }
+    }
+    assert_eq!(
+        conjugate_verb("ある", VerbClass::Godan, Form::Potential),
+        None
+    );
+    assert_eq!(
+        conjugate_verb("ある", VerbClass::Godan, Form::Ba).as_deref(),
+        Some("あれば")
+    );
+    let n4 = build_conjugation_session(&cards, true, &[], now, &cfg, 7, "conj_n4_t".into())
+        .expect("N4 session");
+    for q in &n4.questions {
+        assert_eq!(q.options.len(), 4, "{}", q.card_guid);
+        assert_eq!(q.options.iter().filter(|o| o.is_correct).count(), 1);
+    }
 
     // A wrong first answer is retried and rebuilt by the missed review.
     let guid = conj.questions[0].card_guid.clone();
@@ -2117,6 +2251,9 @@ fn golden_schedule_status_and_minutes() {
         ev("d", t + 630_000, "p"),
     ];
     assert_eq!(avg_seconds_per_question(&paced, now), 50);
+    // Same gaps add up to 150 s today.
+    assert_eq!(kotodama_core::stats::minutes_today(&paced, now, 0), 3);
+    assert_eq!(kotodama_core::stats::minutes_today(&[], now, 0), 0);
 
     let yesterday = vec![ev("y", now - day, "s"), ev("z", now - 2 * day, "s")];
     assert_eq!(
@@ -2221,4 +2358,126 @@ fn golden_new_cards_are_introduced_before_and_spread_through_session() {
             .flat_map(|q| &q.intro_before)
             .all(|g| is_new(g))
     );
+}
+
+#[test]
+fn planned_rest_days_keep_the_streak() {
+    use kotodama_core::streak::{best_streak, parse_rest_days};
+    let tz = 420;
+    let day0 = 1_800_000_000_000_i64;
+    let today = local_day_index(day0, tz);
+    let event = |ts: i64| ReviewEvent {
+        card_guid: "kotodama:kana:hira:a".into(),
+        ts,
+        correct: 1,
+        qtype: "kana_to_romaji".into(),
+        hinted: 0,
+        srs_counted: 1,
+        session_id: "s".into(),
+    };
+    // Practised 3 and 2 days ago, then yesterday off, today not done yet.
+    let events = [event(day0 - 3 * MS_PER_DAY), event(day0 - 2 * MS_PER_DAY)];
+    assert_eq!(compute_streak(&events, day0, tz, &[]), 0);
+    let rest = parse_rest_days(&format!("{}, x,", today - 1));
+    assert_eq!(rest, vec![today - 1]);
+    assert_eq!(compute_streak(&events, day0, tz, &rest), 2);
+    // A rest day adds nothing, and one practised after it continues the run.
+    let after = [events[0].clone(), events[1].clone(), event(day0)];
+    assert_eq!(compute_streak(&after, day0, tz, &rest), 3);
+    assert_eq!(best_streak(&after, tz, &rest), 3);
+    assert_eq!(best_streak(&after, tz, &[]), 2);
+    // Only rest days and no practice is still no streak.
+    assert_eq!(compute_streak(&[], day0, tz, &rest), 0);
+}
+
+#[test]
+fn look_alike_kanji_are_learned_apart_then_contrasted() {
+    let kanji = |term: &str, meaning: &str, order: u32, parts: &[&str]| -> Card {
+        let components: Vec<_> = parts
+            .iter()
+            .map(|g| serde_json::json!({"glyph": g, "name_id": g, "reading_kana": ""}))
+            .collect();
+        serde_json::from_value(serde_json::json!({
+            "guid": format!("kotodama:kanji:{term}"),
+            "kind": "kanji",
+            "term": term,
+            "reading_kana": meaning,
+            "reading_romaji": meaning,
+            "meaning_en": meaning,
+            "meaning_id": meaning,
+            "jlpt_source": "N5",
+            "jlpt_display": "N5",
+            "tags": ["strokes:9"],
+            "deck_order": order,
+            "components": components,
+        }))
+        .expect("test card")
+    };
+    let cards = vec![
+        kanji("待", "tunggu", 1, &["寸", "土", "彳"]),
+        kanji("持", "pegang", 2, &["寸", "土", "扌"]),
+        kanji("春", "semi", 3, &["日", "大", "一"]),
+        kanji("秋", "gugur", 4, &["禾", "火", "丿"]),
+        kanji("海", "laut", 5, &["水", "毎", "母"]),
+        kanji("空", "langit", 6, &["穴", "工", "儿"]),
+    ];
+    let cfg = DrillConfig {
+        session_size: 3,
+        new_per_day: 3,
+        tz_offset_minutes: 420,
+        ..DrillConfig::default()
+    };
+    let now = 1_800_000_000_000_i64;
+    let guids = |s: &kotodama_core::drill::SessionState| -> Vec<String> {
+        s.questions.iter().map(|q| q.card_guid.clone()).collect()
+    };
+
+    // 持 steps aside for 春 and 秋 on the day 待 is introduced.
+    let first = build_session(&cards, &[], SessionKind::Kanji, now, &cfg, 1, "s1".into())
+        .expect("first day");
+    let met = guids(&first);
+    assert!(met.contains(&"kotodama:kanji:待".to_string()));
+    assert!(!met.contains(&"kotodama:kanji:持".to_string()));
+
+    // Both mastered and due: each question offers the other kanji's answer.
+    let known: Vec<ReviewEvent> = ["待", "持"]
+        .iter()
+        .flat_map(|t| {
+            (0..3).map(move |i| ReviewEvent {
+                card_guid: format!("kotodama:kanji:{t}"),
+                ts: now - (60 - i * 10) * MS_PER_DAY,
+                correct: 1,
+                qtype: "kanji_to_meaning".into(),
+                hinted: 0,
+                srs_counted: 1,
+                session_id: "old".into(),
+            })
+        })
+        .collect();
+    let review = build_session(
+        &cards,
+        &known,
+        SessionKind::Kanji,
+        now,
+        &cfg,
+        7,
+        "s2".into(),
+    )
+    .expect("review day");
+    for (guid, partner) in [("待", "持"), ("持", "待")] {
+        let q = review
+            .questions
+            .iter()
+            .find(|q| q.card_guid.ends_with(guid))
+            .expect("due kanji");
+        let other = cards.iter().find(|c| c.term == partner).expect("partner");
+        assert!(
+            q.options.iter().any(|o| !o.is_correct
+                && (o.label == other.term
+                    || o.label == other.reading_kana
+                    || o.label == other.display_meaning())),
+            "{guid} should be contrasted with {partner}: {:?}",
+            q.options
+        );
+    }
 }

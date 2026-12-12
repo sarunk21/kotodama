@@ -58,12 +58,12 @@ fn share_word(a: &str, b: &str) -> bool {
     !words(a).is_disjoint(&words(b))
 }
 
-/// Reads one level file (`"N5"` or `"N4"`) in the Anki CSV format of `parse_anki_csv`.
+/// Reads one level file (`"N5"` to `"N1"`) in the Anki CSV format of `parse_anki_csv`.
 pub fn parse_pack_csv(input: &str) -> Result<(String, Vec<PackEntry>), CoreError> {
     let cards = parse_anki_csv(input, "pack")?.cards;
     let Some(level) = cards.first().map(|c| c.jlpt_display.clone()) else {
         return Err(CoreError::InvalidData(
-            "Tidak ada kata N5 atau N4 yang bisa dibaca.".to_string(),
+            "Tidak ada kata N5 sampai N1 yang bisa dibaca.".to_string(),
         ));
     };
     let entries = cards
@@ -141,6 +141,14 @@ pub fn apply_private_pack(content: &[Card], pack: &[PackEntry], deck_only: bool)
             continue;
         };
         view.matched += 1;
+        // The word joins the deck's lesson, so a lesson lists every word it teaches.
+        if let Some(lesson) = pack[best]
+            .card
+            .as_ref()
+            .and_then(|row| row.tags.iter().find(|t| t.starts_with("Pelajaran ")))
+        {
+            card.tags.push(lesson.clone());
+        }
         card.meaning_id = Some(pack[best].meaning.clone());
         if let Some(&i) = hits.iter().find(|&&i| pack[i].example_jp.is_some()) {
             card.example_jp = pack[i].example_jp.clone();

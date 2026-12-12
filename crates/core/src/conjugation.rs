@@ -44,10 +44,20 @@ pub enum Form {
     Nai,
     /// た-form (plain past).
     Ta,
+    /// N4: can do (食べられる), verbs only.
+    Potential,
+    /// N4: passive (食べられる), verbs only.
+    Passive,
+    /// N4: causative (食べさせる), verbs only.
+    Causative,
+    /// N4: ば conditional (食べれば); な-adjectives take なら.
+    Ba,
 }
 
 impl Form {
     pub const ALL: [Form; 4] = [Form::Masu, Form::Te, Form::Nai, Form::Ta];
+
+    pub const N4: [Form; 4] = [Form::Potential, Form::Passive, Form::Causative, Form::Ba];
 
     pub fn as_str(self) -> &'static str {
         match self {
@@ -55,6 +65,10 @@ impl Form {
             Form::Te => "te",
             Form::Nai => "nai",
             Form::Ta => "ta",
+            Form::Potential => "potential",
+            Form::Passive => "passive",
+            Form::Causative => "causative",
+            Form::Ba => "ba",
         }
     }
 }
@@ -166,8 +180,33 @@ fn is_iku(term: &str) -> bool {
     term == "行く" || term == "いく" || term.ends_with("行く")
 }
 
+/// え-row of a godan ending (potential and ば).
+fn godan_e(last: char) -> Option<char> {
+    let at = "うくぐすつぬぶむる".chars().position(|c| c == last)?;
+    "えけげせてねべめれ".chars().nth(at)
+}
+
+/// Verbs that have no potential, passive or causative of their own.
+const NO_VOICE_FORMS: [&str; 10] = [
+    "ある",
+    "有る",
+    "わかる",
+    "分かる",
+    "できる",
+    "出来る",
+    "みえる",
+    "見える",
+    "きこえる",
+    "聞こえる",
+];
+
 /// Conjugates a verb. Returns `None` for an impossible combination (e.g. non-u-row ending).
 pub fn conjugate_verb(term: &str, class: VerbClass, form: Form) -> Option<String> {
+    if matches!(form, Form::Potential | Form::Passive | Form::Causative)
+        && NO_VOICE_FORMS.contains(&term)
+    {
+        return None;
+    }
     match class {
         VerbClass::Suru => {
             let stem = term
@@ -178,6 +217,10 @@ pub fn conjugate_verb(term: &str, class: VerbClass, form: Form) -> Option<String
                 Form::Te => "して",
                 Form::Nai => "しない",
                 Form::Ta => "した",
+                Form::Potential => "できる",
+                Form::Passive => "される",
+                Form::Causative => "させる",
+                Form::Ba => "すれば",
             };
             Some(format!("{stem}{tail}"))
         }
@@ -196,6 +239,12 @@ pub fn conjugate_verb(term: &str, class: VerbClass, form: Form) -> Option<String
                 Form::Te => k_te,
                 Form::Nai => k_nai,
                 Form::Ta => k_ta,
+                Form::Potential | Form::Passive if kanji => "来られる",
+                Form::Potential | Form::Passive => "こられる",
+                Form::Causative if kanji => "来させる",
+                Form::Causative => "こさせる",
+                Form::Ba if kanji => "来れば",
+                Form::Ba => "くれば",
             };
             Some(format!("{stem}{tail}"))
         }
@@ -206,6 +255,9 @@ pub fn conjugate_verb(term: &str, class: VerbClass, form: Form) -> Option<String
                 Form::Te => "て",
                 Form::Nai => "ない",
                 Form::Ta => "た",
+                Form::Potential | Form::Passive => "られる",
+                Form::Causative => "させる",
+                Form::Ba => "れば",
             };
             Some(format!("{stem}{tail}"))
         }
@@ -231,6 +283,10 @@ pub fn conjugate_verb(term: &str, class: VerbClass, form: Form) -> Option<String
                     };
                     Some(format!("{stem}{}", if form == Form::Te { te } else { ta }))
                 }
+                Form::Potential => Some(format!("{stem}{}る", godan_e(last)?)),
+                Form::Passive => Some(format!("{stem}{}れる", godan_row(last, false)?)),
+                Form::Causative => Some(format!("{stem}{}せる", godan_row(last, false)?)),
+                Form::Ba => Some(format!("{stem}{}ば", godan_e(last)?)),
             }
         }
     }
@@ -249,7 +305,8 @@ fn conjugate_i_adjective(term: &str, form: Form) -> Option<String> {
         Form::Nai => "くない",
         Form::Ta => "かった",
         Form::Te => "くて",
-        Form::Masu => return None,
+        Form::Ba => "ければ",
+        Form::Masu | Form::Potential | Form::Passive | Form::Causative => return None,
     };
     Some(format!("{stem}{tail}"))
 }
@@ -260,7 +317,8 @@ fn conjugate_na_adjective(term: &str, form: Form) -> Option<String> {
         Form::Nai => "じゃない",
         Form::Ta => "だった",
         Form::Te => "で",
-        Form::Masu => return None,
+        Form::Ba => "なら",
+        Form::Masu | Form::Potential | Form::Passive | Form::Causative => return None,
     };
     Some(format!("{term}{tail}"))
 }

@@ -367,6 +367,27 @@ const files = {
     return res ? JSON.parse(res).text : null;
   },
 
+  async pickFiles(accept) {
+    return new Promise((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = accept;
+      input.multiple = true;
+      input.onchange = async () => {
+        try {
+          const picked = await Promise.all(
+            [...input.files].map(async (f) => ({ name: f.name, size: f.size, text: await f.text() })),
+          );
+          resolve(JSON.stringify(picked));
+        } catch {
+          resolve(null);
+        }
+      };
+      input.oncancel = () => resolve(null);
+      input.click();
+    });
+  },
+
   async pickFile(accept = '.csv,.json,text/csv,application/json,text/plain') {
     return new Promise((resolve) => {
       const input = document.createElement('input');
@@ -707,7 +728,7 @@ async function ensureNotifPermission() {
 }
 
 const notif = {
-  async syncSchedule(enabled, hour, minute, daysCsv, bodyText, skipToday = false) {
+  async syncSchedule(enabled, hour, minute, daysCsv, bodyText, skipToday = false, restOffsets = '') {
     if (!isNative) {
       if (!enabled) return 'Pengingat dimatikan.';
       return skipToday
@@ -739,8 +760,11 @@ const notif = {
     const body = String(bodyText || '').trim() || 'Waktunya latihan 5 menit di Kotodama!';
     const now = new Date();
     const notifications = [];
+    // Planned rest days, as day offsets from today.
+    const rest = new Set(String(restOffsets || '').split(',').filter(Boolean).map(Number));
     for (let offset = 0; offset < REMINDER_HORIZON_DAYS; offset += 1) {
       if (offset === 0 && skipToday) continue;
+      if (rest.has(offset)) continue;
       const candidate = new Date(
         now.getFullYear(),
         now.getMonth(),

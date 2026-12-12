@@ -43,6 +43,14 @@ pub const SETTINGS_NOTIF_TEST: &str = "Tes notifikasi";
 pub const SETTINGS_NOTIF_SMART_HINT: &str = "Tidak dikirim kalau hari itu kamu sudah latihan.";
 pub const SETTINGS_NOTIF_STATUS_SKIPPED: &str = "Sudah latihan hari ini, jadi pengingat dilewati";
 pub const SETTINGS_NOTIF_STATUS_ACTIVE: &str = "Belum latihan hari ini, pengingat aktif";
+pub const SETTINGS_NOTIF_STATUS_REST: &str = "Hari ini libur, jadi pengingat dilewati";
+pub const SETTINGS_REST: &str = "Hari libur";
+pub const SETTINGS_REST_NONE: &str = "Tidak ada";
+pub fn rest_hint(today: &str) -> String {
+    format!(
+        "Pilih dalam 7 hari ke depan, mulai hari ini ({today}). Streak tidak putus di hari libur."
+    )
+}
 pub const SETTINGS_SECTION_ADVANCED: &str = "Pengaturan lanjutan";
 pub const DETAIL_AI_ROW: &str = "Bantuan AI";
 pub const DETAIL_AI_ROW_SUB: &str = "Buat cerita atau contoh kalimat";
@@ -80,17 +88,12 @@ pub const DRILL_TYPING_HINT: &str = "Ketik nn untuk ん dan huruf ganda untuk �
 pub const DRILL_TYPING_SUBMIT: &str = "Periksa jawaban";
 pub const DRILL_SHOW_MCQ: &str = "Tampilkan 4 pilihan";
 pub const DETAIL_COMPONENTS_EYEBROW: &str = "Komponen";
-pub const LESSON_AI_SAVE: &str = "Simpan ke bab";
 pub const LESSON_AI_SAVED_OK: &str = "Kartu tersimpan di bab ini dan bisa dilatih tanpa internet.";
-pub const DETAIL_AI_MNEMONIC_BTN: &str = "Buatkan cerita (AI)";
-pub const DETAIL_AI_EXAMPLE_BTN: &str = "Buatkan contoh kalimat (AI)";
-pub const SETTINGS_AI_KEY_LBL: &str = "API key DeepSeek (hanya disimpan di HP ini)";
 pub const SETTINGS_AI_SAVE: &str = "Simpan key";
 pub const SETTINGS_AI_TEST: &str = "Tes koneksi";
 pub const SETTINGS_AI_CLEAR: &str = "Hapus key";
 pub const SETTINGS_AI_SAVED_OK: &str = "API key tersimpan di HP. Key tidak ikut ke Backup JSON.";
 pub const SETTINGS_AI_CLEARED_OK: &str = "API key dihapus.";
-pub const AI_NEED_KEY: &str = "Isi API key DeepSeek dulu di Pengaturan.";
 
 // Leech & CSV delete
 pub const SETTINGS_DELETE_CSV: &str = "Hapus kartu dari CSV";
@@ -331,7 +334,59 @@ pub fn weak_note_pair_body(term: &str, other: &str) -> String {
         "Ulangan yang sama belum menolong. Tulis cerita pendek yang membedakan {term} dari {other}."
     )
 }
-pub const PACK_ERROR_TITLE: &str = "Berkas tidak dikenali";
+// Data pack screens (08, 09, I2, I3).
+pub const PACK_TITLE: &str = "Paket data";
+pub const PACK_INTRO: &str =
+    "Pilih file CSV dari deck Anki Nihongo to Japan, N5 sampai N1. Boleh sekaligus. Cukup sekali.";
+pub const PACK_CHOOSE: &str = "Pilih file CSV";
+pub const PACK_CHANGE_FILES: &str = "Ganti";
+pub const PACK_LOCAL_TITLE: &str = "Hanya di HP ini.";
+pub const PACK_LOCAL_BODY: &str =
+    "Paket tidak ikut Backup JSON. Kalau pindah HP, pasang lagi dari file yang sama.";
+pub const ACTION_LATER: &str = "Nanti saja";
+pub const PACK_DONE_TITLE: &str = "Paket terpasang";
+pub const PACK_MATCHED: &str = "Cocok dengan kata bawaan";
+pub const PACK_ADDED: &str = "Kata baru";
+pub const PACK_TARGET: &str = "Target ujian";
+pub const PACK_SEE_LESSONS: &str = "Lihat pelajaran";
+pub const PACK_OPEN: &str = "Buka";
+pub const PACK_START: &str = "Mulai latihan";
+pub const PACK_ERROR_TITLE: &str = "File ini bukan paket Kotodama";
+pub const PACK_ERROR_BODY: &str =
+    "Pilih file CSV deck Nihongo to Japan, N5 sampai N1. Paket yang sudah terpasang tetap aman.";
+pub const PACK_OTHER_FILE: &str = "Pilih file lain";
+pub const PACK_GET: &str = "Pasang paket data";
+pub const PACK_MISSING_BODY: &str =
+    "Kata-kata berasal dari paket data Nihongo to Japan yang kamu pasang sendiri.";
+pub fn pack_missing_title(level: &str) -> String {
+    format!("Kotoba {level} belum terpasang")
+}
+pub fn pack_rejected(name: &str, reason: &str) -> String {
+    format!("{name}: {reason}")
+}
+pub fn pack_files_picked(count: usize) -> String {
+    format!("{count} file dipilih")
+}
+pub fn pack_level_name(level: &str) -> String {
+    format!("Kotoba {level}")
+}
+pub fn pack_file_counts(cards: usize, lessons: usize) -> String {
+    format!("{} kartu · {lessons} pelajaran", fmt_num(cards))
+}
+pub fn pack_install_count(cards: usize) -> String {
+    format!("Pasang {} kartu", fmt_num(cards))
+}
+pub fn pack_done_count(cards: usize) -> String {
+    format!("{} kata terpasang", fmt_num(cards))
+}
+pub fn pack_done_body(levels: &str) -> String {
+    format!(
+        "Kotoba {levels} siap. Kata yang sama digabung jadi satu kartu, dan progres lama tetap utuh."
+    )
+}
+pub fn pack_lessons_line(lessons: usize) -> String {
+    format!("{lessons} pelajaran di tab Kotoba")
+}
 pub const INTRO_NEW_CARD: &str = "Kartu baru";
 pub const INTRO_READING: &str = "Bacaan";
 pub const INTRO_EXAMPLE: &str = "Contoh";
@@ -359,6 +414,14 @@ pub const ROW_COMMUTE_GO: &str = "Putar";
 pub const ROW_GRAMMAR: &str = "Pola dan partikel";
 pub const ROW_GRAMMAR_SUB: &str = "Partikel, konjugasi, pola kalimat";
 pub const ROW_OPEN: &str = "Buka";
+/// "N4", or "N4 sampai N1" for a run of levels.
+pub fn level_span(first: &str, last: &str) -> String {
+    if first == last {
+        first.to_string()
+    } else {
+        format!("{first} sampai {last}")
+    }
+}
 pub fn route_title(level: &str) -> String {
     format!("Jalur ke JLPT {level}")
 }
@@ -399,9 +462,14 @@ pub fn today_count(ready: usize) -> String {
 pub fn today_load(due: usize, new: usize, minutes: u32) -> String {
     format!(": {due} ulangan, {new} baru. Sekitar {minutes} menit.")
 }
-pub fn today_done_detail(answers: usize) -> String {
-    format!("{answers} jawaban hari ini.")
+pub fn today_done_detail(answers: usize, minutes: u32) -> String {
+    if minutes == 0 {
+        format!("{answers} jawaban hari ini.")
+    } else {
+        format!("{answers} jawaban dalam {minutes} menit.")
+    }
 }
+pub const BAND_NEXT_TOMORROW: &str = "Kartu berikutnya besok";
 pub fn band_yesterday(n: usize) -> String {
     format!("Kemarin {n} jawaban")
 }
@@ -481,17 +549,9 @@ pub const KANA_GROUP_NAME_YOON: &str = "Yōon";
 pub const LESSON_EYEBROW_OTHER: &str = "Koleksi kotoba";
 pub const MNEMONIC_TAG_VISUAL: &str = "Gambaran arti";
 pub const MNEMONIC_TAG_READING: &str = "Cara ingat bacaan";
-pub const PARTICLE_AI_BAD_FORMAT: &str = "Format soal dari AI tidak sesuai. Coba lagi.";
-pub const PARTICLE_AI_BAD_JSON: &str = "Gagal membaca JSON soal partikel dari DeepSeek.";
-pub const AI_EMPTY_RESPONSE: &str = "Respons AI kosong.";
-pub const AI_BATCH_BUSY: &str = "AI masih membuat cerita…";
 pub const AI_BATCH_NOTHING: &str = "Semua kartu di sini sudah memiliki Cerita Saya.";
-pub const AI_TEST_OK: &str = "Tersambung ke DeepSeek. API key aktif.";
 pub const AI_NO_VALID_CARDS: &str = "DeepSeek tidak mengembalikan kartu yang valid.";
-pub const AI_DRAFT_READY: &str = "Draf cerita siap. Cek dulu, lalu ketuk Simpan cerita.";
-pub const AI_MNEMONIC_UNREADABLE: &str = "Gagal membaca mnemonik dari DeepSeek.";
 pub const AI_EXAMPLE_SAVED: &str = "Contoh kalimat tersimpan.";
-pub const AI_EXAMPLE_UNREADABLE: &str = "Gagal membaca kalimat contoh dari DeepSeek.";
 pub const LESSON_NAME_OTHER: &str = "Koleksi Kotoba";
 pub const CAB_CANCEL_SELECT: &str = "Batal pilih";
 pub const CAB_UNMARK: &str = "Belum Hafal";
@@ -507,13 +567,40 @@ pub const KANJI_CTA_ALL: &str = "Latih semua kanji";
 pub const KANJI_STORY_N5: &str = "Cerita AI kanji N5";
 pub const KANJI_STORY_N4: &str = "Cerita AI kanji N4";
 pub const KANJI_STORY_ALL: &str = "Cerita AI semua kanji";
-pub const KANJI_FILTER_ALL: &str = "Semua 307";
+pub const LEVEL_ALL: &str = "Semua";
+pub const KANJI_FILTER_ALL: &str = "Semua";
 pub const AI_STORY_REGENERATE: &str = "Buat ulang cerita AI";
 pub const PARTICLE_EYEBROW: &str = "Partikel N5";
 pub const PARTICLE_CTA: &str = "Latih partikel";
 pub const PARTICLE_AI_ROW: &str = "Buat soal baru dengan AI";
 pub const PARTICLE_AI_ROW_SUB: &str = "Kalimat baru dari kata yang sudah kamu pelajari";
 pub const PARTICLE_AI_GO: &str = "Buat";
+// Pola tab, levels N4 and up.
+pub const CONJ_N4_ROW: &str = "Konjugasi bentuk N4";
+pub const CONJ_N4_ROW_SUB: &str = "Potensial, pasif, kausatif, ば";
+pub const PATTERN_MISSING_BODY: &str =
+    "Pola berasal dari paket data Nihongo to Japan yang kamu pasang sendiri.";
+pub const PATTERN_AI_ROW: &str = "Buat soal isi kalimat dengan AI";
+pub const PATTERN_AI_ROW_SUB: &str = "Dari pola yang sudah kamu pelajari";
+pub const PATTERN_AI_NONE: &str = "Latih dulu beberapa pola, lalu buat soalnya.";
+pub fn pattern_missing_title(level: &str) -> String {
+    format!("Pola {level} belum terpasang")
+}
+pub fn pattern_title(level: &str) -> String {
+    format!("Pola {level}")
+}
+pub fn pattern_count(count: usize) -> String {
+    format!("{} pola", fmt_num(count))
+}
+pub fn pattern_mastered(mastered: usize, total: usize) -> String {
+    format!("{} dari {} dikuasai", fmt_num(mastered), fmt_num(total))
+}
+pub fn pattern_source(lessons: usize) -> String {
+    format!("Dari paket Nihongo to Japan · {lessons} pelajaran")
+}
+pub fn pattern_drill(level: &str) -> String {
+    format!("Latih pola {level}")
+}
 pub const CONJ_ROW: &str = "Konjugasi";
 pub const CONJ_ROW_SUB: &str = "Bentuk ます、て、ない、た";
 pub const PATTERN_ROW: &str = "Pola kalimat";
@@ -544,14 +631,11 @@ pub const LESSON_ROW_OPEN: &str = "Buka";
 pub const LESSON_ROW_MAKE: &str = "Buat";
 pub const LESSON_AI_ROW: &str = "Tambah kartu (AI)";
 pub const LESSON_AI_ROW_SUB: &str = "Kartu baru dari kata di pelajaran ini";
-pub const LESSON_AI_EYEBROW: &str = "Kartu baru (DeepSeek)";
 pub const LESSON_AI_COUNT_5: &str = "5 kartu";
 pub const LESSON_AI_COUNT_10: &str = "10 kartu";
-pub const LESSON_AI_HINT_PLACEHOLDER: &str =
-    "Arahan opsional (mis. percakapan di stasiun / restoran)";
+pub const LESSON_AI_HINT_PLACEHOLDER: &str = "mis. percakapan di stasiun";
 pub const AI_CONTACTING: &str = "Menghubungi DeepSeek…";
 pub const LESSON_AI_SUBMIT: &str = "Buat kartu";
-pub const ACTION_DELETE: &str = "Hapus";
 pub const STAGE_NEW: &str = "Baru";
 pub const STAGE_MASTERED: &str = "Dikuasai";
 pub const STAGE_LEARNING: &str = "Sedang belajar";
@@ -562,7 +646,6 @@ pub fn stage_learning(stage: u8) -> String {
 pub const DETAIL_PREV: &str = "‹ Sebelumnya";
 pub const DETAIL_NEXT: &str = "Berikutnya ›";
 pub const ACTION_LISTEN: &str = "Dengar";
-pub const DETAIL_EDIT_AI: &str = "Edit / AI";
 pub const DETAIL_USER_NOTE_EMPTY: &str = "Belum ada. Tulis dengan kata-katamu sendiri.";
 pub const DETAIL_USER_NOTE_WRITE: &str = "Tulis";
 pub const DETAIL_BUILTIN_STORY_SHOW: &str = "Lihat cerita bawaan";
@@ -571,13 +654,23 @@ pub const FURIGANA_HINT_SMART: &str =
     "Ketuk kalimat untuk melihat furigana kanji yang sudah kamu hafal.";
 pub const FURIGANA_HINT_TAP: &str = "Ketuk kalimat untuk melihat furigana.";
 pub const ACTION_CLOSE: &str = "Tutup";
-pub const AI_STORY_BUSY: &str = "Membuat cerita AI…";
 pub const DRILL_TARGET_KANJI: &str = "Kanji target";
 pub const DRILL_PARTICLE_BADGE: &str = "Partikel N5";
 pub const DRILL_PARTICLE_NOTE: &str = "Catatan partikel";
 pub const DRILL_PARTICLE_CLOZE_BADGE: &str = "Partikel";
 pub const DRILL_CONJ_BADGE: &str = "Konjugasi";
 pub const DRILL_PATTERN_BADGE: &str = "Pola N5";
+/// Deck pattern questions carry their level in the guid; the built-in bank is N5.
+pub fn pattern_badge(guid: &str) -> &'static str {
+    [
+        ("_N3_", "Pola N3"),
+        ("_N2_", "Pola N2"),
+        ("_N1_", "Pola N1"),
+    ]
+    .into_iter()
+    .find(|(mark, _)| guid.contains(mark))
+    .map_or(DRILL_PATTERN_BADGE, |(_, label)| label)
+}
 pub const DRILL_GRAMMAR_NOTE: &str = "Catatan bentuk";
 pub fn confuser_ai_sub(right: &str, wrong: &str) -> String {
     format!("Bandingkan {right} dengan {wrong}")
@@ -608,9 +701,8 @@ pub const ANSWER_TYPING: &str = "Ketik";
 pub const ANSWER_CHOICE: &str = "Pilihan";
 pub const FOLD_CLOSE: &str = "Tutup ▴";
 pub const SETTINGS_AI: &str = "AI (DeepSeek)";
-pub const FOLD_ACTIVE: &str = "Aktif ▾";
-pub const FOLD_OPTIONAL: &str = "Opsional ▾";
-pub const API_KEY_SAVED_PLACEHOLDER: &str = "•••••••• (tersimpan lokal)";
+pub const FOLD_ACTIVE: &str = "Aktif ›";
+pub const FOLD_OPTIONAL: &str = "Opsional ›";
 pub const API_KEY_MISSING: &str = "Isi API key dulu.";
 pub const AI_TESTING: &str = "Menguji…";
 pub const CSV_PICK: &str = "Pilih .csv";
@@ -684,9 +776,6 @@ pub fn ai_batch_stopped(saved_total: impl Display) -> String {
 pub fn ai_batch_saved(saved_total: impl Display) -> String {
     format!("{saved_total} cerita baru tersimpan.")
 }
-pub fn err_ai_json(e: impl Display) -> String {
-    format!("Gagal membaca JSON DeepSeek: {e}")
-}
 pub fn err_save_ai_cards(e: impl Display) -> String {
     format!("Gagal menyimpan kartu AI: {e}")
 }
@@ -739,7 +828,7 @@ pub fn selected_count(count: impl Display) -> String {
     format!("{count} dipilih")
 }
 pub fn ai_batch_progress(done: impl Display, total: impl Display) -> String {
-    format!("{done} / {total} kartu diproses (tersimpan otomatis per 15 kartu)…")
+    format!("{done} dari {total} kartu")
 }
 pub fn drill_group_cta(script: impl Display, group: impl Display) -> String {
     format!("Latih {script} · {group}")
@@ -776,12 +865,6 @@ pub fn lesson_story_label(lesson: impl Display) -> String {
 }
 pub fn story_missing(count: impl Display) -> String {
     format!("Cerita AI ({count})")
-}
-pub fn preview_eyebrow(count: impl Display) -> String {
-    format!("Pratinjau ({count} kartu)")
-}
-pub fn save_with_count(label: impl Display, count: impl Display) -> String {
-    format!("{label} ({count} kartu)")
 }
 pub fn mark_known_count(count: impl Display) -> String {
     format!("Tandai hafal ({count})")
@@ -892,6 +975,21 @@ pub fn jlpt_date_label(level: &str) -> String {
 pub const JLPT_PICK_HINT: &str =
     "Isi tanggal ujian untuk melihat hitung mundur dan laju kartu baru.";
 pub const JLPT_CLEAR: &str = "Hapus target";
+pub fn jlpt_missing(levels: &str) -> String {
+    format!(
+        "Belum ada kartu {levels}. Kosakatanya bisa ditambah dari CSV di Data dan backup; kanji baru sampai N4."
+    )
+}
+pub const DATE_PICK: &str = "Pilih tanggal";
+pub const DATE_PREV_MONTH: &str = "Bulan sebelumnya";
+pub const DATE_NEXT_MONTH: &str = "Bulan berikutnya";
+pub fn month_title(month: u32, year: i64) -> String {
+    let m = MONTHS_SHORT
+        .get((month as usize).wrapping_sub(1))
+        .copied()
+        .unwrap_or("");
+    format!("{m} {year}")
+}
 
 pub fn jlpt_countdown(days: i64) -> String {
     match days {
@@ -938,9 +1036,9 @@ pub const COMMUTE_QUIZ_HIDDEN: &str = "Apa bahasa Jepangnya?";
 
 // Private study pack (v0.11.3).
 pub const PACK_INSTALL: &str = "Pasang paket pribadi (CSV)";
-pub const PACK_PICK: &str = "Pilih .csv";
+pub const PACK_PICK: &str = "Buka";
 pub const PACK_REMOVE: &str = "Hapus paket pribadi";
-pub const PACK_NOTE: &str = "Arti dan contoh dari berkasmu menimpa kartu bawaan, dan kata yang belum ada ditambahkan. Hanya tersimpan di HP ini dan tidak ikut backup. Pilih satu berkas per level (N5, N4).";
+pub const PACK_NOTE: &str = "Arti dan contoh dari berkasmu menimpa kartu bawaan, dan kata yang belum ada ditambahkan. Hanya tersimpan di HP ini dan tidak ikut backup. Satu berkas per level (N5 sampai N1).";
 pub const PACK_DECK_ONLY: &str = "Hanya kata dari deckku";
 pub const PACK_DECK_ONLY_NOTE: &str = "Kotoba bawaan yang tidak ada di deck disembunyikan, hanya untuk level yang berkasnya terpasang. Progresnya tidak dihapus.";
 pub const PACK_REPICK: &str = "Pilih ulang berkas CSV agar kata khusus deckmu ikut ditambahkan.";
@@ -953,10 +1051,6 @@ pub fn pack_status(levels: &str, updated: usize, added: usize) -> String {
         fmt_num(updated),
         fmt_num(added)
     )
-}
-
-pub fn pack_installed(level: &str, words: usize) -> String {
-    format!("Paket {level} terpasang ({} kata).", fmt_num(words))
 }
 
 pub fn err_pack(e: impl Display) -> String {
@@ -1026,6 +1120,85 @@ pub fn lesson_help_sub(words: usize) -> String {
 }
 pub fn position_of(position: usize, total: usize) -> String {
     format!("{position} dari {total}")
+}
+
+// AI sheets and screens (A1 to A6).
+pub const DETAIL_STORY_CHANGE: &str = "Ubah";
+pub fn meaning_and_reading(meaning: &str, reading: &str) -> String {
+    if reading.is_empty() {
+        meaning.to_string()
+    } else {
+        format!("{meaning} · {reading}")
+    }
+}
+pub fn ai_help_title(term: &str) -> String {
+    format!("Bantuan AI untuk {term}")
+}
+pub const AI_HELP_STORY: &str = "Buat cerita";
+pub const AI_HELP_STORY_SUB: &str = "Draf untuk Cerita Saya. Kamu cek dulu sebelum disimpan.";
+pub const AI_HELP_EXAMPLE: &str = "Buat contoh kalimat";
+pub const AI_HELP_EXAMPLE_SUB: &str = "Kalimat pendek beserta artinya";
+pub const AI_HELP_CONFUSE: &str = "Cara membedakan";
+pub fn ai_help_confuse_sub(other: &str) -> String {
+    format!("Dengan kata yang sering tertukar: {other}")
+}
+pub const AI_HELP_FINE: &str =
+    "Memakai API key DeepSeek-mu. Kata, bacaan, dan arti kartu ini dikirim ke DeepSeek.";
+pub const AI_KEY_SHEET_TITLE: &str = "Butuh API key DeepSeek";
+pub const AI_KEY_SHEET_BODY: &str =
+    "Bantuan AI memakai key DeepSeek milikmu. Pasang sekali di Pengaturan, lalu kembali ke sini.";
+pub const AI_KEY_SHEET_OPEN: &str = "Buka Pengaturan AI";
+pub const AI_KEY_DELETE_TITLE: &str = "Hapus API key?";
+pub const AI_KEY_DELETE_BODY: &str = "Fitur AI berhenti sampai kamu memasang key lagi. Cerita dan kartu yang sudah tersimpan tetap ada.";
+pub const AI_DRAFT_TAB: &str = "Draf dari DeepSeek";
+pub const AI_DRAFT_REDO: &str = "Buat ulang";
+pub const AI_DRAFT_HINT: &str = "Ubah sesukamu. Baru tersimpan setelah kamu menekan Simpan.";
+pub const AI_DRAFT_SAVE: &str = "Simpan ke Cerita Saya";
+pub const AI_DRAFT_DISCARD: &str = "Buang draf";
+pub const AI_KEY_FIELD: &str = "API key DeepSeek";
+pub const AI_CONNECTED: &str = "Tersambung";
+pub const AI_NOT_TESTED: &str = "Belum dites";
+pub const AI_TEST_AGAIN: &str = "Tes lagi";
+pub const AI_SETTINGS_INTRO: &str =
+    "Fitur AI tidak wajib. Tanpa key, semua latihan tetap jalan tanpa internet.";
+pub const AI_KNOW_TAB: &str = "Yang perlu kamu tahu";
+pub const AI_KNOW_LOCAL: &str = "Key hanya disimpan di HP ini dan tidak ikut Backup JSON.";
+pub const AI_KNOW_SENT: &str = "Saat kamu memakai fitur AI, data kartu yang diminta dikirim ke DeepSeek. Biayanya ditagih DeepSeek ke akunmu.";
+pub const AI_OFFLINE: &str =
+    "Tidak ada internet. Bantuan AI butuh koneksi; latihan tetap bisa jalan.";
+pub const AI_BAD_REPLY: &str = "Jawaban DeepSeek tidak bisa dipakai. Coba lagi.";
+pub const AI_CARDS_TITLE: &str = "Tambah kartu";
+pub const AI_CARDS_THEME: &str = "Tema";
+pub const OPTIONAL_HINT: &str = "(opsional)";
+pub const AI_CARDS_COUNT: &str = "Jumlah";
+pub fn ai_cards_result(lesson: &str) -> String {
+    format!("Hasil · {lesson}")
+}
+pub const AI_CARDS_EXISTS: &str = "Sudah ada di bab";
+pub fn ai_cards_save(n: usize) -> String {
+    format!("Simpan {n} kartu ke bab")
+}
+pub const AI_CARDS_AGAIN: &str = "Buat lagi";
+pub const AI_BATCH_TITLE: &str = "Cerita AI";
+/// The batch label without the screen title it starts with: "Cerita AI kanji N5" reads "Kanji N5".
+pub fn batch_heading(label: &str) -> String {
+    let rest = label.strip_prefix(AI_BATCH_TITLE).unwrap_or(label).trim();
+    let mut chars = rest.chars();
+    chars
+        .next()
+        .map(|c| c.to_uppercase().chain(chars).collect())
+        .unwrap_or_default()
+}
+pub const AI_BATCH_SUB: &str = "Membuat cerita untuk kata yang belum punya Cerita Saya.";
+pub const AI_BATCH_SAVED: &str = "Tersimpan";
+pub const AI_BATCH_NOW: &str = "Sedang dibuat";
+pub const AI_BATCH_WAIT: &str = "Menunggu";
+pub const AI_BATCH_NONE: &str = "Belum dibuat";
+pub const AI_BATCH_KEEP: &str = "Cerita yang sudah tersimpan tetap ada.";
+pub const AI_BATCH_SEE: &str = "Lihat";
+pub const ACTION_DONE: &str = "Selesai";
+pub fn count_of(done: usize, total: usize) -> String {
+    format!("{done} dari {total}")
 }
 
 #[cfg(test)]

@@ -19,31 +19,46 @@ fn practice_days(events: &[ReviewEvent], tz_offset_minutes: i32) -> BTreeSet<i64
         .collect()
 }
 
-/// Computes consecutive local days (up to today or yesterday) with >= 1 practice event (SPEC.md §7).
-pub fn compute_streak(events: &[ReviewEvent], now_ms: i64, tz_offset_minutes: i32) -> u32 {
-    let days = practice_days(events, tz_offset_minutes);
-    let today = local_day_index(now_ms, tz_offset_minutes);
-    let mut cursor = if days.contains(&today) {
-        today
-    } else if days.contains(&(today - 1)) {
-        today - 1
-    } else {
-        return 0;
-    };
-
-    let mut streak = 0_u32;
-    while days.contains(&cursor) {
-        streak += 1;
-        cursor -= 1;
-    }
-    streak
+/// Rest days the learner planned, stored as comma separated local day indices.
+pub fn parse_rest_days(csv: &str) -> Vec<i64> {
+    csv.split(',')
+        .filter_map(|d| d.trim().parse().ok())
+        .collect()
 }
 
-/// Longest run of consecutive local practice days ever.
-pub fn best_streak(events: &[ReviewEvent], tz_offset_minutes: i32) -> u32 {
+/// Consecutive practice days up to today or yesterday (SPEC.md §7). A day in `rest` never breaks
+/// the run and adds nothing to it unless it was practised.
+pub fn compute_streak(
+    events: &[ReviewEvent],
+    now_ms: i64,
+    tz_offset_minutes: i32,
+    rest: &[i64],
+) -> u32 {
+    let days = practice_days(events, tz_offset_minutes);
+    let today = local_day_index(now_ms, tz_offset_minutes);
+    // Today is still open, so an unpractised today does not break anything yet.
+    let mut cursor = if days.contains(&today) {
+        today
+    } else {
+        today - 1
+    };
+    let mut streak = 0_u32;
+    loop {
+        if days.contains(&cursor) {
+            streak += 1;
+        } else if !rest.contains(&cursor) {
+            return streak;
+        }
+        cursor -= 1;
+    }
+}
+
+/// Longest run of practice days ever, bridging planned rest days.
+pub fn best_streak(events: &[ReviewEvent], tz_offset_minutes: i32, rest: &[i64]) -> u32 {
     let (mut best, mut run, mut prev) = (0_u32, 0_u32, None);
     for day in practice_days(events, tz_offset_minutes) {
-        run = if prev == Some(day - 1) { run + 1 } else { 1 };
+        let joined = prev.is_some_and(|p| (p + 1..day).all(|d| rest.contains(&d)));
+        run = if joined { run + 1 } else { 1 };
         best = best.max(run);
         prev = Some(day);
     }
