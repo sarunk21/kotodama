@@ -14,7 +14,7 @@ Tangkapan layar dari aplikasi yang berjalan di layar 390 x 844, dengan data awal
 | :---: | :---: | :---: | :---: |
 | <img src="docs/screenshots/beranda.png" width="200"> | <img src="docs/screenshots/latihan.png" width="200"> | <img src="docs/screenshots/konjugasi.png" width="200"> | <img src="docs/screenshots/pola.png" width="200"> |
 
-Rancangan desainnya ada di [`design/`](design/). Prototype yang bisa diklik ada di [`design/prototype/index.html`](design/prototype/index.html). Unduh repo, lalu buka berkas itu di browser.
+Untuk mencoba desain terbaru, unduh [kotodama.html](design/exports/kotodama.html) dan buka di peramban. Berkas ini bisa digunakan secara luring. Untuk menerapkannya ke aplikasi, mulai dari [acuan desain dan cakupan fitur](design/redesign/REDESIGN.md) serta [rencana implementasi](design/redesign/PLAN-IMPLEMENTASI.md).
 
 ## Isi
 

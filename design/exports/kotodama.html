@@ -1,0 +1,3610 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Kotodama · Prototipe</title>
+<style>
+* { box-sizing:border-box }
+:root { --gesture-inset:env(safe-area-inset-bottom,0px); caret-color:var(--accent-text) }
+::selection { background:var(--accent-text); color:var(--surface) }
+body { margin:0; background:var(--alt); color:var(--ink); font:16px/1.5 Roboto,"Segoe UI",Arial,"Yu Gothic UI",sans-serif }
+main { min-height:100vh; min-height:100dvh; display:flex; justify-content:center; align-items:center; gap:clamp(20px,6vw,100px) }
+button,select,input,textarea { font:inherit; color:inherit; background:none; border:0; padding:0; margin:0; border-radius:0 }
+button,select,summary { cursor:pointer; touch-action:manipulation }
+button { text-align:left }
+button:disabled { opacity:.56; cursor:default }
+:focus-visible { outline:3px solid var(--indicator); outline-offset:2px; z-index:5; box-shadow:0 0 0 2px var(--surface) }
+details { width:290px }
+summary { font-size:22px; font-weight:700; letter-spacing:-.4px; list-style:none; color:var(--accent-text) }
+summary::-webkit-details-marker,summary svg { display:none }
+details small { font-size:14px; font-weight:500; color:var(--muted); float:right; line-height:34px }
+label { display:block; font-size:14px; font-weight:600; margin:24px 0 6px }
+select,aside button { display:block; width:100%; background:var(--surface); border:1px solid var(--line-strong); min-height:48px; border-radius:10px; padding:8px 12px }
+aside button { margin-top:10px; text-align:center; font-size:15px; font-weight:600; color:var(--accent-text) }
+aside button[aria-pressed=true] { border-color:var(--indicator); background:var(--learn-bg) }
+aside p { color:var(--muted); font-size:14px; margin:18px 0 }
+aside nav { display:flex; gap:8px }
+aside button:hover { border-color:var(--accent-text) }
+#phone { position:relative; width:min(100%,390px); height:min(844px,100vh); height:min(844px,100dvh); display:flex; flex-direction:column; background:var(--bg); overflow:hidden; border-radius:22px; box-shadow:0 0 0 1px var(--line-strong),0 22px 62px #11182718 }
+#scroll { flex:1; min-height:0; overflow:auto; scrollbar-width:none; overscroll-behavior:contain }
+#scroll::-webkit-scrollbar { display:none }
+#stage,#dock { position:relative; width:100%; flex:none }
+.layer { display:block; position:absolute; padding:0; margin:0 }
+.layer.text { pointer-events:none; white-space:pre; font-variant-numeric:tabular-nums }
+.layer.note-preview { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.layer.icon { pointer-events:none }
+.layer svg { display:block; width:100%; height:100% }
+button.layer:active:not(:disabled) { filter:brightness(.93); box-shadow:inset 0 0 0 60px #52607720 }
+button.layer:focus-visible,.layer:has(>input:focus-visible) { outline-offset:-3px }
+button.on-ink:focus-visible { outline-color:var(--on-primary) }
+@media (hover:hover) and (pointer:fine) {
+ button.layer:enabled:hover:not(:active) { filter:brightness(.95) }
+ button.layer:enabled:not(.on-ink):hover:not(:active)::after {
+  content:""; position:absolute; inset:0; border-radius:inherit; background:var(--indicator); opacity:.09; pointer-events:none
+ }
+}
+.field { position:absolute; inset:0; width:100%; height:100%; padding:14px 16px; resize:none; border-radius:inherit; background:transparent; font-size:16px }
+.field::placeholder { color:var(--muted); opacity:1 }
+input[type=search] { padding:0 8px 0 44px }
+#notice { position:absolute; top:10px; left:14px; right:14px; border-radius:12px; background:var(--ink); color:var(--bg); font-size:14px; padding:12px 16px; z-index:9; pointer-events:none }
+#notice:empty,[hidden] { display:none!important }
+#phone.guides::before,#phone.guides::after { content:""; position:absolute; left:0; width:100%; z-index:7; background:#c6363620; pointer-events:none }
+#phone.guides::before { height:48px; top:0; border-bottom:1px dashed #c63636 }
+#phone.guides::after { height:34px; bottom:0; border-top:1px dashed #c63636 }
+@media (max-width:760px), (min-width:600px) and (max-height:540px) and (orientation:landscape) {
+ main { flex-direction:column; justify-content:flex-start; gap:0; padding-top:env(safe-area-inset-top) }
+ details { width:min(100%,390px); padding-inline:16px; background:var(--alt) }
+ summary { height:44px; font-size:15px; line-height:44px }
+ summary svg { display:inline-block; vertical-align:middle; margin-right:10px }
+ details small { line-height:44px; font-size:13px }
+ aside { padding-bottom:8px }
+ #phone { height:min(844px,calc(100dvh - 44px - env(safe-area-inset-top))); border-radius:0; box-shadow:none }
+}
+@media (max-height:844px) { #phone { border-radius:0 } }
+@media (prefers-reduced-motion:no-preference) {
+ .train { animation:arrive .42s cubic-bezier(.2,.82,.2,1) }
+ @keyframes arrive { from { transform:translateX(-14px); opacity:.64 } }
+}
+/* The header, route and both actions share the same gutter. The day
+   expands first. Longer text grows the scroll surface above the dock. */
+#phone.home {
+  container-type:size;
+  --gutter:calc(100% * 20 / 390);
+  --step:0px;
+  --clock:48px;
+  --bottom:34px;
+  --home-dock:calc(212px + var(--bottom));
+}
+#phone.home #stage {
+  display:flex; flex-direction:column; container-type:inline-size;
+  background:var(--surface);
+  /* 376px usable on the shortest preview, 550px on the reference board. */
+  --step:clamp(0px, (100cqh - var(--clock) - var(--home-dock) - 376px) / 174, 1px);
+}
+#phone.home #stage { min-height:100% }
+#phone:is(.home,.progress) [data-part] { position:relative; flex-shrink:0; white-space:normal; line-height:1.32 }
+#phone.home [data-part=clock] { height:var(--clock) }
+#phone.home [data-part=day] {
+  flex:1 0 auto; display:flex; flex-direction:column; overflow:hidden;
+  padding:calc(4px + 4 * var(--step)) var(--gutter) calc(30cqw + 28 * var(--step));
+}
+#phone.home [data-part=skyline] { position:absolute; bottom:0; left:0; width:390px; height:176px; transform:scale(var(--ratio)); transform-origin:bottom left; pointer-events:none }
+#phone.home [data-part=mast],#phone.home [data-part=route-title],#phone.home [data-part=route-status],#phone.home [data-part=practice] { display:flex; align-items:center; gap:10px; min-height:48px }
+#phone.home [data-part=mark] { width:22px; height:22px }
+#phone.home [data-part=brand] { font-size:1.25rem }
+#phone.home [data-part=date] { margin-left:auto; font-size:.875rem; flex-shrink:1; text-wrap:balance }
+#phone.home [data-part=load] { width:60%; margin-block:auto; padding-top:8px; display:grid; gap:4px }
+#phone.home [data-part=count] { font-size:min(11.4cqw,3rem); line-height:1.2; margin-bottom:4px }
+#phone.home [data-part=finished] { font-size:min(7.4cqw,2rem); margin-bottom:4px }
+#phone.home [data-part=mix] { font-size:1rem; text-wrap:balance }
+#phone.home [data-part=time] { font-size:.875rem }
+#phone.home [data-part=route] {
+  padding-block:calc(8px + 20 * var(--step)) calc(8px + 26 * var(--step));
+}
+#phone.home [data-part=route-title] {
+  flex-wrap:wrap; gap:0 8px; justify-content:space-between;
+  margin:0 var(--gutter) calc(4px + 12 * var(--step));
+}
+#phone.home [data-part=route-name] { font-size:min(5.2cqw,1.25rem) }
+#phone.home [data-part=route-status] { gap:6px }
+#phone.home [data-part=check] { width:18px; height:18px }
+#phone.home [data-part=route-label] { font-size:min(4.2cqw,.875rem) }
+#phone.home [data-part=set-date] { min-height:48px; padding-left:8px }
+#phone.home [data-part=stops] { height:24px }
+#phone.home [data-part=stations] { margin-top:calc(4px + 4 * var(--step)); min-height:max(24px,1.25rem) }
+#phone.home [data-part=stop] { position:absolute; font-size:min(.875rem,5.25cqw) }
+#phone.home [data-part=practice] { margin:0 var(--gutter); width:calc(100% - 2 * var(--gutter)); min-height:56px; padding:8px 16px; gap:12px }
+#phone.home [data-part=tiles],#phone.home [data-part=more-arrow] { width:20px; height:20px }
+#phone.home [data-part=other-label] { font-size:1rem; flex-shrink:1 }
+#phone.home [data-part=more-arrow] { margin-left:auto }
+@media (max-width:760px), (min-width:600px) and (max-height:540px) and (orientation:landscape) {
+ #phone.home { --clock:0px; --bottom:max(8px,env(safe-area-inset-bottom)) }
+ .review-name { display:none }
+ summary::after { content:'Layar' }
+}
+#scroll:focus-visible { outline:none; box-shadow:none }
+/* Home controls follow text size. The dock grows before the scroll area. */
+#phone.home #dock { background:var(--surface); flex:none }
+#phone.home [data-part=primary] {
+  margin:16px var(--gutter); width:calc(100% - 2 * var(--gutter));
+  min-height:56px; padding:10px 42px; display:grid; place-items:center;
+}
+#phone.home [data-part=action-label] { font-size:1rem; text-wrap:balance; overflow-wrap:anywhere }
+#phone.home [data-part=action-arrow] { position:absolute; width:20px; height:20px; right:18px }
+#phone:is(.home,.progress) [data-part=tabs] {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+  padding:0 3px var(--bottom); border-top:1px solid var(--border);
+}
+#phone:is(.home,.progress) [data-part=tab] {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-height:67px; padding:6px 0 8px; gap:4px;
+}
+#phone:is(.home,.progress) [data-part=tab-rect] { position:absolute; width:58px; height:32px; top:calc(50% - 27px) }
+#phone:is(.home,.progress) [data-part=tab-icon] { width:22px; height:22px }
+#phone:is(.home,.progress) [data-part=tab-text] { font-size:min(.75rem,3.85cqw); line-height:1.3 }
+#phone.home [data-part=date] { min-width:0; overflow-wrap:anywhere }
+#phone.home [data-part=load] { grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere }
+#phone.home #practice-menu {
+  position:absolute; inset:0; display:flex; align-items:flex-end;
+  justify-content:center; padding-top:16px; z-index:8;
+}
+#phone.home [data-part=sheet] {
+  display:flex; flex-direction:column; max-height:100%; width:min(100%,440px);
+  border-radius:20px 20px 0 0; padding-bottom:var(--bottom);
+}
+.sheet-heading {
+  flex:none; display:flex; justify-content:space-between; align-items:center;
+  gap:12px; padding:24px 16px 12px 24px;
+}
+.sheet-heading::before { content:""; position:absolute; top:12px; left:calc(50% - 24px); width:48px; height:4px; border-radius:2px; background:var(--line-strong) }
+#phone.home [data-part=sheet-title] { font-size:1.5rem; flex-shrink:1; overflow-wrap:anywhere }
+#phone.home [data-part=close] { width:48px; height:48px }
+.sheet-list {
+  overscroll-behavior:contain; overflow-y:auto; min-height:0; padding:0 12px 8px;
+  display:grid; gap:8px; scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent;
+}
+#phone.home [data-part=choice] {
+  width:100%; display:grid; grid-template-columns:24px minmax(0,1fr) 20px;
+  column-gap:16px; row-gap:4px; align-content:center; min-height:76px; padding:12px;
+}
+#phone.home [data-part=choice]+[data-part=choice] { border-top:1px solid var(--border) }
+#phone.home [data-part=symbol],#phone.home [data-part=chevron] { grid-row:1 / 3; align-self:center; width:22px; height:22px }
+#phone.home [data-part=chevron] { grid-column:3; width:18px; height:18px }
+#phone.home [data-part=choice-title],#phone.home [data-part=choice-detail] { grid-column:2; overflow-wrap:anywhere; font-size:1rem }
+#phone.home [data-part=choice-detail] { font-size:.875rem }
+#phone.home [data-part=choice]:not(:has([data-part=choice-detail])) [data-part=choice-title] { grid-row:1/3 }
+@container (max-width:350px) {
+ #phone.home [data-part=choice] { column-gap:12px; padding-inline:8px }
+
+}
+@container (max-height:590px) {
+ #phone.home [data-part=day] { padding-bottom:16px }
+ #phone.home [data-part=skyline] { left:auto; right:0; transform-origin:bottom right; transform:scale(calc(.36 * var(--ratio))) }
+ #phone.home [data-part=load] { width:64% }
+ #phone.home [data-part=primary] { margin-block:12px }
+ #phone:is(.home,.progress) [data-part=tab] { min-height:60px }
+ #phone.home .sheet-heading { padding-block:16px 4px }
+}
+@container (max-height:460px) {
+ #phone.home [data-part=practice],#phone.home [data-part=primary] { min-height:48px; margin-block:8px; padding-block:6px }
+ #phone:is(.home,.progress) [data-part=tab] { min-height:56px }
+}
+#phone.home.wide {
+  width:min(100%,960px); height:calc(100dvh - 44px - env(safe-area-inset-top));
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 84px;
+  grid-template-rows:minmax(0,1fr) auto auto; background:var(--surface);
+}
+#phone.home.wide #scroll { grid-area:1/1/4/2; background:var(--band) }
+#phone.home.wide #dock { display:contents }
+#phone.home.wide [data-part=day] { padding:8px 6% max(30cqw, var(--bottom)) }
+#phone.home.wide [data-part=skyline] { right:auto; left:0; transform-origin:bottom left; transform:scale(var(--ratio)) }
+#phone.home.wide [data-part=load] { width:60% }
+#phone.home.wide [data-part=route] { grid-area:1/2; overflow-y:auto; align-content:safe center; container-type:inline-size }
+#phone.home.wide [data-part=practice] { grid-area:2/2; margin-block:0 }
+#phone.home.wide [data-part=primary] { grid-area:3/2; margin-block:12px max(12px,var(--bottom)) }
+#phone:is(.home,.progress).wide [data-part=tabs] {
+  grid-area:1/3/4/4; display:flex; flex-direction:column; justify-content:safe center;
+  gap:8px; overflow-y:auto; padding:4px 0 var(--bottom); border-top:0; border-left:1px solid var(--border);
+}
+#phone:is(.home,.progress).wide [data-part=tab] { min-height:52px; padding-block:4px }
+#phone:is(.home,.progress).wide [data-part=tab-text] { font-size:12px }
+#phone.home.wide #practice-menu { align-items:center; padding:8px 16px max(8px,var(--bottom)) }
+#phone.home.wide [data-part=sheet] { width:min(100%,760px); border-radius:20px; padding:0 }
+#phone.home.wide .sheet-heading { padding-block:8px 4px }
+#phone.home.wide .sheet-heading::before { display:none }
+@media (orientation:landscape) and (max-height:540px) {
+ main { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right) }
+ details { width:min(100%,960px) }
+}
+
+#phone.split { width:min(100%,960px); height:calc(100dvh - 44px - env(safe-area-inset-top)) }
+.split #stage {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:minmax(0,1fr) auto;
+}
+.session-context,.session-detail,.session-actions {
+  display:flex; flex-direction:column; align-items:center;
+  min-height:0; overflow:auto; overscroll-behavior:contain;
+  scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent;
+}
+.session-context { grid-area:1/1/3/2; gap:8px; padding-bottom:max(8px,env(safe-area-inset-bottom)) }
+.session-detail { grid-area:1/2; gap:12px; padding-block:12px }
+.session-detail.lesson { gap:8px; padding-block:8px }
+.session-detail:not(.answers) { justify-content:safe center }
+.session-context.score { background:var(--band); gap:0 }
+.session-context .gain { margin-top:-20px }
+.session-note { white-space:normal!important; height:auto!important; line-height:1.45!important }
+.session-actions { grid-area:2/2; padding:8px 0 max(8px,env(safe-area-inset-bottom)); background:var(--surface); gap:8px }
+.session-detail.answers { grid-area:1/2/3/3; justify-content:safe center; padding:8px 0 max(8px,env(safe-area-inset-bottom)); gap:8px }
+.answers .answer { height:clamp(48px,14dvh,68px)!important }
+.answers .skip { height:48px!important }
+.answers button>.layer { top:50%!important; transform:translateY(-50%) }
+@media (max-height:332px) {
+ .session-detail.answers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding-inline:12px; align-content:safe center }
+ .answers .answer,.answers .skip { width:100%!important }
+ .answers .answer { height:80px!important }
+ .answers .answer>.frame { top:18px!important; left:calc(50% - 14px)!important; width:28px!important }
+ .answers .answer>.text { top:68%!important }
+ .answers .skip { grid-column:1/-1 }
+}
+
+@container (max-width:17em) {
+  #phone.home [data-part=mast] { display:grid; grid-template-columns:22px 1fr; gap:0 8px }
+  #phone.home [data-part=date] { grid-column:2; margin-left:0; text-align:left!important }
+}
+#phone.home.wide .sheet-list { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#phone.home.wide [data-part=choice] { gap:4px 8px; padding:8px; border-top:1px solid var(--border) }
+#phone.home.wide [data-part=choice-title] { font-size:min(1rem,3cqw) }
+#phone.home.wide [data-part=choice-detail] { font-size:min(.875rem,2.4cqw) }
+#phone.home.wide [data-part=route-name] { font-size:clamp(14px,5.2cqw,1.25rem) }
+#phone.home.wide [data-part=route-label] { font-size:clamp(12px,4.2cqw,.875rem) }
+#phone.home.wide [data-part=route-title] { gap:0 4px }
+#phone.home.wide [data-part=route-status] { gap:4px }
+/* The table belongs to the destination. Its actions stay together below it,
+   or in the right-hand pane when the phone is turned sideways. */
+#phone.progress {
+  container-type:size; font-size:1rem; --bottom:34px; --clock:48px;
+  --edge:5.1282%; --space:clamp(0px,(100cqh - var(--clock) - 514px) / 176,1px);
+}
+#phone.progress #dock { background:var(--surface) }
+#phone.progress #scroll { container-type:size }
+/* Use one press state, including buttons with an inline outline from FigCraft. */
+#phone:is(.progress,.quick) button.layer { -webkit-tap-highlight-color:transparent }
+#phone:is(.progress,.quick) button.layer:enabled:active {
+  filter:none; box-shadow:none;
+}
+#phone:is(.progress,.quick) button.layer:enabled:active::before {
+  content:""; position:absolute; inset:0; border-radius:inherit;
+  background:var(--indicator); opacity:.16; pointer-events:none;
+}
+#phone:is(.progress,.quick) button.layer.on-ink:enabled:active::before {
+  background:var(--band); opacity:.7;
+}
+#phone:is(.progress,.quick) button.layer:focus-visible:not(.on-ink,[data-part=tab]) {
+  outline-offset:1px; box-shadow:none;
+}
+#phone:is(.progress,.quick) button.layer:focus-visible.on-ink {
+  outline-offset:-5px; box-shadow:none;
+}
+.progress .progress-overview,.progress .progress-actions { container-type:inline-size; min-width:0 }
+.progress [data-flow] { position:relative; min-width:0 }
+.progress .text[data-flow] { white-space:normal; line-height:1.32; overflow-wrap:anywhere }
+.progress [data-flow=destination] {
+  display:grid; grid-template-columns:minmax(0,1fr) 46%; align-items:center;
+  padding:calc(8px + 8 * var(--space)) var(--edge) calc(8px + 16 * var(--space));
+  row-gap:calc(2px + 4 * var(--space));
+}
+.progress [data-flow=destination] .text:nth-child(3) { margin-top:calc(12 * var(--space)) }
+.progress .train { grid-column:2; grid-row:2/4; width:100%; max-width:calc(124px + 38 * var(--space)); place-self:end }
+.progress [data-flow=mastery] { padding:calc(8 * var(--space)) var(--edge) 0 }
+.progress [data-flow=subject],.progress [data-flow=levels] {
+  display:grid; grid-template-columns:minmax(0,28fr) minmax(0,39fr) minmax(0,33fr);
+  align-items:center; min-height:calc(32px + 10 * var(--space)); padding-block:4px; column-gap:4px;
+}
+.progress [data-flow=mastery] .rect { position:absolute; top:0; width:100%; height:1px }
+.progress [data-flow=levels] {
+  width:100%; grid-template-columns:auto minmax(0,1fr) 18px;
+  min-height:calc(48px + 4 * var(--space)); gap:8px; text-wrap:balance;
+}
+.progress [data-flow=levels] .icon { width:18px; height:18px }
+.progress .progress-actions {
+  --interval:calc(12px + 8 * var(--space));
+  display:flex; flex-direction:column; gap:8px; padding-block:var(--interval) var(--interval);
+}
+.progress .progress-actions:has([aria-expanded=true]) { padding-bottom:4px }
+.progress [data-flow=shortcut],.progress [data-flow=disclosure] {
+  display:grid; grid-template-columns:minmax(0,1fr) 20px; align-content:center; align-items:center;
+  gap:calc(4px + 2 * var(--space)) 12px; margin-inline:var(--edge); text-align:left;
+  min-height:calc(60px + 16 * var(--space)); padding:8px 16px;
+}
+.progress .progress-actions .icon:last-child { grid-area:1/-2/3/-1; width:20px; height:20px }
+.progress [data-action=pairs] .text { word-break:keep-all; text-wrap:balance }
+.progress [data-flow=disclosure] {
+  grid-template-columns:24px minmax(0,1fr) 20px; padding-inline:0;
+  margin-top:calc(var(--interval) - 8px); min-height:calc(56px + 24 * var(--space));
+}
+.progress [data-flow=disclosure] .icon:first-child { grid-area:1/1/3/2; width:24px; height:24px }
+.progress [data-action=stats] .icon:last-child { transform:rotate(90deg) }
+.progress [data-action=stats][aria-expanded=true] .icon:last-child { transform:rotate(-90deg) }
+.progress #statistics { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding-bottom:20px }
+.progress [data-flow=forecast],.progress [data-flow=activity],.progress [data-flow=particles] { padding:16px var(--edge) }
+.progress [data-flow=forecast],.progress [data-flow=particles],.progress [data-flow=activity] { container-type:inline-size }
+.progress [data-flow=bars] { display:flex; align-items:end; margin-block:12px 16px }
+.progress [data-flow=bar] { display:grid; flex:1 1 0; grid-template-rows:auto auto 1rem; justify-items:center; gap:4px }
+.progress [data-flow=bar]:first-child { flex-basis:.5rem }
+.progress [data-flow=bar] .rect { width:52%; height:var(--bar) }
+.progress [data-flow=recap] { display:grid; grid-template-columns:1fr 1.25fr; gap:8px }
+.progress [data-flow=particles] { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px 8px; align-items:center }
+.progress [data-action=particles] { display:grid; grid-column:2/4; justify-self:end; place-items:center; padding:8px 20px; min-width:128px; min-height:48px }
+.progress [data-flow=score] { display:grid; gap:4px; align-self:start }
+.progress [data-flow=activity]>.text+.text { margin-top:4px }
+.progress [data-flow=heat] { margin:16px 0 12px; width:100% }
+.progress [data-flow=legend] { display:flex; flex-wrap:wrap; align-items:center; gap:6px 4px }
+.progress [data-flow=legend] .text:nth-child(2) { margin-right:4px }
+.progress [data-flow=legend] .text:last-child { margin-left:4px }
+.progress [data-flow=legend] .rect { width:14px; height:12px }
+.progress [data-flow=legend] .text:first-child { margin-right:auto }
+@media (max-width:760px), (min-width:600px) and (max-height:540px) and (orientation:landscape) {
+ #phone.progress { --bottom:max(8px,var(--gesture-inset)); --clock:0px }
+}
+#phone.progress.wide {
+  display:grid; width:min(100%,960px); grid-template-columns:minmax(0,1fr) 84px;
+  grid-template-rows:minmax(0,1fr);
+}
+#phone.progress.wide [data-part=tabs] { height:100% }
+#phone.progress.wide .progress-top,#phone.progress.wide #statistics {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.progress.wide .progress-top {
+  min-height:100cqh;
+  --space:clamp(0px,(100cqh - 272px) / 120,1px);
+}
+.progress.wide .progress-overview { background:var(--surface); display:flex; flex-direction:column }
+.progress.wide [data-flow=destination] {
+  padding-block:calc(6px + 14 * var(--space)); row-gap:calc(6 * var(--space));
+  flex:1 0 auto; align-content:center;
+}
+.progress.wide [data-flow=subject] { min-height:calc(30px + 14 * var(--space)) }
+.progress.wide [data-flow=mastery] { padding-bottom:var(--bottom) }
+.progress.wide .progress-actions { align-self:start; justify-content:safe center; min-height:min(100%,100cqh); padding-bottom:max(12px,var(--bottom)) }
+.progress.wide .progress-actions:has([aria-expanded=true]) { align-self:end; justify-content:safe end }
+.progress.wide [data-flow=forecast] { grid-row:1/3; align-content:start }
+.progress.wide #statistics { padding-bottom:max(16px,var(--bottom)) }
+@container (max-width:21.75em) {
+ .progress [data-flow=levels] { grid-template-columns:minmax(0,1fr) 18px; gap:2px 4px }
+ .progress [data-flow=levels] .text { text-align:left!important }
+ .progress [data-flow=levels] .icon { grid-area:1/2/3/3 }
+}
+@container (max-width:17.99em) {
+ .progress [data-flow=destination] { grid-template-columns:minmax(0,1fr) 42% }
+ .progress [data-flow=shortcut] { padding-inline:12px; column-gap:8px }
+ .progress [data-flow=disclosure] { column-gap:8px }
+}
+@container (max-width:16em) {
+ .progress [data-flow=destination] { grid-template-columns:1fr 1fr }
+ .progress [data-flow=destination] .text:nth-child(n+3) { grid-column:1/-1 }
+ .progress .train { display:none }
+ .progress [data-flow=subject] { grid-template-columns:1fr 1fr; row-gap:4px; padding-block:8px }
+ .progress [data-flow=subject] .text:nth-last-child(3) { grid-column:1/-1 }
+ .progress [data-flow=subject] .text:nth-last-child(2) { text-align:left!important }
+}
+@container (max-width:17.9em) {
+ .progress [data-flow=particles]>.text { grid-column:1/-1 }
+ .progress [data-action=particles] { grid-column:1/-1; justify-self:stretch }
+ .progress [data-flow=score] { grid-column:1/-1; grid-template-columns:auto 1fr }
+ .progress [data-flow=score] .text:last-child { text-align:right!important }
+ .progress [data-flow=bars] { display:grid; gap:8px }
+ .progress [data-flow=bar] { grid-template-columns:3rem 1fr 2rem; grid-template-rows:auto; align-items:center; gap:8px }
+ .progress [data-flow=bar] .text:last-child { grid-area:1/1; justify-self:start }
+ .progress [data-flow=bar] .rect { grid-area:1/2; justify-self:start; width:calc(100% * var(--fraction)); height:10px }
+ .progress [data-flow=bar] .text:first-child { grid-area:1/3; justify-self:end }
+}
+@container (max-width:18.75em) {
+ .progress [data-flow=legend] .text:first-child { flex-basis:100% }
+}
+/* The examples opened from Progress keep the question beside the answers
+   when there is enough width, and above them on a phone in portrait. */
+#phone.quick {
+  container-type:size; --pad:clamp(12px,2.4dvh,20px); --safe:max(12px,var(--gesture-inset));
+}
+.quick #stage { display:flex; flex-direction:column; min-height:100% }
+.quick [data-flow] { position:relative; min-width:0 }
+.quick [data-flow].text { line-height:1.35; white-space:pre-line; overflow-wrap:anywhere; text-wrap:balance }
+.quick .check-context { display:flex; flex-direction:column; min-width:0 }
+.quick [data-flow=check-heading] {
+  display:flex; align-items:center; gap:4px; min-height:56px; padding-inline:8px 16px;
+}
+.quick [data-action=back] { flex:0 0 48px; height:48px }
+.quick [data-flow=check-card] {
+  display:grid; place-items:center; align-content:center; gap:clamp(12px,3cqh,28px);
+  min-height:clamp(144px,28cqh,234px); padding:20px 12px; margin:var(--pad);
+}
+.quick [data-flow=check-card]:has([data-flow=check-meaning]) {
+  min-height:clamp(220px,42cqh,304px); margin-top:clamp(16px,5cqh,36px);
+}
+.quick .check-controls {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px;
+  padding:0 var(--pad) var(--safe); margin-top:auto;
+}
+.quick [data-flow=check-choice],.quick [data-flow=check-skip],.quick [data-flow=check-next] {
+  display:grid; place-items:center; min-height:48px; padding:8px;
+}
+.quick [data-flow=check-choice] { min-height:clamp(72px,15cqh,108px) }
+.quick [data-flow=check-choice] .text { word-break:keep-all }
+.quick [data-flow=check-choice]:nth-last-child(3):first-child,
+.quick [data-flow=check-choice]:nth-last-child(3):first-child+button { min-height:clamp(96px,22cqh,144px) }
+.quick [data-flow=check-skip] { grid-column:1/-1; min-height:52px }
+.quick #dock:not(:empty) { padding:12px var(--pad) var(--safe); background:var(--surface); border-top:1px solid var(--border) }
+.quick [data-flow=check-next] { min-height:56px; width:100%; padding:12px 40px }
+.quick [data-flow=check-next] .icon { position:absolute; width:18px; height:18px; right:16px }
+.quick .check-controls.review:empty { display:none }
+main:has(#phone:is(.quick,.progress).wide) {
+  flex-direction:column; justify-content:flex-start; gap:0;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+main:has(#phone:is(.quick,.progress).wide) details {
+  width:min(100%,960px); padding-inline:16px; background:var(--alt);
+}
+main:has(#phone:is(.quick,.progress).wide) summary { height:44px; font-size:15px; line-height:44px }
+#phone:is(.quick,.progress).wide {
+  width:min(100%,960px); height:calc(100dvh - 44px - env(safe-area-inset-top));
+  border-radius:0; --bottom:max(8px,var(--gesture-inset)); --clock:0px;
+}
+#phone.quick.wide #stage { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.quick.wide .check-context { justify-content:center; padding-bottom:var(--safe) }
+.quick.wide [data-flow=check-card] { margin-block:8px 0; min-height:clamp(136px,54cqh,320px) }
+.quick.wide .check-controls {
+  margin:0; padding-block:var(--safe); align-content:center; gap:8px;
+}
+.quick.wide .check-controls.review { grid-template-columns:minmax(0,1fr); gap:24px }
+.quick.wide [data-flow=check-choice] { min-height:clamp(64px,25cqh,144px) }
+.quick.wide [data-flow=check-meaning] { text-align:center }
+@container (max-height:300px) {
+ .quick.wide [data-flow=check-heading] { min-height:48px }
+ .quick.wide [data-flow=check-card] { padding-block:12px; gap:8px }
+ .quick.wide [data-flow=check-skip] { min-height:48px }
+}
+@container (min-height:600px) {
+ .progress.wide .progress-top { min-height:0 }
+ .progress.wide .progress-actions:has([aria-expanded]) { justify-content:center; align-self:stretch }
+ .progress.wide [data-flow=forecast] { display:flex; flex-direction:column }
+ .progress.wide [data-flow=bars] { flex:1; align-content:space-evenly }
+ .progress.wide .progress-overview { border-bottom:1px solid var(--border) }
+ .progress.wide #statistics { gap:16px; padding-top:16px }
+}
+</style>
+</head>
+<body>
+<main>
+  <details id="tools" open>
+    <summary><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 4H17M1 9H17M1 14H17" fill="none" stroke="currentColor" stroke-width="2" /></svg><small id="version"></small><span class="review-name">Kotodama</span></summary>
+    <aside>
+      <label for="pick">Layar prototipe</label>
+      <select id="pick"></select>
+      <nav aria-label="Riwayat prototipe">
+        <button id="previous">Kembali</button><button id="restart">Ulang dari awal</button>
+      </nav>
+      <button id="more" hidden></button>
+      <label for="theme">Tampilan</label>
+      <select id="theme"><option>Ikuti HP</option><option>Indigo Terang</option><option>Indigo Gelap</option></select>
+      <button id="safe" aria-pressed="false">Area aman</button>
+      <p>Coba tiga kartu lewat Mulai latihan. Jika terlewat, kartu muncul sekali lagi. Ringkasan menghitung jawaban pertama. Pilih nomor 1–4 atau ketuk jawaban.</p>
+      <p>Sesi harian berjalan di tab ini. Layar pendamping memakai contoh. AI, impor, backup, dan Mode Motor disimulasikan. Muat ulang untuk menghapus perubahan.</p>
+    </aside>
+  </details>
+  <section id="phone" aria-label="Kotodama">
+    <div id="scroll" tabindex="-1"><div id="stage"></div></div>
+    <div id="dock"></div>
+    <div id="notice" role="status"></div>
+  </section>
+</main>
+<script>
+// Generated by design/build-figcraft.js from the app sources. Do not edit.
+const fixtures = {
+  "icons": {
+    "Home": "M3 10.5L12 3L21 10.5V20A1 1 0 0 1 20 21H15V14H9V21H4A1 1 0 0 1 3 20Z",
+    "BookOpen": "M2 5H8A4 4 0 0 1 12 9V20A3 3 0 0 0 9 17H2ZM22 5H16A4 4 0 0 0 12 9V20A3 3 0 0 1 15 17H22Z",
+    "Settings": "M12 8.5A3.5 3.5 0 1 0 12 15.5A3.5 3.5 0 1 0 12 8.5ZM12 2V4.5M12 19.5V22M4.93 4.93L6.7 6.7M17.3 17.3L19.07 19.07M2 12H4.5M19.5 12H22M4.93 19.07L6.7 17.3M17.3 6.7L19.07 4.93",
+    "ArrowLeft": "M19 12H5M12 19L5 12L12 5",
+    "X": "M18 6L6 18M6 6L18 18",
+    "Check": "M5 12L9 16L19 6",
+    "CheckCircle": "M12 22A10 10 0 1 0 12 2A10 10 0 1 0 12 22ZM8.5 12.5L11 15L15.5 9.5",
+    "XCircle": "M12 22A10 10 0 1 0 12 2A10 10 0 1 0 12 22ZM15 9L9 15M9 9L15 15",
+    "Flame": "M12 2C12 2 7 7.2 7 12.5A5 5 0 0 0 17 12.5C17 9.8 15.5 7.5 14 6C14 8 12.8 9.2 11.5 9.2C11.5 7.2 12 4.5 12 2Z",
+    "Search": "M11 19A8 8 0 1 0 11 3A8 8 0 1 0 11 19ZM21 21L16.65 16.65",
+    "ChevronRight": "M9 6L15 12L9 18",
+    "Volume": "M11 5L6 9H2V15H6L11 19V5ZM15.54 8.46A5 5 0 0 1 15.54 15.54M19.07 4.93A10 10 0 0 1 19.07 19.07",
+    "AlertTriangle": "M10.29 3.86L1.82 18A2 2 0 0 0 3.53 21H20.47A2 2 0 0 0 22.18 18L13.71 3.86A2 2 0 0 0 10.29 3.86ZM12 9V13M12 17H12.01",
+    "BarChart": "M6 20V12M12 20V4M18 20V9M3 20H21",
+    "Headphones": "M3 18V12A9 9 0 0 1 21 12V18M21 19A2 2 0 0 1 19 21H18V15H21ZM3 19A2 2 0 0 0 5 21H6V15H3Z",
+    "Bolt": "M13 2L4 14H12L11 22L20 10H12Z",
+    "ArrowRight": "M5 12H19M12 5L19 12L12 19",
+    "Play": "M6 3L21 12L6 21Z",
+    "Pause": "M7 4V20M17 4V20",
+    "Previous": "M5 5V19M19 5L8 12L19 19Z",
+    "Next": "M19 5V19M5 5L16 12L5 19Z"
+  },
+  "labels": {
+    "ACTION_LISTEN": "Dengar",
+    "ACTION_BACK": "Kembali",
+    "NAV_HOME": "Beranda",
+    "NAV_BROWSE": "Telusuri",
+    "NAV_PROGRESS": "Progres",
+    "NAV_SETTINGS": "Pengaturan",
+    "DRILL_CLOSE_LABEL": "Keluar dari latihan",
+    "ROUTE_SET_DATE": "Atur tanggal",
+    "ROUTE_ON_TRACK": "Sesuai jadwal",
+    "APP_NAME": "Kotodama",
+    "TODAY_TITLE": "Hari ini",
+    "TODAY_ALL_DONE": "Semua beres.",
+    "BAND_NEXT_TOMORROW": "Kartu berikutnya besok",
+    "HOME_MORE_LABEL": "Latihan lain",
+    "HOME_RESUME_LEECH": "Lanjutkan kartu lemah",
+    "HOME_RESUME_FREE": "Lanjutkan latihan bebas",
+    "HOME_RESUME_MISSED": "Lanjutkan ulangi yang salah",
+    "HOME_RESUME_EYEBROW_BTN": "Lanjutkan sesi",
+    "HOME_FREE_PRACTICE": "Latihan bebas",
+    "HOME_START_DRILL": "Mulai latihan",
+    "ACTION_CLOSE": "Tutup",
+    "FREE_SOURCE_WEAK": "Kartu lemah",
+    "HOME_QUICK_COMMUTE": "Mode Motor",
+    "ROW_COMMUTE_SUB": "Dengar kartu tanpa melihat layar",
+    "ROW_GRAMMAR": "Pola dan partikel",
+    "ROW_GRAMMAR_SUB": "Partikel, konjugasi, pola kalimat",
+    "FREE_TITLE": "Latihan bebas",
+    "FREE_ROW_SUB": "Pilih jumlah, tipe, dan sumber soal",
+    "HOME_START_NEW": "Mulai sesi baru",
+    "HOME_ADD_QUOTA": "Tambah 10 kartu baru",
+    "DRILL_EXAMPLE_EYEBROW": "Contoh kalimat",
+    "DRILL_SPEAK_LABEL": "Dengarkan pelafalan Jepang",
+    "DETAIL_USER_NOTE_EYEBROW": "Cerita Saya",
+    "DETAIL_USER_NOTE_WRITE": "Tulis",
+    "DRILL_UNKNOWN": "Saya belum tahu",
+    "INS_READING": "Bagaimana cara membacanya?",
+    "INS_PICK_KANJI": "Mana kanjinya?",
+    "DRILL_CORRECT": "Benar",
+    "FEEDBACK_UNKNOWN_TITLE": "Ini jawabannya",
+    "DRILL_WRONG": "Belum tepat",
+    "FEEDBACK_REQUEUE": "Kartu ini muncul lagi sebelum sesi selesai.",
+    "FEEDBACK_CHOICE_LABEL": "Pilihanmu",
+    "FEEDBACK_ANSWER_LABEL": "Jawaban",
+    "DRILL_FINISH": "Lihat ringkasan",
+    "DRILL_NEXT": "Lanjut",
+    "DRILL_RELATED_KOTOBA_EYEBROW": "Contoh kotoba",
+    "CONFUSER_AI": "Cara membedakan (AI)",
+    "LESSON_ROW_MAKE": "Buat",
+    "INTRO_NEW_CARD": "Kartu baru",
+    "MODE_KOTOBA": "Kotoba",
+    "INTRO_READING": "Bacaan",
+    "DETAIL_MEANING": "Arti",
+    "INTRO_EXAMPLE": "Contoh",
+    "INTRO_TEST": "Uji kartu ini",
+    "SUMMARY_TITLE": "Ringkasan",
+    "SUMMARY_FREE_NOTE": "Latihan bebas tidak mengubah jadwal ulang",
+    "SUMMARY_MISSED_HEADER": "Perlu diulang",
+    "SUMMARY_TO_HOME": "Ke Beranda",
+    "WELCOME_TITLE": "Mulai dari kana",
+    "WELCOME_START": "Mulai dari kana",
+    "WELCOME_SKIP": "Aku sudah bisa kana",
+    "QUIT_TITLE": "Keluar dari latihan?",
+    "QUIT_CONTINUE": "Lanjutkan latihan",
+    "QUIT_SAVE": "Keluar",
+    "FREE_COUNT": "Jumlah soal",
+    "FREE_TYPE": "Tipe",
+    "FREE_TYPE_NORMAL": "Biasa",
+    "FREE_TYPE_LISTEN": "Dengar saja",
+    "FREE_SOURCE": "Sumber",
+    "FREE_SOURCE_ALL": "Semua",
+    "WEAK_NOTE_WRITE": "Tulis cerita",
+    "WEAK_NOTE_LATER": "Nanti saja",
+    "BROWSE_TITLE": "Telusuri",
+    "BROWSE_SEARCH_PLACEHOLDER": "Cari kata, bacaan, romaji, arti",
+    "LESSON_LEGEND_MASTERED": "Dikuasai",
+    "LESSON_LEGEND_LEARNING": "Belajar",
+    "LESSON_LEGEND_NEW": "Baru",
+    "BROWSE_BY_READING": "urut bacaan",
+    "KANA_HIRA": "Hiragana",
+    "KANA_KATA": "Katakana",
+    "KANA_GROUP_BASIC": "Dasar 46",
+    "KANA_GROUP_DAKUTEN": "Dakuten 25",
+    "KANA_GROUP_YOON": "Yōon 33",
+    "BROWSE_ALL_LESSONS": "← Semua Pelajaran",
+    "LESSON_CTA": "Latih bab ini",
+    "LESSON_MARK_ALL": "Tandai semua hafal",
+    "LESSON_MARK_ALL_SUB": "Untuk kata yang sudah kamu tahu",
+    "LESSON_ROW_PICK": "Pilih",
+    "LESSON_HELP_ROW": "Bantuan AI",
+    "LESSON_ROW_OPEN": "Buka",
+    "PARTICLE_EYEBROW": "Partikel N5",
+    "PARTICLE_CTA": "Latih partikel",
+    "PARTICLE_AI_ROW": "Buat soal baru dengan AI",
+    "PARTICLE_AI_GO": "Buat",
+    "GRAMMAR_EYEBROW": "Konjugasi dan pola kalimat",
+    "CONJ_ROW": "Konjugasi",
+    "CONJ_ROW_SUB": "Bentuk ます、て、ない、た",
+    "ROW_PRACTICE": "Latih",
+    "PATTERN_ROW": "Pola kalimat",
+    "PATTERN_ROW_SUB": "〜たい、〜てください, dan lainnya",
+    "PARTICLE_GUIDE_EYEBROW": "Panduan 12 partikel N5",
+    "KANJI_ORDER_NOTE": "Urutan kartu fisik",
+    "KANJI_CTA_N5": "Latih kanji N5",
+    "KANJI_MARK_ALL_SUB": "Untuk kanji yang sudah kamu tahu",
+    "DETAIL_TITLE": "Kartu",
+    "DETAIL_PREV": "‹ Sebelumnya",
+    "DETAIL_NEXT": "Berikutnya ›",
+    "DETAIL_AI_ROW": "Bantuan AI",
+    "DETAIL_AI_ROW_SUB": "Buat cerita atau contoh kalimat",
+    "DETAIL_AI_ROW_GO": "Buka",
+    "DETAIL_STATUS": "Status belajar",
+    "DETAIL_NOT_SCHEDULED": "Sudah hafal. Tidak dijadwalkan ulang.",
+    "DETAIL_UNMARK_KNOWN": "Batalkan hafal",
+    "DETAIL_MARK_KNOWN": "Tandai hafal",
+    "DETAIL_TITLE_KANJI": "Kanji",
+    "KANJI_KUN": "Kun",
+    "KANJI_ON": "On",
+    "KANJI_STROKES": "Goresan",
+    "DETAIL_COMPONENTS_EYEBROW": "Komponen",
+    "DETAIL_BUILTIN_MNEMONIC_EYEBROW": "Cara mengingat",
+    "KANJI_BUILTIN_SUB": "Gambaran arti dan cara ingat bacaan",
+    "UNKNOWN_ONE_TITLE": "Batalkan status hafal?",
+    "KNOWN_ONE_TITLE": "Tandai kartu sudah hafal?",
+    "ACTION_CANCEL": "Batal",
+    "DETAIL_USER_NOTE_SAVE": "Simpan cerita",
+    "SETTINGS_TITLE": "Pengaturan",
+    "APP_VERSION": "0.13.0",
+    "SETTINGS_SECTION_TARGET": "Target",
+    "SETTINGS_EXAM_TARGET": "Target ujian",
+    "SETTINGS_EXAM_CHANGE": "Ubah",
+    "SETTINGS_NEW_PER_DAY": "Kartu baru per hari",
+    "SETTINGS_SECTION_DAILY": "Sesi",
+    "SETTINGS_SESSION_SIZE": "Soal per sesi",
+    "SETTINGS_AUTO_TTS": "Bacakan soal otomatis",
+    "SETTINGS_NOTIF_ENABLE": "Pengingat harian",
+    "SETTINGS_REST": "Hari libur",
+    "SETTINGS_REST_NONE": "Tidak ada",
+    "SETTINGS_SECTION_OTHER": "Lainnya",
+    "SETTINGS_SECTION_LOOK": "Tampilan",
+    "SETTINGS_THEME_AUTO": "Ikuti HP",
+    "SETTINGS_THEME_WASHI": "Terang",
+    "SETTINGS_THEME_DUSK": "Gelap",
+    "FOLD_CLOSE": "Tutup ▴",
+    "SETTINGS_PICK_VOICE": "Suara",
+    "SETTINGS_VOICE_DEFAULT": "Bawaan HP",
+    "SETTINGS_SECTION_ADVANCED": "Pengaturan lanjutan",
+    "SETTINGS_AI": "AI (DeepSeek)",
+    "SETTINGS_DATA": "Data dan backup",
+    "SETTINGS_FOLD_OPEN": "Buka",
+    "SETTINGS_ABOUT": "Tentang",
+    "UPDATE_CHECK_NOW": "Cek pembaruan sekarang",
+    "PACK_INSTALL": "Pasang paket pribadi (CSV)",
+    "PACK_NONE": "Belum ada paket terpasang.",
+    "PACK_PICK": "Buka",
+    "SETTINGS_IMPORT_CSV": "Impor kartu (CSV Anki)",
+    "CSV_PICK": "Pilih .csv",
+    "SETTINGS_EXPORT_CSV": "Ekspor kartu (CSV)",
+    "AUTO_BACKUP_TOGGLE": "Backup otomatis mingguan",
+    "AUTO_BACKUP_NEVER": "Belum pernah backup otomatis.",
+    "AUTO_BACKUP_NOW": "Backup sekarang",
+    "SETTINGS_EXPORT_JSON": "Ekspor Backup JSON",
+    "SETTINGS_IMPORT_JSON": "Impor Backup JSON (digabung)",
+    "JLPT_EYEBROW": "Target ujian JLPT",
+    "DATE_PREV_MONTH": "Bulan sebelumnya",
+    "DATE_NEXT_MONTH": "Bulan berikutnya",
+    "JLPT_CLEAR": "Hapus target",
+    "CSV_TITLE": "Impor CSV Anki",
+    "CSV_BADGE_LOCAL": "Lokal",
+    "CSV_STAT_UNIQUE": "Kartu Unik",
+    "CSV_STAT_UNIQUE_SUB": "kata + arti",
+    "CSV_STAT_MERGED": "Digabung",
+    "CSV_STAT_MERGED_SUB": "baris kembar",
+    "CSV_STAT_ERROR": "Gagal",
+    "CSV_STAT_ERROR_SUB": "baris ditolak",
+    "CSV_WARN_TITLE": "Hanya untuk pemakaian pribadi",
+    "CSV_PREVIEW_EYEBROW": "Pratinjau",
+    "CSV_CANCEL": "Batal",
+    "CSV_DONE_TITLE": "Impor selesai",
+    "CSV_DONE_START": "Mulai latihan",
+    "COMMUTE_TITLE": "Mode Motor",
+    "COMMUTE_PHASE_JP": "Memutar bahasa Jepang",
+    "COMMUTE_PHASE_READY": "Siap diputar",
+    "ACTION_PREVIOUS": "Sebelumnya",
+    "MINI_PAUSE": "Jeda",
+    "MINI_PLAY": "Putar",
+    "ACTION_NEXT": "Berikutnya",
+    "COMMUTE_BACKGROUND_NOTE": "Layar boleh mati. Kendalikan dari tombol intercom helm.",
+    "COMMUTE_FOLLOW_LABEL": "Cara putar",
+    "COMMUTE_FOLLOW_OFF": "Dengar saja",
+    "COMMUTE_FOLLOW_ON": "Ikut bacakan",
+    "COMMUTE_FOLLOW_HINT": "Ikut bacakan hanya disarankan saat berhenti.",
+    "COMMUTE_SOURCE": "Sumber",
+    "COMMUTE_SOURCE_LEARNED": "Dipelajari",
+    "COMMUTE_SOURCE_LESSON": "Per bab",
+    "COMMUTE_SOURCE_LEECH": "Lemah",
+    "COMMUTE_OPTIONS": "Audio dan jeda",
+    "COMMUTE_VOICES": "Suara Jepang & Indonesia",
+    "PROGRESS_RETENTION": "Retensi 30 hari",
+    "PROGRESS_PARTICLES": "Partikel",
+    "PROGRESS_ACTIVITY": "Aktivitas 16 minggu",
+    "INS_PARTICLE": "Partikel apa yang hilang?",
+    "AI_HELP_STORY": "Buat cerita",
+    "AI_HELP_EXAMPLE": "Buat contoh kalimat",
+    "AI_HELP_EXAMPLE_SUB": "Kalimat pendek beserta artinya",
+    "AI_KEY_FIELD": "API key DeepSeek",
+    "SETTINGS_AI_SAVE": "Simpan key",
+    "AI_KNOW_TAB": "Yang perlu kamu tahu",
+    "AI_CARDS_TITLE": "Tambah kartu",
+    "AI_CARDS_THEME": "Tema",
+    "LESSON_AI_HINT_PLACEHOLDER": "mis. percakapan di stasiun",
+    "AI_CARDS_COUNT": "Jumlah",
+    "LESSON_AI_COUNT_5": "5 kartu",
+    "LESSON_AI_COUNT_10": "10 kartu",
+    "LESSON_AI_SUBMIT": "Buat kartu",
+    "DRILL_PARTICLE_CLOZE_BADGE": "Partikel",
+    "AI_BATCH_TITLE": "Cerita AI",
+    "AI_BATCH_NOW": "Sedang dibuat",
+    "AI_BATCH_SAVED": "Tersimpan",
+    "AI_BATCH_STOP": "Hentikan",
+    "AI_BATCH_KEEP": "Cerita yang sudah tersimpan tetap ada.",
+    "PACK_TITLE": "Paket data",
+    "PACK_CHANGE_FILES": "Ganti",
+    "PACK_LOCAL_TITLE": "Hanya di HP ini.",
+    "ACTION_LATER": "Nanti saja",
+    "PACK_DONE_TITLE": "Paket terpasang",
+    "PACK_MATCHED": "Cocok dengan kata bawaan",
+    "PACK_ADDED": "Kata baru",
+    "PACK_TARGET": "Target ujian",
+    "DETAIL_STORY_CHANGE": "Ubah",
+    "PACK_SEE_LESSONS": "Lihat pelajaran",
+    "PACK_OPEN": "Buka",
+    "PACK_START": "Mulai latihan",
+    "AI_DRAFT_TAB": "Draf dari DeepSeek",
+    "AI_DRAFT_REDO": "Buat ulang",
+    "AI_DRAFT_SAVE": "Simpan ke Cerita Saya",
+    "AI_DRAFT_DISCARD": "Buang draf",
+    "SUMMARY_AGAIN_PARTICLE": "Latih partikel lagi",
+    "SUMMARY_AGAIN_GROUP": "Latih grup ini lagi",
+    "SUMMARY_BACK_BROWSE": "Kembali ke Telusuri",
+    "SUMMARY_HOME": "Ke Beranda"
+  },
+  "words": {
+    "会う": {
+      "kana": "あう",
+      "romaji": "au",
+      "meaning": "bertemu",
+      "example": "もうスミスさんに会われましたね。",
+      "translation": "Sudah bertemu Pak Smith, ya?"
+    },
+    "青い": {
+      "kana": "あおい",
+      "romaji": "aoi",
+      "meaning": "biru",
+      "example": "お前はまだ「青い」な。",
+      "translation": "Kamu masih \"hijau\"."
+    },
+    "赤い": {
+      "kana": "あかい",
+      "romaji": "akai",
+      "meaning": "merah",
+      "example": "彼女は赤いスカートをはいていた。",
+      "translation": "Dia memakai rok merah."
+    },
+    "朝": {
+      "kana": "あさ",
+      "romaji": "asa",
+      "meaning": "pagi",
+      "example": "朝のラッシュは今がピークだ。",
+      "translation": "Sekarang puncak kepadatan pagi."
+    },
+    "足": {
+      "kana": "あし",
+      "romaji": "ashi",
+      "meaning": "kaki",
+      "example": "また足がしびれた。",
+      "translation": "Kaki saya kesemutan lagi."
+    },
+    "行く": {
+      "kana": "いく",
+      "romaji": "iku",
+      "meaning": "pergi",
+      "example": "お母さん、泳ぎに行ってもいい？",
+      "translation": "Bu, boleh aku pergi berenang?"
+    },
+    "駅": {
+      "kana": "えき",
+      "romaji": "eki",
+      "meaning": "stasiun",
+      "example": "グランド・セントラル駅までやってください。",
+      "translation": "Tolong antar ke Stasiun Grand Central."
+    },
+    "学生": {
+      "kana": "がくせい",
+      "romaji": "gakusei",
+      "meaning": "pelajar, mahasiswa",
+      "example": "学生の半数が休んでいた。",
+      "translation": "Separuh muridnya tidak masuk."
+    },
+    "学校": {
+      "kana": "がっこう",
+      "romaji": "gakkou",
+      "meaning": "sekolah",
+      "example": "この学校はたくさんの生徒がいます。",
+      "translation": "Sekolah ini punya banyak murid."
+    },
+    "先生": {
+      "kana": "せんせい",
+      "romaji": "sensei",
+      "meaning": "guru, dokter",
+      "example": "校長が先生の後ろから入ってきた。",
+      "translation": "Kepala sekolah masuk dari belakang guru."
+    },
+    "図書館": {
+      "kana": "としょかん",
+      "romaji": "toshokan",
+      "meaning": "perpustakaan",
+      "example": "図書館の中で話をしてはいけない。",
+      "translation": "Tidak boleh mengobrol di dalam perpustakaan."
+    },
+    "あそこ": {
+      "kana": "あそこ",
+      "romaji": "asoko",
+      "meaning": "di sana",
+      "example": "あそこに駅があります。",
+      "translation": "Di sana ada stasiun."
+    },
+    "待つ": {
+      "kana": "まつ",
+      "romaji": "matsu",
+      "meaning": "menunggu",
+      "example": "ちょっと待っていてもらえますか。",
+      "translation": "Bisa tunggu sebentar?"
+    },
+    "持つ": {
+      "kana": "もつ",
+      "romaji": "motsu",
+      "meaning": "memegang, membawa",
+      "example": "コートを持ちましょうか。",
+      "translation": "Mau saya pegangkan mantelnya?"
+    },
+    "招待": {
+      "kana": "しょうたい",
+      "romaji": "shoutai",
+      "meaning": "undangan, mengundang",
+      "example": "ご招待をありがとうございます。",
+      "translation": "Terima kasih atas undangannya."
+    },
+    "歩く": {
+      "kana": "あるく",
+      "romaji": "aruku",
+      "meaning": "berjalan kaki",
+      "example": "歩いて行きますか？それともバスで行きますか？",
+      "translation": "Mau jalan kaki? Atau naik bus?"
+    },
+    "帰る": {
+      "kana": "かえる",
+      "romaji": "kaeru",
+      "meaning": "pulang, kembali",
+      "example": "「帰ろ」「マックよってかない？」",
+      "translation": "\"Pulang, yuk.\" \"Nggak mampir ke McD?\""
+    },
+    "来る": {
+      "kana": "くる",
+      "romaji": "kuru",
+      "meaning": "datang",
+      "example": "１０時までに来ます。",
+      "translation": "Saya akan datang sebelum pukul sepuluh."
+    },
+    "食べる": {
+      "kana": "たべる",
+      "romaji": "taberu",
+      "meaning": "makan",
+      "example": "ちょうど食べたかったものでした。",
+      "translation": "Itu persis yang ingin saya makan."
+    },
+    "水": {
+      "kana": "みず",
+      "romaji": "mizu",
+      "meaning": "air",
+      "example": "ひざに水がたまっているようです。",
+      "translation": "Sepertinya ada cairan di lututnya."
+    }
+  },
+  "kanji": [
+    {
+      "term": "一",
+      "level": "N5",
+      "order": 1,
+      "meaning": "satu",
+      "kun": "ひと-、ひと(つ)",
+      "on": "イチ、イツ",
+      "strokes": "1 · radikal 一",
+      "parts": [
+        {
+          "glyph": "一",
+          "name_id": "satu / garis",
+          "reading_kana": "いち"
+        }
+      ],
+      "mnemonic": "Visual: Sebatang jari telunjuk direntangkan lurus mendatar di udara untuk menunjukkan angka satu.\nBacaan: Cukup ICIP (いち · ichi) satu suap saja kuenya."
+    },
+    {
+      "term": "二",
+      "level": "N5",
+      "order": 2,
+      "meaning": "dua",
+      "kun": "ふた、ふた(つ)、ふたたび",
+      "on": "ニ、ジ",
+      "strokes": "2 · radikal 二",
+      "parts": [
+        {
+          "glyph": "二",
+          "name_id": "dua",
+          "reading_kana": "に"
+        }
+      ],
+      "mnemonic": "Visual: Dua batang sumpit kayu diletakkan sejajar rapi di atas meja makan.\nBacaan: Dua kursi kosong itu ada di siNI (に · ni)."
+    },
+    {
+      "term": "三",
+      "level": "N5",
+      "order": 3,
+      "meaning": "tiga",
+      "kun": "み、み(つ)、みっ(つ)",
+      "on": "サン、ゾウ",
+      "strokes": "3 · radikal 一",
+      "parts": [
+        {
+          "glyph": "一",
+          "name_id": "satu / garis",
+          "reading_kana": "いち"
+        },
+        {
+          "glyph": "二",
+          "name_id": "dua",
+          "reading_kana": "に"
+        }
+      ],
+      "mnemonic": "Visual: Tiga lapis roti panggang ditumpuk sejajar di atas piring sarapan.\nBacaan: Tiga juara berdiri gagah di SANa (さん · san) atas podium."
+    },
+    {
+      "term": "四",
+      "level": "N5",
+      "order": 4,
+      "meaning": "empat",
+      "kun": "よ、よ(つ)、よっ(つ)",
+      "on": "シ",
+      "strokes": "5 · radikal 囗",
+      "parts": [
+        {
+          "glyph": "儿",
+          "name_id": "kaki",
+          "reading_kana": "ひとあし"
+        },
+        {
+          "glyph": "囗",
+          "name_id": "kotak / batas",
+          "reading_kana": "くにがまえ"
+        }
+      ],
+      "mnemonic": "Visual: Jendela kotak berbingkai empat sudut dengan sepasang tirai kecil menggantung di dalamnya.\nBacaan: Empat ekor kucing duduk berbaris di SIsi (し · shi) jendela."
+    },
+    {
+      "term": "五",
+      "level": "N5",
+      "order": 5,
+      "meaning": "lima",
+      "kun": "いつ、いつ(つ)",
+      "on": "ゴ",
+      "strokes": "4 · radikal 二",
+      "parts": [
+        {
+          "glyph": "一",
+          "name_id": "satu / garis",
+          "reading_kana": "いち"
+        },
+        {
+          "glyph": "二",
+          "name_id": "dua",
+          "reading_kana": "に"
+        }
+      ],
+      "mnemonic": "Visual: Kursi roda kayu berpalang silang tempat kakek duduk beristirahat selama lima menit.\nBacaan: Lima pelari melesat saat terdengar aba-aba \"GO!\" (ご · go)."
+    },
+    {
+      "term": "六",
+      "level": "N5",
+      "order": 6,
+      "meaning": "enam",
+      "kun": "む、む(つ)、むっ(つ)",
+      "on": "ロク、リク",
+      "strokes": "4 · radikal 八",
+      "parts": [
+        {
+          "glyph": "ハ",
+          "name_id": "delapan / sirip",
+          "reading_kana": "はち"
+        },
+        {
+          "glyph": "亠",
+          "name_id": "tutup / topi",
+          "reading_kana": "なべぶた"
+        }
+      ],
+      "mnemonic": "Visual: Pesumo bertopi datar merentangkan kedua tangan dan kakinya membentuk enam ujung tubuh.\nBacaan: Enam gitaris beraksi membawakan musik ROK (ろく · roku) di panggung."
+    },
+    {
+      "term": "七",
+      "level": "N5",
+      "order": 7,
+      "meaning": "tujuh",
+      "kun": "なな、なな(つ)、なの",
+      "on": "シチ",
+      "strokes": "2 · radikal 一",
+      "parts": [
+        {
+          "glyph": "乙",
+          "name_id": "kail / lengkung",
+          "reading_kana": "おつ"
+        },
+        {
+          "glyph": "匕",
+          "name_id": "sendok",
+          "reading_kana": "さじ"
+        },
+        {
+          "glyph": "ノ",
+          "name_id": "goresan miring",
+          "reading_kana": "の"
+        }
+      ],
+      "mnemonic": "Visual: Sebilah pedang menebas angka tujuh yang terbalik hingga gagangnya melengkung tajam di bawah.\nBacaan: Tujuh potong buah NANAs (なな · nana) manis disajikan di piring."
+    },
+    {
+      "term": "八",
+      "level": "N5",
+      "order": 8,
+      "meaning": "delapan",
+      "kun": "や、や(つ)、やっ(つ)",
+      "on": "ハチ、ハツ",
+      "strokes": "2 · radikal 八",
+      "parts": [
+        {
+          "glyph": "ハ",
+          "name_id": "delapan / sirip",
+          "reading_kana": "はち"
+        }
+      ],
+      "mnemonic": "Visual: Lereng gunung kembar melebar terbelah dua seperti kumis tebal pak tua berbentuk delapan.\nBacaan: Delapan kali bersin \"HACI!\" (はち · hachi) gara-gara menghirup lada."
+    },
+    {
+      "term": "九",
+      "level": "N5",
+      "order": 9,
+      "meaning": "sembilan",
+      "kun": "ここの、ここの(つ)",
+      "on": "キュウ、ク",
+      "strokes": "2 · radikal 乙",
+      "parts": [
+        {
+          "glyph": "九",
+          "name_id": "sembilan",
+          "reading_kana": "きゅう"
+        }
+      ],
+      "mnemonic": "Visual: Seseorang berlutut membungkuk sambil menumpukan siku dan tangannya membentuk lengkungan sembilan.\nBacaan: Sembilan ekor KUda (く · ku) berlari kencang melintasi padang rumput."
+    },
+    {
+      "term": "十",
+      "level": "N5",
+      "order": 10,
+      "meaning": "sepuluh",
+      "kun": "とお、と、そ",
+      "on": "ジュウ、ジッ、ジュッ",
+      "strokes": "2 · radikal 十",
+      "parts": [
+        {
+          "glyph": "十",
+          "name_id": "sepuluh / salib",
+          "reading_kana": "じゅう"
+        }
+      ],
+      "mnemonic": "Visual: Dua jari telunjuk disilangkan tegak lurus membentuk tanda tambah bernilai sepuluh.\nBacaan: Sepuluh gelas JUs (じゅう · juu) jeruk dingin siap disajikan."
+    },
+    {
+      "term": "百",
+      "level": "N5",
+      "order": 11,
+      "meaning": "seratus",
+      "kun": "もも",
+      "on": "ヒャク、ビャク",
+      "strokes": "6 · radikal 白",
+      "parts": [
+        {
+          "glyph": "一",
+          "name_id": "satu / garis",
+          "reading_kana": "いち"
+        },
+        {
+          "glyph": "白",
+          "name_id": "putih",
+          "reading_kana": "しろ"
+        }
+      ],
+      "mnemonic": "Visual: Sehelai garis satu di atas kuku jempol putih menandakan usia kakek genap seratus tahun.\nBacaan: Seratus murid karate berteriak \"HIAK!\" (ひゃく · hyaku) secara serempak."
+    },
+    {
+      "term": "千",
+      "level": "N5",
+      "order": 12,
+      "meaning": "seribu",
+      "kun": "ち",
+      "on": "セン",
+      "strokes": "3 · radikal 十",
+      "parts": [
+        {
+          "glyph": "ノ",
+          "name_id": "goresan miring",
+          "reading_kana": "の"
+        },
+        {
+          "glyph": "十",
+          "name_id": "sepuluh / salib",
+          "reading_kana": "じゅう"
+        }
+      ],
+      "mnemonic": "Visual: Topi miring bertengger di atas angka sepuluh hingga nilainya berlipat menjadi seribu.\nBacaan: Celengan tanah liat itu penuh seribu keping uang SEN (せん · sen) kuno."
+    },
+    {
+      "term": "万",
+      "level": "N5",
+      "order": 13,
+      "meaning": "sepuluh ribu",
+      "kun": "よろず",
+      "on": "マン、バン",
+      "strokes": "3 · radikal 一",
+      "parts": [
+        {
+          "glyph": "｜",
+          "name_id": "tiang / garis tegak",
+          "reading_kana": "たてぼう"
+        },
+        {
+          "glyph": "ノ",
+          "name_id": "goresan miring",
+          "reading_kana": "の"
+        },
+        {
+          "glyph": "一",
+          "name_id": "satu / garis",
+          "reading_kana": "いち"
+        }
+      ],
+      "mnemonic": "Visual: Pelari maraton mencondongkan kaki dari garis start demi menempuh sepuluh ribu langkah.\nBacaan: Sepuluh ribu penonton memadati stadion dengan tertib dan aMAN (まん · man)."
+    },
+    {
+      "term": "私",
+      "level": "N5",
+      "order": 14,
+      "meaning": "saya, pribadi",
+      "kun": "わたくし、わたし",
+      "on": "シ",
+      "strokes": "7 · radikal 禾",
+      "parts": [
+        {
+          "glyph": "禾",
+          "name_id": "padi / gandum",
+          "reading_kana": "のぎ"
+        },
+        {
+          "glyph": "厶",
+          "name_id": "pribadi / siku",
+          "reading_kana": "む"
+        }
+      ],
+      "mnemonic": "Visual: Petani memeluk erat seikat padi panenannya dengan siku terlipat karena itu milik saya pribadi.\nBacaan: \"WATAk (わたし · watashi) saya memang tenang,\" kataku memperkenalkan diri."
+    },
+    {
+      "term": "母",
+      "level": "N5",
+      "order": 15,
+      "meaning": "ibu",
+      "kun": "はは、も",
+      "on": "ボ",
+      "strokes": "5 · radikal 毋",
+      "parts": [
+        {
+          "glyph": "毋",
+          "name_id": "jangan / ibu",
+          "reading_kana": "なかれ"
+        }
+      ],
+      "mnemonic": "Visual: Sosok ibu mendekap dan menyusui bayinya dengan dua titik air susu penuh kasih di dadanya.\nBacaan: Ibu tertawa HAHA (はは · haha) melihat tingkah pola bayinya yang lucu."
+    },
+    {
+      "term": "寺",
+      "level": "N4",
+      "order": 157,
+      "meaning": "kuil Buddha",
+      "kun": "てら",
+      "on": "ジ",
+      "strokes": "6 · radikal 寸",
+      "parts": [
+        {
+          "glyph": "寸",
+          "name_id": "ukuran / inci",
+          "reading_kana": "すん"
+        },
+        {
+          "glyph": "土",
+          "name_id": "tanah",
+          "reading_kana": "つち"
+        }
+      ],
+      "mnemonic": "Visual: Setiap inci tanah suci di halaman ini diukur presisi oleh para biksu saat membangun kuil Buddha.\nBacaan: Biksu menyapu TEras (てら · tera) kuil Buddha setiap pagi."
+    },
+    {
+      "term": "待",
+      "level": "N4",
+      "order": 158,
+      "meaning": "menunggu",
+      "kun": "ま(つ)、-ま(ち)",
+      "on": "タイ",
+      "strokes": "9 · radikal 彳",
+      "parts": [
+        {
+          "glyph": "寸",
+          "name_id": "ukuran / inci",
+          "reading_kana": "すん"
+        },
+        {
+          "glyph": "土",
+          "name_id": "tanah",
+          "reading_kana": "つち"
+        },
+        {
+          "glyph": "彳",
+          "name_id": "langkah / lorong",
+          "reading_kana": "ぎょうにんべん"
+        }
+      ],
+      "mnemonic": "Visual: Seseorang melangkah mondar-mandir di lorong depan kuil Buddha sambil sabar menunggu temannya datang.\nBacaan: MAma sabar menunggu (ま · ma) jemputan di depan gerbang."
+    },
+    {
+      "term": "持",
+      "level": "N4",
+      "order": 159,
+      "meaning": "memegang, memiliki",
+      "kun": "も(つ)、-も(ち)、も(てる)",
+      "on": "ジ",
+      "strokes": "9 · radikal 手",
+      "parts": [
+        {
+          "glyph": "寸",
+          "name_id": "ukuran / inci",
+          "reading_kana": "すん"
+        },
+        {
+          "glyph": "土",
+          "name_id": "tanah",
+          "reading_kana": "つち"
+        },
+        {
+          "glyph": "扌",
+          "name_id": "tangan (sisi kiri)",
+          "reading_kana": "てへん"
+        }
+      ],
+      "mnemonic": "Visual: Tangan seorang biksu menggenggam erat jimat berharga yang ia miliki sejak tinggal di kuil.\nBacaan: MOtor baru yang ia miliki kini setangnya ia pegang (も · mo) erat."
+    }
+  ],
+  "washi": {
+    "bg": "#F4F6FA",
+    "surface": "#FFFFFF",
+    "alt": "#E8EDF5",
+    "ink": "#111827",
+    "muted": "#526077",
+    "border": "#DCE3EE",
+    "surface-edge": "#C7D2E3",
+    "primary": "#2B57B8",
+    "primary-edge": "#1C3D8A",
+    "on-primary": "#FFFFFF",
+    "accent-text": "#234AA0",
+    "indicator": "#3666CF",
+    "ok": "#1E7A56",
+    "ok-edge": "#13583D",
+    "ok-bg": "#E4F4ED",
+    "ok-text": "#14533A",
+    "err": "#C63636",
+    "err-edge": "#932222",
+    "err-bg": "#FBEAEA",
+    "err-text": "#8F1F1F",
+    "learn-bg": "#EBF1FD",
+    "learn-border": "#7CA0E8",
+    "live-dot": "#4ADE80",
+    "band": "#234AA0",
+    "line-strong": "#C7D2E3",
+    "on-primary-muted": "#D9E2F5",
+    "weak": "#8F1F1F",
+    "weak-soft": "#FBEBEB",
+    "st0": "#DCE3EE",
+    "st1": "#B9C8E6",
+    "st2": "#86A2DA",
+    "st3": "#3666CF",
+    "st4": "#234AA0"
+  },
+  "dusk": {
+    "bg": "#0E131D",
+    "surface": "#161E2E",
+    "alt": "#202B40",
+    "ink": "#F1F5FB",
+    "muted": "#96A6C0",
+    "border": "#26334B",
+    "surface-edge": "#090D14",
+    "primary": "#3D6EE6",
+    "primary-edge": "#254BB0",
+    "on-primary": "#FFFFFF",
+    "accent-text": "#8AB0FF",
+    "indicator": "#6B9BFF",
+    "ok": "#2FA372",
+    "ok-edge": "#1D734F",
+    "ok-bg": "#132B23",
+    "ok-text": "#7BE0B3",
+    "err": "#E05252",
+    "err-edge": "#9F2B2B",
+    "err-bg": "#2D171A",
+    "err-text": "#FFA0A0",
+    "learn-bg": "#1B2945",
+    "learn-border": "#4C7BF0",
+    "live-dot": "#4ADE80",
+    "band": "#2B57B8",
+    "line-strong": "#34415E",
+    "on-primary-muted": "#D9E2F5",
+    "weak": "#FFA0A0",
+    "weak-soft": "#2D171A",
+    "st0": "#26334B",
+    "st1": "#2E4470",
+    "st2": "#4A6BB0",
+    "st3": "#6B9BFF",
+    "st4": "#8AB0FF"
+  }
+};
+
+</script>
+<script>
+/* One scene graph for editable FigCraft layers and the offline HTML prototype. */
+'use strict';
+
+function createBoards(data, state = {}, native = false) {
+  const { labels: L, words, kanji } = data;
+  const screens = {};
+  const boards = [];
+  const tabs = [1, 5, 15, 7];
+  const front = 'on-primary';
+  const soft = 'on-primary-muted';
+  const blue = 'accent-text';
+  const good = 'ok-text';
+  const bad = 'err-text';
+  const run=state.run;
+  const termNow=run?.queue[run.at]||'行く';
+  const choices=run?.options||['帰る','行く','来る','歩く'];
+  const index=choices.indexOf(termNow);
+  const ordinal=run?run.at+1:1;
+  const nQuestions=run?.queue.length||3;
+  const library = ['会う', '青い', '赤い', '朝', '足', '行く', '駅', '学生', '学校', '先生', '図書館','待つ'];
+  const selected = state.word || '先生';
+  const symbol = state.symbol || '待';
+  const stages = ['Baru','Tahap 1 dari 5','Tahap 2 dari 5','Tahap 3 dari 5','Tahap 4 dari 5','Dikuasai'];
+
+  function layer(p, type, name, x, y, w, h, props) {
+    const item = { type, name, x, y, w, h, ...props };
+    if (p) p.children.push(item);
+    return item;
+  }
+  function group(p, name, x, y, w, h, fill, radius = 0, stroke) {
+    return layer(p, 'frame', name, x, y, w, h, { fill, radius, stroke, children: [] });
+  }
+  function rect(p, name, x, y, w, h, fill, radius = 0) {
+    return layer(p, 'rect', name, x, y, w, h, { fill, radius });
+  }
+  function dot(p, name, cx, cy, d, fill) {
+    return layer(p, 'circle', name, cx-d/2, cy-d/2, d, d, { fill });
+  }
+  function line(p, y, x = 0, w = p.w - 2*x, color = 'border') {
+    rect(p, 'Pemisah', x, y, w, 1, color);
+  }
+  // y is the top of the line box, never the alphabetic baseline.
+  function text(p, value, x, y, w, size = 14, color = 'ink', weight = 400, align = 'left', name) {
+    if (!value) throw Error('Missing copy in ' + p.name);
+    // Eight roles, shared between guides, examples and live cards.
+    size=size<=12?12:size<=14?14:size<=18?16:size<=22?20:
+      size<=27?24:size<=38?32:size<=56?48:72;
+    weight=weight>=700&&size!==20?700:weight>=500?500:400;
+    const height = Math.ceil(size * 1.32);
+    return layer(p, 'text', name || value.split('\n')[0], x, y, w, height * value.split('\n').length,
+      { value, size, color, weight, align, height, jp: /^[\u3000-\u9fffー、。々（）・？！]+$/u.test(value) });
+  }
+  function mid(p, value, y, size, color = 'ink', weight = 600, x = 0, w = p.w-2*x) {
+    return text(p, value, x, y, w, size, color, weight, 'center');
+  }
+  function right(p, value, y, size, color = 'muted', weight = 500, inset = 0, w = p.w/2) {
+    return text(p, value, p.w-inset-w, y, w, size, color, weight, 'right');
+  }
+  function icon(p, name, x, y, size = 20, color = blue) {
+    return layer(p, 'icon', name, x, y, size, size, {color});
+  }
+  function hit(p, name, x, y, w, h, to, action, fill, radius, stroke) {
+    const b = group(p, name, x, y, w, h, fill, radius, stroke);
+    b.action = action || 'go';
+    b.to = to;
+    return b;
+  }
+  function button(p, label, y, to, style = 'primary', action, x = 20, w = p.w-2*x, h = 56) {
+    const solid = style === 'primary', outline = style === 'outline';
+    const b = hit(p, label, x,y,w,h,to,action,solid?'primary':outline?'surface':undefined,16,outline?'line-strong':undefined);
+    mid(b,label,(h-22)/2,16,solid?front:blue,700);
+    if (solid) icon(b,'ArrowRight',w-40,h/2-9,18,front);
+    return b;
+  }
+  function iconButton(p, glyph, label, x,y,to, action, color=blue) {
+    const b = hit(p,label,x,y,48,48,to,action);
+    icon(b,glyph,14,14,20,color);
+    return b;
+  }
+  function listen(p,x,y,term,inv=false) {
+    const b=hit(p,L.ACTION_LISTEN,x,y,104,48,null,'speak:'+term,inv?front:'learn-bg',24);
+    icon(b,'Volume',14,15,18,inv?'band':blue);
+    text(b,L.ACTION_LISTEN,40,14,62,14,inv?'band':blue,700);
+    b.master=inv?'Suara invers':'Suara';
+  }
+  function row(p, y, title, sub, go, to, action, h=64, color='ink', divider=true) {
+    const b=hit(p,title,0,y,p.w,h,to,action);
+    const start=16;
+    if(divider) line(b,0,16);
+    const multi=sub?.includes('\n');
+    const titleY=Math.floor((h-(sub?multi?60:40:21))/2);
+    text(b,title,start,titleY,p.w-32-(go?66:0),16,color,600);
+    if(sub) text(b,sub,start,titleY+24,p.w-32-(go?54:0),13,'muted');
+    if(go) right(b,go,(h-19)/2,14,blue,700,16,100);
+    return b;
+  }
+  function segments(p,x,y,w,labels,key,initial,targets=[]) {
+    const s=group(p,key,x,y,w,48,'alt',12);
+    const chosen=state[key]??initial;
+    labels.forEach((label,i)=>{
+      const left=Math.round(i*w/labels.length), width=Math.round((i+1)*w/labels.length)-left;
+      const b=hit(s,label,left,0,width,48,targets[i],'set:'+key+':'+i);
+      b.pressed=i===chosen;
+      if(b.pressed) group(b,'Pilihan aktif',2,2,width-4,44,'surface',10,'indicator');
+      mid(b,label,14,14,b.pressed?blue:'muted',b.pressed?700:500);
+    });
+  }
+  function toggle(p, y, label, key, initial) {
+    const on=state[key]??initial;
+    const b=hit(p,label,0,y,p.w,52,null,'toggle:'+key);
+    b.pressed=on;
+    line(b,0,16);
+    text(b,label,16,16,p.w-90,15,'ink',500);
+    rect(b,'Sakelar',p.w-68,10,52,32,on?'primary':'muted',16);
+    dot(b,'Posisi',p.w-(on?32:52),26,24,front);
+  }
+  function meter(p,x,y,w,ratio,invert=false) {
+    rect(p,'Lintasan',x,y,w,6,invert?soft:'alt',3);
+    if(ratio) rect(p,'Capaian',x,y,Math.round(w*ratio),6,invert?front:'indicator',3);
+  }
+  function stage(p,x,y,n) {
+    const s=group(p,stages[n],x,y,108,44);
+    right(s,stages[n],2,12,n===5?blue:'muted',600,0,108);
+    for(let i=0;i<5;i++) rect(s,'Tahap '+(i+1),40+i*14,24,11,7,i<n?'st4':'st0',2);
+  }
+  function screen(id,title,inv=false) {
+    const name=String(id).padStart(2,'0')+' '+title;
+    const a=group(null,name,0,0,390,844,'bg',0);
+    screens[id]=a;
+    a.id=id;
+    if(inv) rect(a,'Latar atas',0,0,390,104,'band');
+    const col=inv?front:'ink';
+    const status=group(a,'Sistem',0,0,390,48,inv?'band':'bg');
+    text(status,'9:41',24,15,64,14,col,700);
+    [4,7,10,13].forEach((h,i)=>rect(status,'Sinyal '+(i+1),313+5*i,30-h,3,h,col,1));
+    rect(status,'Baterai',342,18,23,12,col,3);
+    rect(status,'Kutub',366,21,2,6,col,1);
+    rect(status,'Sisa daya',344,20,16,8,inv?'band':'bg',0);
+    rect(status,'Daya',345,21,14,6,col,0);
+    return a;
+  }
+  function heading(p,title,back,meta,inv=false) {
+    const b=group(p,'Judul',0,48,390,56,inv?'band':'bg');
+    if(back) iconButton(b,'ArrowLeft',L.ACTION_BACK,8,4,back,'back',inv?front:'ink');
+    text(b,title,back?60:20,13,208,back?20:22,inv?front:'ink',700);
+    if(meta) right(b,meta,18,14,inv?front:blue,600,20,143);
+  }
+  function nav(p,active) {
+    const n=group(p,'Navigasi utama',0,742,390,102,'surface');
+    line(n,0);
+    tabs.forEach((id,i)=>{
+      const label=[L.NAV_HOME,L.NAV_BROWSE,L.NAV_PROGRESS,L.NAV_SETTINGS][i];
+      const x=3+i*96, on=active===id;
+      const b=hit(n,label,x,0,96,68,id);
+      b.current=on;
+      if(on) rect(b,'Tab aktif',19,6,58,32,'learn-bg',16);
+      icon(b,['Home','Search','BarChart','Settings'][i],37,11,22,on?blue:'muted');
+      mid(b,label,41,12,on?blue:'muted',on?700:500);
+      b.master='Tab '+label+(on?' aktif':'');
+    });
+  }
+  function dock(p,label,to,secondary,alt,action,altAction) {
+    const y=secondary?672:728;
+    const b=group(p,'Aksi sesi',0,y,390,844-y,'surface');
+    line(b,0);
+    button(b,label,12,to,'primary',action);
+    if(secondary) button(b,secondary,72,alt,'link',altAction,20,350,48);
+  }
+  function tool(p,step=1,total=3) {
+    const b=group(p,'Posisi sesi',0,48,390,56);
+    iconButton(b,'X',L.DRILL_CLOSE_LABEL,8,4,26,'quit','ink');
+    const len=202;
+    if(total<=6){
+      const span=(len-8*(total-1))/total;
+      for(let i=0;i<total;i++)
+        rect(b,'Soal '+(i+1),66+i*(span+8),24,span,8,i<step?'indicator':'st0',4);
+    }else meter(b,66,25,len,step/total);
+    const pos=66+Math.round(len*step/total)-4;
+    dot(b,'Stasiun',pos,28,16,'indicator');
+    dot(b,'Sekarang',pos,28,6,'surface');
+    right(b,step+' dari '+total,17,15,'ink',700,20,92);
+  }
+  function panel(p,name,y,h) {
+    return group(p,name,20,y,350,h,'surface',16);
+  }
+  function sheet(p,base,y,title) {
+    p.children.length=0;
+    const bg=group(p,'Di belakang lembar',0,0,390,844);
+    bg.children=screens[base].children;
+    bg.inert=true;
+    const shade=rect(p,'Peredup',0,0,390,844,'#11182791');
+    shade.dismiss=base;
+    const s=group(p,title,0,y,390,844-y,'surface',16);
+    rect(s,'Pegangan',171,12,48,5,'line-strong',3);
+    s.dialog=true;
+    return s;
+  }
+  // Vector station furniture. The same track anchors the daily load and arrival.
+  function train(p,x,y,night=false) {
+    const g=group(p,'Kereta komuter',x,y,162,84);
+    const ink=night?front:blue, body=night?'band':'surface', glass=night?soft:'learn-bg';
+    rect(g,'Kabel',0,10,162,1,ink);
+    rect(g,'Tiang',142,0,2,70,ink);
+    rect(g,'Penyangga',122,5,22,2,ink);
+    rect(g,'Atap',47,15,32,6,ink,2);
+    rect(g,'Ventilasi',100,15,23,6,ink,2);
+    for(const cx of [37,52,117,132]) dot(g,'Roda',cx,64,10,ink);
+    group(g,'Gerbong',19,20,141,44,body,9,ink);
+    rect(g,'Lajur warna',20,50,139,5,ink);
+    for(const cx of [27,75,95,135]) rect(g,'Jendela',cx,29,15,14,glass,3);
+    for(const cx of [49,115]) {
+      group(g,'Pintu',cx,26,15,35,body,2,ink);
+      rect(g,'Kaca pintu',cx+3,29,9,12,glass,2);
+      rect(g,'Sambungan',cx+7,26,1,34,ink);
+    }
+    dot(g,'Lampu depan',25,58,4,ink);
+    rect(g,'Rel kereta',1,69,161,2,ink);
+    rect(g,'Rel bawah',10,77,152,1,ink);
+    for(let i=0;i<13;i++) rect(g,'Bantalan '+(i+1),13+12*i,71,5,6,ink);
+  }
+  function sign(p,x,y) {
+    const g=group(p,'Papan nama stasiun',x,y,302,176);
+    for(const left of [54,244]) rect(g,'Tiang',left,90,4,77,blue);
+    const b=group(g,'Nama stasiun',4,14,294,110,'surface',10,blue);
+    dot(b,'Lingkaran level',36,38,38,'band');
+    mid(b,'N5',28,15,front,700,17,38);
+    mid(b,'ことだま',10,32,'ink',700);
+    mid(b,'kotodama',50,14,'muted',500);
+    rect(b,'Jalur',0,74,294,36,'band');
+    icon(b,'ArrowLeft',16,84,16,front);
+    text(b,'かな',42,81,66,15,front,600);
+    right(b,'かんじ',81,15,front,600,42,72);
+    icon(b,'ArrowRight',262,84,16,front);
+    line(g,167,0,302,'muted');
+    for(let i=0;i<23;i++) rect(g,'Tepi peron '+(i+1),4+i*13,174,6,1,'muted');
+  }
+
+  // The skyline is drawn with editable vector paths, independent of the train.
+  // Keep the mountain to the right of the count. Only the bridge runs under it.
+  function skyline(p){
+    const g=group(p,'Lintasan',0,p.h-176,390,176);
+    g.part='skyline';
+    const art=(label,d,x,y,w,h,fill)=>layer(g,'art',label,x,y,w,h,{d,fill});
+    dot(g,'Matahari',341,36,50,soft);
+    art('Gunung','M0 81 L32 65 L56 44 L77 13 L92 13 L115 45 L139 65 L170 79 L170 94 L0 94 Z',220,0,170,94,'st2');
+    art('Salju','M0 31 L21 0 L36 0 L59 32 L44 23 L37 30 L29 17 L20 28 L14 22 Z',276,13,59,32,front);
+    for(const [x,y,w] of [[236,23,34],[260,17,16],[309,50,42],[343,44,24]])rect(g,'Awan',x,y,w,2,soft,1);
+    art('Bukit','M0 45 L47 26 L71 28 L106 13 L166 35 L239 2 L267 15 L298 10 L335 20 L390 0 L390 69 L0 69 Z',0,66,390,69,'st3');
+    art('Lembah','M0 0 L48 9 L113 3 L160 19 L221 8 L271 26 L317 19 L390 4 L390 41 L0 41 Z',0,99,390,41,'band');
+    for(const x of [28,144,260,376]){
+      rect(g,'Tiang',x,67,2,70,soft);
+      rect(g,'Lengan',x-12,72,25,2,soft);
+      rect(g,'Penyangga',x-9,142,20,8,soft,2);
+      rect(g,'Pilar',x-4,149,10,27,soft);
+    }
+    rect(g,'Kawat',0,78,390,1,soft);
+    rect(g,'Rel atas',0,135,390,2,front);
+    rect(g,'Gelagar',0,140,390,5,soft);
+    train(g,192,66,true);
+  }
+  function homeRoute(p,unset){
+    const r=group(p,'Jalur ujian',0,416,390,182,'surface');
+    r.part='route';
+    const head=group(r,'Tujuan',20,28,350,48);
+    head.part='route-title';
+    text(head,'Jalur ke JLPT N5',0,11,192,20,'ink',700).part='route-name';
+    if(unset){
+      const change=hit(head,L.ROUTE_SET_DATE,216,0,134,48,33);
+      change.part='set-date';
+      right(change,L.ROUTE_SET_DATE,14,14,blue,700,0,134).part='route-label';
+    }else{
+      const status=group(head,L.ROUTE_ON_TRACK,224,0,126,48);
+      status.part='route-status';
+      icon(status,'CheckCircle',0,15,18,good).part='check';
+      right(status,L.ROUTE_ON_TRACK,14,14,good,600,0,103).part='route-label';
+    }
+    const rail=group(r,'Empat stasiun',0,92,390,24);
+    rail.part='stops';
+    rect(rail,'Jalur',40,10,310,4,'st1',2);
+    rect(rail,'Telah dicapai',40,9,98,6,'indicator',3);
+    const names=group(r,'Nama stasiun',0,124,390,24);
+    names.part='stations';
+    ['Kana','Kanji','Kotoba','Ujian'].forEach((label,i)=>{
+      const x=[40,138,246,350][i];
+      if(i===3)rect(rail,'Tujuan',x-8,4,16,16,'st2',4);
+      else dot(rail,'Stasiun '+label,x,12,i===1?22:16,i<2?'indicator':'st2');
+      if(i>0)dot(rail,'Inti '+label,x,12,i===1?14:8,'surface');
+      if(i===1)dot(rail,'Aktif',x,12,7,'indicator');
+      mid(names,label,0,14,i===1?blue:'muted',i===1?700:500,x-40,80).part='stop';
+    });
+    return r;
+  }
+  const homes=[[1,'Beranda',123],[76,'Lanjutkan sesi',124],[77,'Semua beres',125],[78,'Tanpa tanggal ujian',123]];
+  for(const [id,name,menu] of homes){
+    const p=screen(id,name,true);
+    p.fill='surface';
+    const paused=id===76,done=id===77;
+    const b=group(p,'Papan hari ini',0,48,390,368,'band');
+    b.part='day';
+    skyline(b);
+    const bar=group(b,'Kotodama',20,8,350,48);
+    bar.part='mast';
+    const mark=group(bar,'Stasiun',0,13,22,22);
+    mark.part='mark';
+    dot(mark,'Lingkaran',11,11,22,front);
+    dot(mark,'Cincin',11,11,13,'band');
+    dot(mark,'Pusat',11,11,5,front);
+    text(bar,L.APP_NAME,32,11,145,20,front,700).part='brand';
+    right(bar,L.TODAY_TITLE+' · 18 Des',14,14,soft,500,0,154).part='date';
+    const load=group(b,'Beban latihan',20,92,210,136);
+    load.part='load';
+    text(load,done?L.TODAY_ALL_DONE:'3 kartu',0,done?20:0,210,done?32:48,front,700).part=done?'finished':'count';
+    text(load,done?(state.completed||3)+' jawaban hari ini':'2 ulangan · 1 baru',0,72,210,16,front,500).part='mix';
+    text(load,done?L.BAND_NEXT_TOMORROW:'Sekitar 1 menit',0,98,210,14,soft,400).part='time';
+    homeRoute(p,id===78);
+    const other=hit(p,L.HOME_MORE_LABEL,20,598,350,56,menu,'more-practice','bg',16);
+    other.part='practice';
+    const glyph=group(other,'Pilihan latihan',16,18,20,20);
+    glyph.part='tiles';
+    // Empty frame strokes can disappear in FigCraft's PNG export.
+    for(const x of [0,11])for(const y of [0,11]){
+      rect(glyph,'Pilihan',x,y,8,8,blue,2);
+      rect(glyph,'Bagian dalam',x+1,y+1,6,6,'bg',1);
+    }
+    text(other,L.HOME_MORE_LABEL,48,17,244,16,'ink',600).part='other-label';
+    icon(other,'ChevronRight',312,18,20,blue).part='more-arrow';
+    const primary=group(p,'Mulai sesi',0,660,390,82,'surface');
+    const saved=state.paused?.run;
+    const resume=saved?.kind==='weak'?L.HOME_RESUME_LEECH:
+      saved?.kind==='free'?L.HOME_RESUME_FREE:
+      saved?.review?L.HOME_RESUME_MISSED:
+      L.HOME_RESUME_EYEBROW_BTN+' · '+(saved?saved.at+1:1)+' / '+(saved?.queue.length||3);
+    button(primary,paused?resume:done?L.HOME_FREE_PRACTICE:L.HOME_START_DRILL,10,paused?2:done?20:17,'primary',paused?'resume':done?'go':'start').homeAction=true;
+    nav(p,1);
+  }
+  for(const [id,base,title] of [[123,1,'Latihan lain'],[124,76,'Latihan lain, sesi tertunda'],[125,77,'Latihan lain, sesi selesai']]){
+    const p=screen(id,title);
+    const s=sheet(p,base,376,L.HOME_MORE_LABEL);
+    text(s,L.HOME_MORE_LABEL,24,36,272,24,'ink',700);
+    iconButton(s,'X',L.ACTION_CLOSE,324,28,base,'return','ink');
+    const choices=[
+      [L.FREE_SOURCE_WEAK,'Contoh 2 dari 8 kartu',2,'weak','Bolt'],
+      [L.HOME_QUICK_COMMUTE,L.ROW_COMMUTE_SUB,10,'go','Headphones'],
+      [L.ROW_GRAMMAR,L.ROW_GRAMMAR_SUB,12,'go','BookOpen'],
+      [L.FREE_TITLE,L.FREE_ROW_SUB,20,'go','Play']
+    ];
+    if(base===76)choices[3]=[L.HOME_START_NEW,null,17,'start','ArrowRight'];
+    if(base===77)choices[3]=[L.HOME_ADD_QUOTA,null,17,'bonus','ArrowRight'];
+    choices.forEach(([label,sub,dest,action,glyph],i)=>{
+      const a=hit(s,label,12,90+84*i,366,76,dest,action);
+      if(i)line(a,0,12);
+      icon(a,glyph,12,27,22,blue);
+      text(a,label,52,sub?14:26,264,16,'ink',700);
+      if(sub)text(a,sub,52,40,276,14,'muted');
+      icon(a,'ChevronRight',330,28,18,'muted');
+    });
+  }
+  if(state.homeOnly)return {screens,boards,library};
+  function example(p,y,word,label=L.DRILL_EXAMPLE_EYEBROW) {
+    const c=words[word];
+    if(!c?.example) return;
+    const g=panel(p,label,y,138);
+    text(g,label,16,15,260,14,blue,700);
+    iconButton(g,'Volume',L.DRILL_SPEAK_LABEL,298,2,null,'speak:'+c.example);
+    const size=c.example.length>19?14:c.example.length>14?16:20;
+    text(g,c.example,16,54,318,size,'ink',500);
+    if(word==='先生') {
+      [['こうちょう',4,60],['せんせい',66,48],['うし',121,24],['はい',180,24]].forEach(([value,x,w])=>mid(g,value,34,12,'muted',500,x,w));
+    }
+    text(g,c.translation,16,89,318,c.translation.length>40?12:14,'muted');
+  }
+  function story(p,y,word,other) {
+    const g=panel(p,L.DETAIL_USER_NOTE_EYEBROW,y,80);
+    // A live session reuses the feedback board for every term.
+    const term=word||(p.id===17?'行く':selected);
+    const editor=p.id===14?71:term==='駅'?85:term==='先生'?27:70;
+    row(g,0,word?'Cerita Saya untuk '+word:L.DETAIL_USER_NOTE_EYEBROW,
+      other?'Tulis cara membedakannya dari '+other:'Belum ada. Tulis dengan\nkata-katamu sendiri.',
+      L.DETAIL_USER_NOTE_WRITE,editor,'note:'+term,80,'ink',false);
+  }
+  function drill(id,term,options,counter,total,question,correct,targets) {
+    const p=screen(id,id===2?'Drill':id===28?'Latihan kana':id===86?'Bacaan eki':id===92?'Bacaan sensei':'Latihan kanji');
+    tool(p,counter,total);
+    const g=group(p,'Soal',20,112,350,272,'surface',16);
+    const level=group(g,'Tahap belajar',16,16,180,32);
+    for(let j=0;j<5;j++)rect(level,'Tahap '+(j+1),j*11,11,8,8,j===0&&id!==28?'indicator':'st0',2);
+    text(level,id===28?stages[0]:stages[1],66,5,112,14,'muted',500);
+    line(g,200,20,310);
+    if(id===28) listen(g,230,12,term);
+    mid(g,term,term.length>4?91:64,term.length>4?32:88,'ink',500);
+    mid(g,question,222,16,blue,700);
+    const grid=id===30||id===47;
+    options.forEach((item,i)=>{
+      const b=hit(p,item,grid?20+i%2*180:20,grid?410+Math.floor(i/2)*136:404+78*i,grid?170:350,grid?126:68,targets?targets[i]:((i===correct)?23:3),
+        'answer:'+id+':'+i,'surface',12,'line-strong');
+      const key=group(b,'Nomor',14,grid?12:20,28,28,'learn-bg',14);
+      mid(key,String(i+1),5,14,blue,700);
+      mid(b,item,grid?32:17,grid?48:24,'ink',500);
+    });
+    button(p,L.DRILL_UNKNOWN,730,({2:24,28:51,30:55,47:60,86:91,92:97})[id],'link','unknown:'+id);
+  }
+  drill(2,termNow,choices.map(k=>words[k].kana),ordinal,nQuestions,L.INS_READING,index,[34,23,3,35]);
+  drill(28,'あ',['i','u','a','e'],1,10,'Apa romaji huruf hiragana ini?',2,[48,49,29,50]);
+  drill(30,'menunggu',['持','待','寺','会'],4,16,L.INS_PICK_KANJI,1,[14,52,53,54]);
+  drill(47,kanji[0].meaning,['二','四','一','三'],1,10,L.INS_PICK_KANJI,2,[56,57,58,59]);
+  function verdict(p,kind,spoken) {
+    const positive=kind==='right',unknown=kind==='unknown';
+    const title=positive?L.DRILL_CORRECT:unknown?L.FEEDBACK_UNKNOWN_TITLE:L.DRILL_WRONG;
+    const color=positive?good:unknown?blue:bad;
+    const b=group(p,'Hasil jawaban',0,104,390,88,positive?'ok-bg':unknown?'learn-bg':'err-bg');
+    if(!unknown) icon(b,positive?'CheckCircle':'XCircle',20,positive?29:17,24,color);
+    text(b,title,unknown?20:55,positive?25:14,252,20,color,700);
+    iconButton(b,'Volume',L.DRILL_SPEAK_LABEL,334,16,null,'speak:'+(spoken||(p.id===14?'待':p.id===29?'あ':termNow)),color);
+    if(!positive) text(b,L.FEEDBACK_REQUEUE,unknown?20:55,45,279,13,color);
+  }
+  function compare(p,correct,chosen,large=false) {
+    const g=panel(p,'Perbandingan',208,186);
+    if(chosen) rect(g,'Pemisah',174,16,1,154,'border');
+    [correct,chosen].forEach((side,i)=>{
+      if(!side) return;
+      const x=i*175,w=chosen?175:350;
+      mid(g,i?L.FEEDBACK_CHOICE_LABEL:L.FEEDBACK_ANSWER_LABEL,15,14,i?bad:good,700,x,w);
+      mid(g,side[0],large?37:45,large?48:side[0].length>4?24:32,i?'ink':good,700,x,w);
+      mid(g,side[1],large?111:100,18,'muted',500,x,w);
+      mid(g,side[2],144,side[2].length>18?13:15,'ink',500,x,w);
+    });
+  }
+  for(const [id,choice] of [[3,2],[34,0],[35,3],[23,1],[24,-1]]) {
+    const ok=choice===1,unknown=choice<0;
+    const other=unknown||ok?null:(choices[run?.choice]||choices[choice]);
+    const p=screen(id,({3:'Drill — Umpan Balik',23:'Jawaban benar',24:'Saya belum tahu',34:'Pilihan kaeru',35:'Pilihan aruku'})[id]);
+    tool(p,ordinal,run?nQuestions:ok?3:4);
+    verdict(p,ok?'right':unknown?'unknown':'wrong');
+    const side=k=>[words[k].kana,k,words[k].meaning];
+    if(ok){
+      const g=panel(p,'Kartu yang diingat',208,186);
+      text(g,termNow,20,20,200,48,'ink',600);
+      text(g,words[termNow].kana+' · '+words[termNow].romaji,22,94,195,16,'muted');
+      text(g,words[termNow].meaning,22,126,195,20,'ink',700);
+      stage(g,222,22,2);
+      listen(g,226,114,termNow);
+    } else compare(p,side(termNow),unknown?null:side(other));
+    example(p,410,termNow);
+    story(p,564,termNow,other);
+    if(run&&run.at>=run.first.length){
+      const banner=p.children.find(n=>n.name==='Hasil jawaban');
+      banner.children=banner.children.filter(n=>n.value!==L.FEEDBACK_REQUEUE);
+    }
+    dock(p,run&&ordinal===nQuestions?L.DRILL_FINISH:L.DRILL_NEXT,86,null,null,'advance');
+  }
+  {
+    const p=screen(14,'Drill Kanji — Umpan Balik');
+    tool(p,4,17);
+    verdict(p,'wrong');
+    compare(p,['待','ま(つ)','menunggu'],['持','も(つ)','memegang, memiliki'],true);
+    const g=panel(p,L.DRILL_RELATED_KOTOBA_EYEBROW,404,146);
+    text(g,L.DRILL_RELATED_KOTOBA_EYEBROW,16,12,260,14,blue,700);
+    ['待つ','招待'].forEach((k,i)=>{
+      const b=hit(g,k,0,38+52*i,350,52,null,'speak:'+k);
+      if(i) line(b,0,16);
+      text(b,k,16,8,62,24,'ink',500);
+      text(b,words[k].kana,88,3,196,14,'muted');
+      text(b,words[k].meaning,88,24,216,14);
+      icon(b,'Volume',314,16,19);
+    });
+    story(p,560,'待','持');
+    const a=panel(p,L.CONFUSER_AI,650,68);
+    row(a,0,L.CONFUSER_AI,'Bandingkan 待 dengan 持',L.LESSON_ROW_MAKE,32,'ai',68,'ink',false);
+    dock(p,L.DRILL_NEXT,30,null,null,'advance');
+  }
+  {
+    const p=screen(17,'Kartu baru');
+    tool(p,1,3);
+    const g=group(p,L.INTRO_NEW_CARD,20,112,350,230,'band',16);
+    dot(g,'Level',38,35,38,front);
+    mid(g,'N5',24,16,'band',700,16,44);
+    text(g,L.MODE_KOTOBA,70,24,120,16,front,500);
+    listen(g,230,12,'行く',true);
+    mid(g,'行く',65,64,front,500);
+    line(g,178,18,314,soft);
+    text(g,L.INTRO_NEW_CARD,18,192,180,16,front,700);
+    right(g,'1 dari 1',192,16,soft,500,18,105);
+    const f=panel(p,L.INTRO_READING,354,104);
+    text(f,L.DETAIL_MEANING,16,15,86,15,'muted');
+    text(f,words['行く'].meaning,120,14,200,17,'ink',600);
+    line(f,51,16);
+    text(f,L.INTRO_READING,16,66,86,15,'muted');
+    text(f,'いく',120,63,210,18);
+    example(p,470,'行く',L.INTRO_EXAMPLE);
+    story(p,620);
+    dock(p,L.INTRO_TEST,2);
+  }
+  // FigCraft uses finite snapshots. HTML renders the current result directly.
+  // Bits 0..2 identify missed routeOrder. Higher bits hold the size of a retry.
+  const outcomes=new Map([[0,19],[3,4]]);
+  const sessionTerms=['行く','駅','先生'];
+  const termsIn=mask=>sessionTerms.filter((_,i)=>mask & (1<<i));
+  if(native){
+    let next=98;
+    for(let size=0;size<=3;size++)for(let mask=0;mask<8;mask++){
+      if(size&&termsIn(mask).length>size)continue;
+      const key=size*8+mask;
+      if(!outcomes.has(key))outcomes.set(key,next++);
+    }
+  }
+  for(const [key,id] of outcomes) {
+    const mask=key%8, size=Math.floor(key/8);
+    const ok=mask===0;
+    const report=state.result||(size?{review:true,count:size}:null);
+    const missed=ok?[]:(report?.missed?.length?report.missed:termsIn(mask).map(term=>[term,null]));
+    const total=report?.count||3;
+    const description=(size?'Ulangan '+size:'Sesi')+' — '+(ok?'semua benar':termsIn(mask).join(' dan '));
+    const p=screen(id,id===19?'Ringkasan, semua benar':id===4?'Ringkasan Sesi':description,true);
+    heading(p,L.SUMMARY_TITLE,null,null,true);
+    const g=group(p,'Hasil sesi',0,104,390,174,'band');
+    text(g,(total-missed.length)+' dari '+total,20,12,197,48,front,700);
+    text(g,'benar',22,76,133,20,front,500);
+    train(g,204,12,true);
+    text(g,(report?.minutes||1)+' menit.'+(report?.review?'':' 1 kartu baru sudah dikenalkan.'),20,115,360,14,soft,500);
+    const r=panel(p,'Kemajuan',258,114);
+    text(r,'Kotoba N5',18,14,134,16,'ink',700);
+    right(r,L.ROUTE_ON_TRACK,16,14,good,700,18,160);
+    meter(r,18,55,314,148/674);
+    dot(r,'Sekarang',87,58,14,'indicator');
+    dot(r,'Posisi',87,58,6,'surface');
+    text(r,'148 dari 674 dikuasai',18,70,304,20,blue,700);
+    if(report?.review) {
+      r.children.length=0;
+      mid(r,L.SUMMARY_FREE_NOTE,44,14,'muted',500,8,334);
+    }
+    if(!ok) {
+      const list=panel(p,L.SUMMARY_MISSED_HEADER,384,46+missed.length*60);
+      text(list,L.SUMMARY_MISSED_HEADER+' ('+missed.length+')',16,12,318,16,'ink',700);
+      missed.forEach(([term,other],i)=>{
+        const item=words[term];
+        const b=hit(list,term,0,44+60*i,350,60,term==='行く'?74:term==='待つ'?75:term==='先生'?6:83,'word:'+term);
+        line(b,0,16);
+        text(b,term,16,12,86,24,'ink',600);
+        text(b,item.kana,104,7,196,14,blue,700);
+        text(b,item.meaning+(other?' · tertukar dengan '+other:''),104,30,211,12,'muted');
+        icon(b,'ChevronRight',316,22,16,blue);
+      });
+    }
+    const msg=ok?'Besok sekitar 20 kartu.':'Besok sekitar 20 kartu. '+missed.length+' kartu di atas ikut masuk.';
+    if(!report?.review)text(p,msg,20,ok?413:444+missed.length*60,350,14,'muted');
+    if(ok)dock(p,L.SUMMARY_TO_HOME,77);
+    else dock(p,'Ulangi '+missed.length+' kartu salah',2,L.SUMMARY_TO_HOME,77,'retry');
+  }
+  {
+    const p=screen(18,'Pengantar');
+    sign(p,44,168);
+    mid(p,L.WELCOME_TITLE,406,30,'ink',700);
+    mid(p,'Kotodama melatih kana, kanji, kotoba,\ndan pola. Semua latihan jalan tanpa\ninternet.',470,17,'muted',400);
+    dock(p,L.WELCOME_START,28,L.WELCOME_SKIP,1);
+  }
+  {
+    const p=screen(29,'Kana benar');
+    tool(p,1,10);
+    verdict(p,'right');
+    const g=panel(p,'Hiragana',216,304);
+    mid(g,'あ',30,96,'ink',500);
+    mid(g,'a',165,28,blue,600);
+    listen(g,123,232,'あ');
+    dock(p,L.DRILL_FINISH,66,null,null,'advance');
+  }
+  {
+    const p=screen(26,'Keluar dari latihan');
+    const s=sheet(p,2,502,L.QUIT_TITLE);
+    text(s,L.QUIT_TITLE,20,46,350,24,'ink',700);
+    text(s,'Jawabanmu tersimpan. Sesi ini bisa\ndilanjutkan dari Beranda.',20,94,350,16,'muted');
+    button(s,L.QUIT_CONTINUE,166,2,'primary','return');
+    button(s,L.QUIT_SAVE,226,76,'link','exit');
+  }
+  {
+    const p=screen(20,'Latihan bebas');
+    const s=sheet(p,1,270,L.FREE_TITLE);
+    text(s,L.FREE_TITLE,20,38,288,24,'ink',700);
+    iconButton(s,'X',L.ACTION_CLOSE,324,30,1,'return','ink');
+    [[L.FREE_COUNT,['5 soal','10 soal','20 soal'],'count',1],[L.FREE_TYPE,[L.FREE_TYPE_NORMAL,L.FREE_TYPE_LISTEN],'type',0],
+      [L.FREE_SOURCE,[L.FREE_SOURCE_ALL,L.FREE_SOURCE_WEAK],'source',0]].forEach(([label,items,key,initial],i)=>{
+      text(s,label,20,94+i*98,350,15,'ink',600);
+      segments(s,20,123+i*98,350,items,key,initial);
+    });
+    button(s,L.HOME_START_DRILL,456,2,'primary','free');
+  }
+  {
+    const p=screen(21,'Kartu lemah, ajakan cerita');
+    const s=sheet(p,1,218,'Kartu lemah');
+    iconButton(s,'X',L.ACTION_CLOSE,324,22,1,'return','ink');
+    mid(s,'まつ',52,18,'muted');
+    mid(s,'待つ',77,62,'ink',600);
+    mid(s,'menunggu',164,17,'muted',500);
+    const book=group(s,'Buku cerita',131,212,128,80);
+    for(const x of [0,64]) group(book,'Halaman',x,0,64,76,'surface',4,blue);
+    mid(book,'言',15,32,blue,500,0,64);
+    for(let i=0;i<4;i++) rect(book,'Tulisan',74,16+i*13,40-i*3,2,'st2');
+    mid(s,'8 kali salah',318,24,'ink',700);
+    mid(s,'Ulangan yang sama belum menolong.\nTulis cerita pendek dengan kata-katamu\nsendiri.',369,16,'muted',400);
+    button(s,L.WEAK_NOTE_WRITE,464,72,'primary','note:待つ');
+    button(s,L.WEAK_NOTE_LATER,528,1,'link');
+  }
+  function browse(id,name,count) {
+    const p=screen(id,name);
+    heading(p,L.BROWSE_TITLE,null,count);
+    if(id!==12){
+      const field=hit(p,L.BROWSE_SEARCH_PLACEHOLDER,20,110,350,48,null,'search','surface',12,'line-strong');
+      icon(field,'Search',16,14,20,'muted');
+      text(field,state.query||L.BROWSE_SEARCH_PLACEHOLDER,50,14,290,15,'muted');
+    }
+    const y=id===12?108:168;
+    const filters=[['Semua',5,64],['Kana',36,54],['Kanji',16,54],['Kotoba',11,66],['Pola',12,50],['Lemah',37,62]];
+    let x=20;
+    for(const [label,to,w] of filters){
+      const on=id===to;
+      const b=hit(p,label,x,y,w,48,to,'filter');
+      b.pressed=on;
+      if(on) rect(b,'Filter aktif',0,6,w,36,'band',18);
+      mid(b,label,14,14,on?front:'muted',on?700:500);
+      x+=w;
+    }
+    nav(p,5);
+    return p;
+  }
+  function wordList(p,items,y,levels) {
+    const g=panel(p,'Daftar kata',y,items.length*71);
+    items.forEach((word,i)=>{
+      const c=words[word];
+      const b=hit(g,word,0,i*71,350,71,word==='先生'?6:word==='行く'?74:word==='待つ'?75:word==='駅'?83:null,'word:'+word);
+      if(i)line(b,0,16);
+      text(b,word,16,5,122,23,'ink',600);
+      text(b,c.kana,24+word.length*24,13,130,14,'muted');
+      text(b,c.meaning,16,40,214,14,'muted');
+      stage(b,226,16,levels[i]||0);
+    });
+  }
+  function legend(p,y) {
+    [L.LESSON_LEGEND_MASTERED,L.LESSON_LEGEND_LEARNING,L.LESSON_LEGEND_NEW].forEach((label,i)=>{
+      const x=[16,146,260][i];
+      rect(p,label,x,y+4,11,11,['st4','st2','st0'][i],2);
+      text(p,label,x+18,y,80,13,'muted',500);
+    });
+  }
+  {
+    const p=browse(5,'Telusuri','990 kartu');
+    const items=state.query?library.filter(k=>[k,...Object.values(words[k])].join(' ').toLowerCase().includes(state.query.toLowerCase())).slice(0,6):
+      ['足','行く','駅','学生','学校','先生'];
+    if(items.length) text(p,items.length?words[items[0]].kana[0]+' – '+words[items.at(-1)].kana[0]:'',20,230,140,15,blue,700,'left','Rentang bacaan');
+    right(p,L.BROWSE_BY_READING,232,14,'muted',500,20);
+    if(items.length) wordList(p,items,270,[0,1,0,5,2,1]);
+    else mid(p,'Tidak ada kartu yang cocok.\nCoba kata atau arti lain.',350,17,'muted');
+  }
+  {
+    const p=browse(37,'Kartu lemah','8 kartu');
+    wordList(p,['行く','学生','先生','待つ','学校','図書館','駅'],232,[2,1,3,2,3,1,2]);
+  }
+  {
+    const p=browse(36,'Telusuri — Kana','46 kartu');
+    segments(p,20,232,350,[L.KANA_HIRA,L.KANA_KATA],'script',0);
+    segments(p,20,292,350,[L.KANA_GROUP_BASIC,L.KANA_GROUP_DAKUTEN,L.KANA_GROUP_YOON],'group',0);
+    text(p,'12/46 hafal · +3 belajar',20,366,350,15,blue,600);
+    button(p,'Latih Hiragana · Dasar',404,28);
+    const chars=[...'あいうえおかきくけこさしすせそ'];
+    chars.forEach((k,i)=>{
+      const b=hit(p,k,20+i%5*72,490+Math.floor(i/5)*78,62,68,i===0?28:null,'kana:'+k,i<5?'learn-bg':'surface',10);
+      mid(b,k,11,32,'ink',500);
+    });
+  }
+  {
+    const p=browse(11,'Telusuri — Bab Kotoba','674 kartu');
+    const b=hit(p,L.BROWSE_ALL_LESSONS,20,220,212,48,null,'lessons');
+    text(b,L.BROWSE_ALL_LESSONS,0,13,208,14,blue,600);
+    const head=group(p,'Bab aktif',20,272,350,104,'band',14);
+    dot(head,'Level',44,52,50,front);
+    mid(head,'N5',40,18,'band',700,19,50);
+    text(head,'OpenJLPT N5',88,19,248,24,front,700);
+    text(head,'674 kata · 148 dikuasai',88,59,248,15,soft,500);
+    const detail=panel(p,'Progress bab',388,244);
+    meter(detail,16,18,318,148/674);
+    legend(detail,36);
+    button(detail,L.LESSON_CTA,68,2,'primary','start',16);
+    row(detail,130,L.LESSON_MARK_ALL,L.LESSON_MARK_ALL_SUB,L.LESSON_ROW_PICK,null,'select',52);
+    row(detail,182,L.LESSON_HELP_ROW,'Tambah kartu, buat cerita untuk 674\nkata di pelajaran ini',L.LESSON_ROW_OPEN,38,null,62);
+    wordList(p,['会う'],644,[2]);
+  }
+  {
+    const p=browse(12,'Telusuri — Partikel N5','36 soal');
+    const a=panel(p,L.PARTICLE_EYEBROW,170,224);
+    text(a,L.PARTICLE_EYEBROW,16,14,318,21,'ink',700);
+    text(a,'36 soal isi partikel dalam kalimat.',16,48,318,15,'muted');
+    button(a,L.PARTICLE_CTA,84,39,'primary','particles',16);
+    row(a,150,L.PARTICLE_AI_ROW,'Kalimat baru dari kata yang sudah\nkamu pelajari',L.PARTICLE_AI_GO,32,'ai',74);
+    const b=panel(p,L.GRAMMAR_EYEBROW,406,166);
+    text(b,L.GRAMMAR_EYEBROW,16,14,310,15,blue,700);
+    row(b,42,L.CONJ_ROW,L.CONJ_ROW_SUB,L.ROW_PRACTICE,null,'conjugation',60);
+    row(b,102,L.PATTERN_ROW,L.PATTERN_ROW_SUB,L.ROW_PRACTICE,null,'pattern',60);
+    text(p,L.PARTICLE_GUIDE_EYEBROW,20,596,350,16,'ink',700);
+    const g=panel(p,'Panduan は',628,100);
+    const ex=hit(g,'は',0,0,292,100,null,'guide');
+    text(ex,'は',16,20,60,40,blue,500);
+    text(ex,'dibaca wa',88,21,191,15,'muted');
+    text(ex,'Penanda topik kalimat',88,50,201,15,'ink',600);
+    iconButton(g,'Volume',L.DRILL_SPEAK_LABEL,298,26,null,'speak:わ');
+  }
+  {
+    const p=browse(16,'Telusuri — Kanji','108 kartu');
+    const g=panel(p,'Kanji N5',228,274);
+    text(g,'41 dari 108 dikuasai',16,16,184,15,'ink',700);
+    right(g,L.KANJI_ORDER_NOTE,18,13,'muted',500,16,135);
+    meter(g,16,53,318,41/108);
+    legend(g,72);
+    button(g,L.KANJI_CTA_N5,104,47,'primary','kanji',16);
+    row(g,167,L.LESSON_MARK_ALL,L.KANJI_MARK_ALL_SUB,L.LESSON_ROW_PICK,null,'select',56);
+    row(g,223,'Cerita AI kanji (108)',null,L.LESSON_ROW_MAKE,40,null,50);
+    const cells=group(p,'Urutan kartu fisik',20,518,350,208);
+    kanji.slice(0,15).forEach(({term,order},i)=>{
+      const b=hit(cells,term,i%5*72,Math.floor(i/5)*72,62,64,term==='一'?41:null,'symbol:'+term,
+        i<5?'band':i<9?'learn-bg':'surface',10,i<5?undefined:i<9?'st2':'border');
+      mid(b,term,3,26,i<5?front:'ink',600);
+      mid(b,'#'+order,41,12,i<5?front:'muted',500);
+    });
+  }
+  function cardHeader(p,selected) {
+    heading(p,L.DETAIL_TITLE,5);
+    iconButton(p,'ArrowLeft',L.DETAIL_PREV,191,4+48,null,'step:-1');
+    mid(p,(library.indexOf(selected)+1)+' dari '+library.length,66,14,'muted',500,238,86);
+    iconButton(p,'ArrowRight',L.DETAIL_NEXT,328,52,null,'step:1');
+  }
+  for(const [id,word] of [[6,selected],[74,'行く'],[75,'待つ'],[83,'駅']]) {
+    const p=screen(id,id===6?'Detail Kartu':'Detail kartu — '+word);
+    cardHeader(p,word);
+    const c=words[word];
+    const g=group(p,'Kosakata',0,112,390,194,'surface');
+    mid(g,c.kana,12,18,blue,500);
+    mid(g,word,42,54,'ink',600);
+    mid(g,c.romaji,116,15,'muted',500);
+    listen(g,143,142,word);
+    text(p,L.DETAIL_MEANING,20,324,110,15,'muted',500);
+    text(p,c.meaning,124,320,246,18,'ink',700);
+    example(p,362,word);
+    const notes=panel(p,'Catatan dan bantuan',512,136);
+    row(notes,0,L.DETAIL_USER_NOTE_EYEBROW,'Belum ada. Tulis dengan\nkata-katamu sendiri.',L.DETAIL_USER_NOTE_WRITE,id===6?27:id===74?81:id===83?85:82,'note:'+word,72,'ink',false);
+    row(notes,72,L.DETAIL_AI_ROW,L.DETAIL_AI_ROW_SUB,L.DETAIL_AI_ROW_GO,31,null,64);
+    text(p,L.DETAIL_STATUS,20,664,214,15,'ink',600);
+    text(p,state.known?L.DETAIL_NOT_SCHEDULED:'Dilatih 3 kali, salah 1 kali',20,690,350,14,'muted');
+    stage(p,262,667,state.known?5:1);
+    dock(p,state.known?L.DETAIL_UNMARK_KNOWN:L.DETAIL_MARK_KNOWN,({6:25,74:79,75:80,83:84})[id]);
+  }
+  function kanjiDetail(id,item) {
+    const p=screen(id,id===13?'Detail Kanji':'Detail Kanji N5');
+    const a=kanji.indexOf(item);
+    heading(p,L.DETAIL_TITLE_KANJI,16,'#'+item.order+' dari '+(item.level==='N5'?108:307));
+    const g=panel(p,'Papan kanji',112,258);
+    dot(g,'Level',39,39,42,'band');
+    mid(g,item.level,28,16,front,700,18,42);
+    mid(g,item.term,4,84,'ink',500);
+    mid(g,item.meaning,119,19,'ink',700);
+    listen(g,123,155,item.term);
+    const strip=group(g,'Pindah kartu',0,208,350,50,'band');
+    for(const dir of [-1,1]){
+      const next=kanji[a+dir];
+      if(!next||Math.abs(next.order-item.order)!==1)continue;
+      const b=hit(strip,next.term,dir<0?0:192,0,158,50,null,'symbol:'+next.term);
+      icon(b,dir<0?'ArrowLeft':'ArrowRight',dir<0?16:124,16,18,front);
+      mid(b,next.term,10,21,front,600);
+    }
+    const f=panel(p,'Bacaan dan goresan',382,134);
+    [[L.KANJI_KUN,item.kun],[L.KANJI_ON,item.on],[L.KANJI_STROKES,item.strokes]].forEach(([label,value],i)=>{
+      text(f,label,16,12+i*43,80,15,'muted');
+      text(f,value||'–',116,11+i*43,218,16,'ink',500);
+      if(i)line(f,i*43,16);
+    });
+    const c=panel(p,L.DETAIL_COMPONENTS_EYEBROW,528,120);
+    text(c,L.DETAIL_COMPONENTS_EYEBROW,16,12,300,14,blue,700);
+    item.parts.slice(0,3).forEach((part,i)=>{
+      const b=hit(c,part.glyph,6+i*113,36,112,82,null,'speak:'+part.reading_kana);
+      mid(b,part.glyph,0,28,'ink',500);
+      mid(b,part.name_id,46,12,'muted',500);
+    });
+    const story=panel(p,L.DETAIL_BUILTIN_MNEMONIC_EYEBROW,658,64);
+    row(story,0,L.DETAIL_BUILTIN_MNEMONIC_EYEBROW,L.KANJI_BUILTIN_SUB,L.DETAIL_AI_ROW_GO,null,'mnemonic',64,'ink',false);
+    dock(p,L.WEAK_NOTE_WRITE,id===41?73:71,null,null,'note:'+item.term);
+  }
+  kanjiDetail(13,kanji.find(k=>k.term===symbol));
+  kanjiDetail(41,kanji[0]);
+  for(const [id,base] of [[25,6],[79,74],[80,75],[84,83]]){
+    const p=screen(id,id===25?'Konfirmasi hafal':'Konfirmasi hafal '+({79:'行く',80:'待つ',84:'駅'})[id]);
+    const s=sheet(p,base,484,L.DETAIL_MARK_KNOWN);
+    text(s,state.known?L.UNKNOWN_ONE_TITLE:L.KNOWN_ONE_TITLE,20,44,350,22,'ink',700);
+    text(s,state.known?'Kartu kembali jadi kartu baru dan muncul\nlagi di latihan.':'Kartu ini tidak akan muncul lagi di latihan.\nBisa dibatalkan kapan saja.',20,96,350,15,'muted');
+    button(s,state.known?L.DETAIL_UNMARK_KNOWN:L.DETAIL_MARK_KNOWN,184,base,'primary','known');
+    button(s,L.ACTION_CANCEL,246,base,'link','return');
+  }
+  for(const [id,base,term] of [[27,6,selected],[70,3,'行く'],[71,13,'待'],[72,21,'待つ'],[73,41,'一'],[81,74,'行く'],[82,75,'待つ'],[85,83,'駅']]){
+    const p=screen(id,id===27?'Cerita Saya':'Cerita Saya — '+term);
+    const s=sheet(p,base,384,L.DETAIL_USER_NOTE_EYEBROW);
+    text(s,L.DETAIL_USER_NOTE_EYEBROW,20,40,250,22,'ink',700);
+    right(s,id===27?(state.noteTerm||term):term,40,20,blue,700,20,100);
+    const field=hit(s,L.DETAIL_USER_NOTE_EYEBROW,20,92,350,142,null,'editor','bg',12,'line-strong');
+    text(field,'Tulis satu kalimat cerita untuk\nmengingat kartu ini…',16,16,318,16,'muted');
+    right(s,'0/360',244,14,'muted',500,20);
+    button(s,L.DETAIL_USER_NOTE_SAVE,294,base,'primary','save');
+    button(s,L.ACTION_CLOSE,354,base,'link','return');
+  }
+  function pref(p,y,title,value,to,action) {
+    const b=hit(p,title,0,y,p.w,50,to,action);
+    if(y) line(b,0,16);
+    text(b,title,16,14,230,15,'ink',500);
+    if(value) right(b,value,15,14,blue,600,36,174);
+    icon(b,'ChevronRight',b.w-25,19,10,blue);
+  }
+  {
+    const p=screen(7,'Pengaturan');
+    heading(p,L.SETTINGS_TITLE,null,'v'+L.APP_VERSION);
+    text(p,L.SETTINGS_SECTION_TARGET,20,114,350,16,blue,700);
+    const target=panel(p,L.SETTINGS_SECTION_TARGET,146,160);
+    row(target,0,L.SETTINGS_EXAM_TARGET,'Jalur ke JLPT N5 · 4 Jul 2027',L.SETTINGS_EXAM_CHANGE,33,null,64,'ink',false);
+    line(target,64,16);
+    text(target,L.SETTINGS_NEW_PER_DAY,16,74,316,15,'ink',500);
+    segments(target,16,102,318,['5','10','15','20'],'quota',1);
+    text(p,L.SETTINGS_SECTION_DAILY,20,324,350,16,blue,700);
+    const s=panel(p,L.SETTINGS_SECTION_DAILY,356,258);
+    text(s,L.SETTINGS_SESSION_SIZE,16,12,316,15,'ink',500);
+    segments(s,16,44,318,['10','15','20','30'],'session',3);
+    toggle(s,104,L.SETTINGS_AUTO_TTS,'auto',true);
+    toggle(s,156,L.SETTINGS_NOTIF_ENABLE,'notify',false);
+    pref(s,208,L.SETTINGS_REST,L.SETTINGS_REST_NONE,null,'rest');
+    text(p,L.SETTINGS_SECTION_OTHER,20,636,350,16,blue,700);
+    const more=panel(p,L.SETTINGS_SECTION_OTHER,670,50);
+    pref(more,0,L.SETTINGS_SECTION_LOOK,[L.SETTINGS_THEME_AUTO,L.SETTINGS_THEME_WASHI,L.SETTINGS_THEME_DUSK][state.theme||0],42);
+    nav(p,7);
+  }
+  {
+    const p=screen(42,'Pengaturan lanjutan');
+    heading(p,L.SETTINGS_TITLE,null,'v'+L.APP_VERSION);
+    text(p,L.SETTINGS_SECTION_OTHER,20,116,350,17,blue,700);
+    const a=panel(p,L.SETTINGS_SECTION_OTHER,150,424);
+    pref(a,0,L.SETTINGS_SECTION_LOOK,L.FOLD_CLOSE,7);
+    segments(a,16,58,318,[L.SETTINGS_THEME_AUTO,L.SETTINGS_THEME_WASHI,L.SETTINGS_THEME_DUSK],'theme',0);
+    pref(a,122,L.SETTINGS_PICK_VOICE,L.SETTINGS_VOICE_DEFAULT,null,'voice');
+    pref(a,172,L.SETTINGS_SECTION_ADVANCED,'Klasik · Pilihan',null,'advanced');
+    pref(a,222,L.SETTINGS_AI,'Opsional',32);
+    pref(a,272,L.SETTINGS_DATA,L.SETTINGS_FOLD_OPEN,43);
+    pref(a,322,L.SETTINGS_ABOUT,L.SETTINGS_FOLD_OPEN,null,'about');
+    pref(a,372,L.UPDATE_CHECK_NOW,L.SETTINGS_FOLD_OPEN,null,'update');
+    nav(p,7);
+  }
+  {
+    const p=screen(43,'Data dan backup');
+    heading(p,L.SETTINGS_TITLE,null,'v'+L.APP_VERSION);
+    const g=panel(p,L.SETTINGS_DATA,112,596);
+    pref(g,0,L.SETTINGS_DATA,L.FOLD_CLOSE,42);
+    row(g,50,L.PACK_INSTALL,L.PACK_NONE,L.PACK_PICK,44,null,78);
+    row(g,128,L.SETTINGS_IMPORT_CSV,'0 kartu',L.CSV_PICK,8,null,78);
+    pref(g,206,L.SETTINGS_EXPORT_CSV,'',null,'export');
+    toggle(g,256,L.AUTO_BACKUP_TOGGLE,'backup',true);
+    text(g,'Tersimpan di folder Dokumen/Kotodama,\n3 berkas terakhir. API key tidak ikut.',16,328,318,14,'muted');
+    text(g,L.AUTO_BACKUP_NEVER,16,388,318,13,'muted');
+    button(g,L.AUTO_BACKUP_NOW,428,null,'outline','backup',16,318,48);
+    pref(g,486,L.SETTINGS_EXPORT_JSON,'',null,'export');
+    pref(g,536,L.SETTINGS_IMPORT_JSON,'',null,'import');
+    nav(p,7);
+  }
+  {
+    const p=screen(33,'Target ujian JLPT');
+    const s=sheet(p,7,164,L.JLPT_EYEBROW);
+    text(s,L.JLPT_EYEBROW,20,42,350,22,'ink',700);
+    right(s,'198 hari lagi',49,13,blue,600,20,110);
+    segments(s,20,94,350,['N5','N4','N3','N2','N1'],'level',0);
+    text(s,'Tanggal ujian N5',20,172,240,15,'muted');
+    const cal=group(s,'Kalender',20,207,350,334,'bg',12);
+    iconButton(cal,'ArrowLeft',L.DATE_PREV_MONTH,6,2,null,'month:-1');
+    mid(cal,'Juli 2027',14,17,'ink',700);
+    iconButton(cal,'ArrowRight',L.DATE_NEXT_MONTH,296,2,null,'month:1');
+    ['Sen','Sel','Rab','Kam','Jum','Sab','Min'].forEach((label,i)=>mid(cal,label,58,13,'muted',500,i*50,50));
+    for(let i=0;i<31;i++){
+      const cell=hit(cal,String(i+1),((i+3)%7)*50,88+Math.floor((i+3)/7)*48,50,48,7,'day:'+(i+1));
+      if(i===3)dot(cell,'Tanggal ujian',25,23,42,'primary');
+      mid(cell,String(i+1),13,15,i===3?front:'ink',600);
+    }
+    text(s,'550 dari 990 kartu belum dipelajari',20,552,350,16,'ink',600);
+    button(s,L.JLPT_CLEAR,592,7,'link','clear',20,350,48);
+  }
+  {
+    const p=screen(8,'Impor CSV');
+    heading(p,L.CSV_TITLE,43,L.CSV_BADGE_LOCAL);
+    const g=panel(p,'File lokal',116,210);
+    text(g,'koleksi_n5_anki.csv',16,16,318,21,'ink',700);
+    text(g,'477 KB · 698 baris data · 47 pelajaran',16,54,318,14,'muted');
+    line(g,94,16);
+    [[L.CSV_STAT_UNIQUE,'623',L.CSV_STAT_UNIQUE_SUB],[L.CSV_STAT_MERGED,'75',L.CSV_STAT_MERGED_SUB],[L.CSV_STAT_ERROR,'0',L.CSV_STAT_ERROR_SUB]].forEach(([label,n,desc],i)=>{
+      const x=4+114*i;
+      mid(g,label,112,13,'muted',500,x,114);
+      mid(g,n,134,26,i? 'ink':blue,700,x,114);
+      mid(g,desc,174,13,'muted',400,x,114);
+    });
+    const warn=group(p,L.CSV_WARN_TITLE,20,346,350,144,'err-bg',14);
+    icon(warn,'AlertTriangle',16,22,20,bad);
+    text(warn,L.CSV_WARN_TITLE,50,19,290,16,bad,700);
+    text(warn,'Kalau lisensi file ini belum jelas, pakai\nuntuk dirimu sendiri. Impor tidak\nmenimpa progres lama.',50,56,288,15,bad);
+    const card=panel(p,L.CSV_PREVIEW_EYEBROW,510,138);
+    text(card,L.CSV_PREVIEW_EYEBROW,16,16,318,14,blue,600);
+    text(card,'学生 (がくせい) → pelajar, mahasiswa',16,50,322,16,'ink',600);
+    text(card,'GUID: kotodama:kotoba:custom:gakusei:id',16,96,322,13,'muted');
+    dock(p,'Impor 623 kartu',9,L.CSV_CANCEL,43);
+  }
+  {
+    const p=screen(9,'Impor Selesai');
+    heading(p,L.CSV_DONE_TITLE,null,L.CSV_BADGE_LOCAL);
+    sign(p,44,202);
+    mid(p,'623 kartu ditambahkan',430,28,'ink',700);
+    mid(p,'Kartu tersimpan di HP.\nProgres lama tetap utuh.',494,17,'muted',400);
+    dock(p,L.CSV_DONE_START,17);
+  }
+  {
+    const p=screen(10,'Mode Motor (Shadowing)',true);
+    heading(p,L.COMMUTE_TITLE,1,'20 kartu',true);
+    const g=group(p,'Pemutar',0,104,390,316,'band');
+    const word=state.playWord||'あそこ';
+    mid(g,state.playing?L.COMMUTE_PHASE_JP:L.COMMUTE_PHASE_READY,8,14,soft,600);
+    mid(g,word,42,48,front,600);
+    mid(g,words[word].meaning,114,19,front,600);
+    mid(g,words[word].example,148,16,soft,500);
+    const prev=iconButton(g,'Previous',L.ACTION_PREVIOUS,72,211,null,'track:-1',front);
+    prev.disabled=!state.playing;
+    const play=hit(g,state.playing?L.MINI_PAUSE:L.MINI_PLAY,155,195,80,80,null,'play',front,40);
+    icon(play,state.playing?'Pause':'Play',28,27,26,'band');
+    const next=iconButton(g,'Next',L.ACTION_NEXT,270,211,null,'track:1',front);
+    next.disabled=!state.playing;
+    mid(g,L.COMMUTE_BACKGROUND_NOTE,288,13,front,400);
+    const options=panel(p,L.COMMUTE_FOLLOW_LABEL,432,236);
+    text(options,L.COMMUTE_FOLLOW_LABEL,16,12,318,15,'ink',600);
+    segments(options,16,42,318,[L.COMMUTE_FOLLOW_OFF,L.COMMUTE_FOLLOW_ON],'follow',0);
+    text(options,L.COMMUTE_FOLLOW_HINT,16,102,320,13,'muted');
+    text(options,L.COMMUTE_SOURCE,16,138,310,15,'ink',600);
+    segments(options,16,170,318,[L.COMMUTE_SOURCE_LEARNED,L.COMMUTE_SOURCE_LESSON,L.COMMUTE_SOURCE_LEECH],'motorSource',0);
+    const audio=panel(p,L.COMMUTE_OPTIONS,680,104);
+    pref(audio,0,L.COMMUTE_OPTIONS,'1,0× JP · 1,2× ID · 2,5 dtk',null,'audio');
+    pref(audio,50,L.COMMUTE_VOICES,'Ganti',null,'voice');
+  }
+// Two editable views of a single progress page. The same groups reflow in HTML.
+  function section(p,name,y,h,flow,fill='surface'){
+    const g=group(p,name,0,y,390,h,fill);
+    g.flow=flow;
+    return g;
+  }
+  function progressLink(p,y,label,detail,to,action,primary=false){
+    const b=hit(p,label,20,y,350,76,to,action,primary?'primary':'surface',16);
+    b.flow='shortcut';
+    text(b,label,16,14,286,16,primary?front:'ink',700);
+    text(b,detail,16,42,286,14,primary?front:'muted',400);
+    icon(b,primary?'ArrowRight':'ChevronRight',314,28,20,primary?front:blue);
+    return b;
+  }
+  {
+    const p=screen(15,'Progres',true);
+    const board=section(p,'Tujuan ujian',48,164,'destination','band');
+    text(board,L.NAV_PROGRESS,20,16,164,20,front,700);
+    right(board,'4 Jul 2027',20,14,soft,500,20,166);
+    text(board,'JLPT N5',20,64,180,32,front,700);
+    text(board,'198 hari lagi',20,112,174,16,soft,500);
+    train(board,208,62,true);
+    const path=section(p,'Capaian per materi',212,228,'mastery');
+    const columns=[
+      ['Materi','Dikuasai','Baru/hari'],
+      ['Kana','208/208','Selesai'],
+      ['Kanji','41/108','1'],
+      ['Kotoba','148/674','3']
+    ];
+    columns.forEach(([subject,amount,pace],i)=>{
+      const r=group(path,subject,20,8+i*42,350,42);
+      r.flow='subject';
+      if(i)line(r,0);
+      text(r,subject,0,11,100,i?16:14,i?'ink':'muted',i?600:500);
+      right(r,amount,11,i?16:14,i?'ink':'muted',500,116,124);
+      right(r,pace,11,14,i===1?good:i?blue:'muted',i?700:500,0,110);
+    });
+    const more=hit(path,'Telusuri semua kartu',20,176,350,52,5);
+    more.flow='levels';
+    line(more,0);
+    text(more,'Telusuri semua',0,16,116,14,blue,700);
+    right(more,'N4 · 0/630 kata · 0/199 kanji',16,14,'muted',500,28,204);
+    icon(more,'ChevronRight',332,17,18,blue);
+    progressLink(p,460,'Latih kartu lemah','Contoh 2 dari 8 kartu',2,'weak',true);
+    progressLink(p,544,'Bedakan 2 pasang kata','行く dan 来る  ·  待つ dan 持つ',126,'pairs');
+    const stats=hit(p,'Statistik latihan',20,636,350,80,22,'stats',undefined,12);
+    stats.flow='disclosure';
+    icon(stats,'BarChart',0,28,24,blue);
+    text(stats,stats.name,40,16,268,16,'ink',700);
+    text(stats,'Jadwal, partikel dan aktivitas',40,44,268,14,'muted');
+    icon(stats,'ChevronRight',330,30,20,blue);
+    nav(p,15);
+  }
+  {
+    const p=screen(22,'Progres, bagian bawah');
+    heading(p,'Statistik latihan',15);
+    const stats=section(p,'Jadwal dan retensi',104,246,'forecast');
+    text(stats,'Jatuh tempo 7 hari',20,12,350,16,'ink',700);
+    const chart=group(stats,'Jadwal',20,46,350,118);
+    chart.flow='bars';
+    const due=[3,20,17,5,12,21,8];
+    const peak=Math.max(...due,1);
+    due.forEach((v,i)=>{
+      const day=['Hari ini','Sab','Min','Sen','Sel','Rab','Kam'][i];
+      const col=group(chart,day+' · '+v+' kartu',50*i,0,50,118);
+      col.flow='bar';
+      const h=Math.round(63*v/peak);
+      mid(col,String(v),70-h,14,i?'ink':blue,700);
+      rect(col,'Jatuh tempo',12,92-h,26,h,i?'st3':'primary',4).fraction=v/peak;
+      mid(col,day,100,12,i?'muted':blue,i?500:700);
+    });
+    const recap=group(stats,'Rekap',20,178,350,64);
+    recap.flow='recap';
+    for(const [i,label,value] of [[0,'Kemarin','18 jawaban'],[1,L.PROGRESS_RETENTION,'87% dari 112 jawaban']]){
+      text(recap,label,0,i*28,150,14,'muted');
+      right(recap,value,i*28,14,'ink',500,0,195);
+    }
+    const g=section(p,L.PROGRESS_PARTICLES,362,128,'particles');
+    text(g,L.PROGRESS_PARTICLES,20,24,130,16,'ink',700);
+    button(g,'Latih は',10,132,'outline','particles',242,128,48);
+    for(const [i,k,v] of [[0,'は','7/12 · 58%'],[1,'が','9/12 · 75%'],[2,'を','11/12 · 92%']]){
+      const score=group(g,'Partikel '+k,20+i*120,64,110,54);
+      score.flow='score';
+      mid(score,k,0,16,'ink',700);
+      mid(score,v,28,14,'muted',500);
+    }
+    const heat=section(p,L.PROGRESS_ACTIVITY,502,228,'activity');
+    text(heat,L.PROGRESS_ACTIVITY,20,14,350,16,'ink',700);
+    text(heat,'6 hari berturut · terbaik 14 hari',20,42,350,14,'muted');
+    const grid=group(heat,'Riwayat latihan',20,76,350,110);
+    grid.flow='heat';
+    let active=0;
+    ['Sen','Rab','Jum'].forEach((day,i)=>text(grid,day,0,i*32,36,12,'muted'));
+    for(let t=0;t<110;t++){
+      const n=t===103||t<28?0:t>=104?1+t%4:
+        t===57||t===72||t===101?0:t>57&&t<72?1+t%4:((t*73+t*t*11)%41)%5;
+      if(n)active++;
+      const x=46+Math.floor(t/7)*19,y=t%7*16;
+      if(n)rect(grid,'Hari '+(t+1),x,y,16,13,'st'+n,3);
+      else dot(grid,'Tanpa latihan',x+8,y+6,5,'st1');
+    }
+    const key=group(heat,'Skala aktivitas',20,194,350,22);
+    key.flow='legend';
+    text(key,active+' hari aktif',0,0,132,14,blue,500);
+    text(key,'Sedikit',146,2,50,12,'muted');
+    for(let i=1;i<=4;i++)rect(key,'Skala '+i,190+18*i,4,14,12,'st'+i,3);
+    right(key,'Banyak',2,12,'muted',400,0,65);
+    nav(p,15);
+  }
+
+  // Short, self-contained examples. Never touch today's queue or its score.
+  const checks=[
+    [126,'Pasangan 1 dari 2','Mana yang berarti “pergi”?',['行く','来る'],0,'行く berarti pergi.\n来る berarti datang.',129],
+    [129,'Pasangan 2 dari 2','Mana yang berarti “membawa”?',['待つ','持つ'],1,'持つ berarti membawa.\n待つ berarti menunggu.',15],
+    [132,'Contoh partikel','私（　）インドネシアから来ました。',['を','で','は','へ'],2,'は menandai topik kalimat,\nyaitu 私.',15]
+  ];
+  for(const [base,title,prompt,options,answer,explain,next] of checks){
+    const q=screen(base,title);
+    heading(q,title,15);
+    const ask=panel(q,'Soal',124,234);
+    mid(ask,prompt,100,base===132?18:20,'ink',500,8,334);
+    if(base===132){
+      mid(ask,L.INS_PARTICLE,52,16,blue,700);
+      mid(ask,'Saya berasal dari Indonesia.',150,14,'muted');
+    }
+    options.forEach((v,i)=>{
+      const x=20+180*(i%2),y=(options.length===2?512:400)+Math.floor(i/2)*116;
+      const b=hit(q,v,x,y,170,104,base+(i===answer?1:2),'check:'+i,'surface',16,'line-strong');
+      mid(b,v,28,32,'ink',500);
+    });
+    button(q,L.DRILL_UNKNOWN,648,base+2,'link','check:?');
+    for(const ok of [true,false]){
+      const f=screen(base+(ok?1:2),title+' — '+(ok?'benar':'pembahasan'));
+      heading(f,title,15);
+      const detail=panel(f,'Pembahasan',140,304);
+      mid(detail,ok?L.DRILL_CORRECT:'Jawaban',32,16,ok?good:blue,700);
+      mid(detail,options[answer],86,48,'ink',600);
+      mid(detail,explain,194,16,'ink',500);
+      dock(f,next===15?'Kembali ke Progres':'Pasangan berikutnya',next);
+    }
+  }
+  {
+    const p=screen(31,'Bantuan AI');
+    const s=sheet(p,6,394,L.DETAIL_AI_ROW);
+    text(s,'Bantuan AI untuk '+selected,20,44,350,21,'ink',700);
+    row(s,104,L.AI_HELP_STORY,'Draf untuk Cerita Saya. Kamu cek dulu\nsebelum disimpan.',L.LESSON_ROW_MAKE,46,null,90);
+    row(s,194,L.AI_HELP_EXAMPLE,L.AI_HELP_EXAMPLE_SUB,L.LESSON_ROW_MAKE,32,'ai',78);
+    text(s,'Memakai API key DeepSeek-mu. Kata,\nbacaan, dan arti kartu ini dikirim ke DeepSeek.',20,304,350,15,'muted');
+  }
+  {
+    const p=screen(32,'Pengaturan AI');
+    heading(p,L.SETTINGS_AI,42);
+    text(p,'Fitur AI tidak wajib. Tanpa key, semua\nlatihan tetap jalan tanpa internet.',20,132,350,17,'muted');
+    const key=panel(p,L.AI_KEY_FIELD,222,204);
+    text(key,L.AI_KEY_FIELD,16,18,314,16,'ink',600);
+    const field=hit(key,L.AI_KEY_FIELD,16,60,318,48,null,'key','bg',10,'line-strong');
+    text(field,'sk-…',16,13,240,16,'muted');
+    button(key,L.SETTINGS_AI_SAVE,128,null,'primary','key',16);
+    const privacy=panel(p,L.AI_KNOW_TAB,450,250);
+    text(privacy,L.AI_KNOW_TAB,16,20,318,18,blue,600);
+    text(privacy,'Key hanya disimpan di HP ini dan tidak\nikut Backup JSON.',16,68,318,16);
+    text(privacy,'Saat kamu memakai fitur AI, data kartu\nyang diminta dikirim ke DeepSeek.\nBiayanya ditagih DeepSeek ke akunmu.',16,140,318,16);
+  }
+  {
+    const p=screen(38,'Tambah kartu');
+    heading(p,L.AI_CARDS_TITLE,11);
+    const g=panel(p,L.AI_CARDS_TITLE,124,330);
+    text(g,'OpenJLPT N5',16,20,318,21,'ink',700);
+    text(g,'Tema (opsional)',16,84,318,15,'ink',600);
+    const input=hit(g,L.AI_CARDS_THEME,16,116,318,52,null,'topic','bg',10,'line-strong');
+    text(input,L.LESSON_AI_HINT_PLACEHOLDER,16,14,288,15,'muted');
+    text(g,L.AI_CARDS_COUNT,16,204,318,15,'ink',600);
+    segments(g,16,242,318,[L.LESSON_AI_COUNT_5,L.LESSON_AI_COUNT_10],'aiCount',0);
+    dock(p,L.LESSON_AI_SUBMIT,32,null,null,'ai');
+  }
+  {
+    const p=screen(39,'Latihan partikel');
+    tool(p,1,10);
+    const g=panel(p,L.PARTICLE_EYEBROW,116,260);
+    text(g,L.DRILL_PARTICLE_CLOZE_BADGE,16,18,318,15,blue,700);
+    text(g,L.INS_PARTICLE,16,62,318,18,'ink',600);
+    text(g,'私　　インドネシアから来ました。',16,128,318,19);
+    text(g,'わたし',14,108,60,12,'muted');
+    text(g,'き',215,108,32,12,'muted');
+    rect(g,'Rumpang',40,149,29,3,'indicator');
+    text(g,'Saya berasal dari Indonesia.',16,194,318,16,'muted');
+    ['を','で','は','へ'].forEach((t,i)=>{
+      const b=hit(p,t,20+(i%2)*180,408+Math.floor(i/2)*134,170,122,61+i,'particle:'+t,'surface',14,'line-strong');
+      mid(b,String(i+1),12,12,'muted',600,8,26);
+      mid(b,t,31,42,'ink',500);
+    });
+    button(p,L.DRILL_UNKNOWN,730,65,'link','particle:?');
+  }
+  {
+    const p=screen(40,'Cerita AI');
+    heading(p,L.AI_BATCH_TITLE,16);
+    const g=panel(p,L.AI_BATCH_TITLE,120,174);
+    text(g,'Kanji N5',16,18,166,20,'ink',700);
+    right(g,'5 dari 108',22,16,blue,600,16);
+    meter(g,16,72,318,5/108);
+    text(g,'Membuat cerita untuk kata yang belum\npunya Cerita Saya.',16,104,318,15,'muted');
+    const list=panel(p,L.AI_BATCH_NOW,310,348);
+    kanji.slice(0,6).forEach((c,i)=>{
+      if(i) line(list,i*58,16);
+      text(list,c.term,16,10+i*58,48,26,'ink',600);
+      text(list,c.meaning,78,19+i*58,136,15);
+      right(list,i<5?L.AI_BATCH_SAVED:L.AI_BATCH_NOW,20+i*58,14,i<5?good:blue,600,16);
+    });
+    button(p,L.AI_BATCH_STOP,692,16,'outline','stop');
+    mid(p,L.AI_BATCH_KEEP,764,14,'muted',400);
+  }
+  {
+    const p=screen(44,'Paket data');
+    heading(p,L.PACK_TITLE,43);
+    text(p,'Pilih file CSV dari deck Anki Nihongo to\nJapan, N5 sampai N1. Boleh sekaligus.\nCukup sekali.',20,132,350,17);
+    const g=panel(p,'File pilihan',248,212);
+    row(g,0,'1 file dipilih',null,L.PACK_CHANGE_FILES,null,'file',62,'ink',false);
+    line(g,62,16);
+    text(g,'Kotoba N5',16,90,248,21,'ink',700);
+    text(g,'623 kartu · 47 pelajaran',16,130,318,15,'muted');
+    text(g,'koleksi_n5_anki.csv',16,164,318,14,'muted');
+    icon(g,'CheckCircle',298,92,26,good);
+    text(p,L.PACK_LOCAL_TITLE,20,500,350,18,blue,700);
+    text(p,'Paket tidak ikut Backup JSON. Kalau pindah\nHP, pasang lagi dari file yang sama.',20,544,350,16,'muted');
+    dock(p,'Pasang 623 kartu',45,L.ACTION_LATER,43);
+  }
+  {
+    const p=screen(45,'Paket terpasang');
+    heading(p,L.PACK_DONE_TITLE,43);
+    sign(p,44,126);
+    mid(p,'623 kata terpasang',332,27,'ink',700);
+    mid(p,'Kotoba N5 siap. Kata yang sama digabung\njadi satu kartu, dan progres lama tetap utuh.',384,16,'muted',400);
+    const g=panel(p,L.PACK_DONE_TITLE,462,238);
+    text(g,L.PACK_MATCHED,16,15,266,15);
+    right(g,'600',15,15,blue,700,16);
+    text(g,L.PACK_ADDED,16,52,244,15);
+    right(g,'23',52,15,blue,700,16);
+    row(g,88,L.PACK_TARGET,'Jalur ke JLPT N5 · 4 Jul 2027',L.DETAIL_STORY_CHANGE,33,null,72);
+    row(g,160,L.PACK_SEE_LESSONS,'47 pelajaran di tab Kotoba',L.PACK_OPEN,11,null,74);
+    dock(p,L.PACK_START,17);
+  }
+  {
+    const p=screen(46,'Draf cerita');
+    heading(p,L.DETAIL_USER_NOTE_EYEBROW,31);
+    const card=panel(p,'Kata',120,108);
+    text(card,selected,16,20,158,36,'ink',600);
+    text(card,words[selected].meaning+' · '+words[selected].kana,16,72,318,14,'muted');
+    const g=panel(p,L.AI_DRAFT_TAB,244,354);
+    row(g,0,L.AI_DRAFT_TAB,null,L.AI_DRAFT_REDO,null,'ai',60,'ink',false);
+    const field=hit(g,L.AI_DRAFT_TAB,16,70,318,172,null,'editor','bg',10,'line-strong');
+    text(field,'Tulis satu kalimat cerita untuk\nmengingat kartu ini…',14,16,290,15,'muted');
+    text(g,'Ubah sesukamu. Baru tersimpan\nsetelah kamu menekan Simpan.',16,266,252,14,'muted');
+    right(g,'0/360',267,14,'muted',500,16,64);
+    dock(p,L.AI_DRAFT_SAVE,6,L.AI_DRAFT_DISCARD,31,'save');
+  }
+  // State-specific destinations keep the chosen option visible in native playback.
+  // Directly selectable examples for the remaining two daily cards.
+  for(const [base,term,opts,step] of [[86,'駅',['学校','朝','駅','足'],2],[92,'先生',['先生','学生','図書館','学校'],3]]){
+    drill(base,term,opts.map(k=>words[k].kana),step,3,L.INS_READING,opts.indexOf(term),opts.map((_,i)=>base+i+1));
+    for(const [i,other] of [...opts,null].entries()){
+      const correct=other===term;
+      const last=step===3;
+      const p=screen(base+1+i,term+' — '+(other?words[other].kana:L.DRILL_UNKNOWN));
+      tool(p,step,correct?3:4);
+      verdict(p,correct?'right':other?'wrong':'unknown',term);
+      const side=k=>[words[k].kana,k,words[k].meaning];
+      compare(p,side(term),other&&!correct?side(other):null);
+      example(p,410,term);
+      story(p,564,term,correct?null:other);
+      dock(p,last&&correct?L.DRILL_FINISH:L.DRILL_NEXT,last?(correct?19:4):92,null,null,'advance');
+    }
+  }
+  for(const [id,source,answer,options] of [
+    [48,28,'a',['i','u','e',null]], [52,30,'待',['待','寺','会',null]],
+    [56,47,'一',['二','四','一','三',null]], [61,39,'は',['を','で','は','へ',null]]
+  ]) {
+    const name=({28:'Kana',30:'Kanji N4',47:'Kanji N5',39:'Partikel'})[source];
+    const prompt=({28:'あ',30:'menunggu',47:'satu',39:'私はインドネシアから来ました。'})[source];
+    const spoken=({28:'あ',30:'待',47:'一',39:'私はインドネシアから来ました。'})[source];
+    for(const [i,pick] of options.entries()){
+      const correct=pick===answer;
+      const p=screen(id+i,name+' — '+(pick||L.DRILL_UNKNOWN));
+      tool(p,source===30?4:1,(source===30?16:10)+Number(!correct));
+      verdict(p,correct?'right':pick?'wrong':'unknown',spoken);
+      const g=panel(p,'Pertanyaan dan jawaban',210,354);
+      mid(g,prompt,32,source===39?18:source===30?34:60,'ink',500);
+      line(g,136,20);
+      if(pick&&!correct)rect(g,'Pemisah',174,164,1,156,'border');
+      const w=pick&&!correct?175:350;
+      mid(g,L.FEEDBACK_ANSWER_LABEL,175,16,good,700,0,w);
+      mid(g,answer,206,60,'ink',600,0,w);
+      if(w===175) {
+        mid(g,L.FEEDBACK_CHOICE_LABEL,175,16,bad,700,175,w);
+        mid(g,pick,206,60,'ink',500,175,w);
+      }
+      if(source===39)mid(p,'Saya berasal dari Indonesia.',590,16,'muted',500);
+      dock(p,correct?L.DRILL_FINISH:L.DRILL_NEXT,correct?({28:66,30:69,47:67,39:68})[source]:source,null,null,'advance');
+    }
+  }
+  for(const [id,label,again,back] of [[66,'Kana',28,36],[67,'Kanji N5',47,16],[68,'Partikel',39,12],[69,'Kanji N4',30,13]]) {
+    const p=screen(id,'Ringkasan — '+label,true);
+    heading(p,L.SUMMARY_TITLE,null,null,true);
+    const g=group(p,'Hasil sesi',0,104,390,292,'band');
+    train(g,114,18,true);
+    mid(g,id===69?'16 dari 16 benar':'10 dari 10 benar',132,32,front,700);
+    mid(g,'4 menit.',200,16,soft,500);
+    button(p,id===68?L.SUMMARY_AGAIN_PARTICLE:L.SUMMARY_AGAIN_GROUP,594,again,'outline');
+    dock(p,L.SUMMARY_BACK_BROWSE,back,L.SUMMARY_HOME,1);
+  }
+  // Component masters live on the boards, outside the mobile flows.
+  function board(name,title,subtitle) {
+    const p=group(null,name,0,0,1120,900,'bg');
+    boards.push(p);
+    const bar=group(p,'Judul papan',0,0,1120,146,'band');
+    text(bar,title,44,32,856,34,front,700);
+    text(bar,subtitle,44,92,966,17,soft);
+    right(bar,'Kotodama  /  v'+L.APP_VERSION,47,16,front,600,44,240);
+    return p;
+  }
+  {
+    const p=board('DS-01 Tokens & Typography','Indigo Ink','Warna dan tipografi untuk latihan dalam dua kondisi cahaya.');
+    const keys=['bg','surface','alt','ink','muted','border','primary','accent-text','band','indicator','ok-text','err-text'];
+    for(const [i,mode] of ['washi','dusk'].entries()) {
+      const g=group(p,'Palet '+mode,44+i*526,184,506,380,'surface',16);
+      g.mode=mode;
+      text(g,i?'Indigo Gelap':'Indigo Terang',24,20,420,22,'ink',700);
+      keys.forEach((token,j)=>{
+        const x=24+(j%4)*116,y=72+Math.floor(j/4)*100;
+        group(g,token,x,y,104,36,token,6,'line-strong');
+        text(g,token,x,y+42,113,14,'ink',600);
+        text(g,data[mode][token],x,y+64,113,13,'muted');
+      });
+    }
+    text(p,'Font sistem',44,610,450,23,'ink',700);
+    text(p,'Roboto di Android. Huruf Jepang mengikuti font perangkat.',44,656,800,16,'muted');
+    text(p,'先生',44,716,220,74,'ink',600);
+    text(p,'せんせい',50,698,192,17,blue,500);
+    text(p,'Judul layar',320,712,300,22,'ink',700);
+    text(p,'Tombol dan baris',320,766,300,16,blue,700);
+    text(p,'Isi dan arti kartu',320,814,300,15);
+    text(p,'20 px  /  medium',688,718,300,16,'muted');
+    text(p,'16 px  /  tebal',688,767,300,16,'muted');
+    text(p,'16 px  /  normal',688,813,300,16,'muted');
+  }
+  {
+    const p=board('DS-02 Icons & Safe Layout','Ikon dan area sentuh','Area atas 48 px, area bawah 34 px. Setiap tombol punya bidang sentuh minimal 48 × 48 px.');
+    const icons=Object.keys(data.icons);
+    icons.forEach((k,i)=>{
+      const x=44+i%4*164,y=190+Math.floor(i/4)*80;
+      icon(p,k,x,y,24,blue);
+      text(p,k,x,y+40,154,14,'muted',500);
+    });
+    const g=group(p,'Anatomi layar',744,186,276,610,'surface',16,'line-strong');
+    [[0,36,'Area atas · 48','alt'],[36,44,'Judul · 56','learn-bg'],[80,454,'Konten · 638','surface'],
+      [534,52,'Menu · 68','learn-bg'],[586,24,'Area bawah · 34','alt']].forEach(([y,h,name,c])=>{
+        rect(g,name,0,y,276,h,c);
+        mid(g,name,y+(h-19)/2,14,blue,600);
+      });
+    text(p,'390 × 844 px',746,816,308,19,'ink',600);
+    rect(p,'Ikon aplikasi',44,716,100,100,'primary',24);
+    mid(p,'あ',728,56,front,600,44,100);
+    text(p,'Ikon aplikasi',176,730,476,20,'ink',700);
+    text(p,'Huruf あ putih pada dasar indigo.',176,774,494,16,'muted');
+  }
+  {
+    const p=board('DS-03 Components','Kontrol dan navigasi','Komponen utama untuk tab, suara, jawaban, pilihan tunggal, dan tindakan sesi.');
+    const masters=new Map();
+    function collect(n) {
+      if(n.master&&!masters.has(n.master))masters.set(n.master,n);
+      n.children?.forEach(collect);
+    }
+    Object.values(screens).forEach(collect);
+    const strip=group(p,'Empat tab',44,198,416,214,'surface',14);
+    text(strip,'Menu bawah',16,18,372,19,'ink',700);
+    [true,false].forEach((active,j)=>tabs.forEach((id,i)=>{
+      const key='Tab '+[L.NAV_HOME,L.NAV_BROWSE,L.NAV_PROGRESS,L.NAV_SETTINGS][i]+(active?' aktif':'');
+      strip.children.push({...masters.get(key),name:key,x:16+96*i,y:58+72*j,component:true});
+    }));
+    const s=group(p,'Tindakan',44,444,416,382,'surface',14);
+    text(s,'Tindakan',20,24,336,19,'ink',700);
+    button(s,L.HOME_START_DRILL,80);
+    button(s,L.DETAIL_MARK_KNOWN,156,25,'outline');
+    button(s,L.DRILL_UNKNOWN,230,24,'link');
+    s.children.push({...masters.get('Suara'),component:true,x:20,y:308});
+    group(s,'Latar invers',196,292,168,76,'band',14);
+    listen(s,228,308,'行く',true);
+    s.children.at(-1).component=true;
+    const c=group(p,'Pilihan',510,198,566,628,'surface',14);
+    text(c,'Pilihan',24,18,450,19,'ink',700);
+    segments(c,24,70,518,[L.SETTINGS_THEME_AUTO,L.SETTINGS_THEME_WASHI,L.SETTINGS_THEME_DUSK],'theme',0);
+    toggle(c,146,L.SETTINGS_AUTO_TTS,'auto',true);
+    toggle(c,198,L.SETTINGS_NOTIF_ENABLE,'notify',false);
+    text(c,'Status jawaban',24,290,440,19,'ink',700);
+    [L.DRILL_CORRECT,L.DRILL_WRONG,L.FEEDBACK_UNKNOWN_TITLE].forEach((title,i)=>{
+      const g=group(c,title,24,350+i*82,518,66,['ok-bg','err-bg','learn-bg'][i],10);
+      if(i<2) icon(g,i?'XCircle':'CheckCircle',20,21,24,i?bad:good);
+      text(g,title,62,20,370,18,[good,bad,blue][i],700);
+    });
+  }
+  {
+    const p=board('DS-04 Papan Stasiun','Papan stasiun','Jalur ujian menunjukkan posisi. Pita pada kanji menghubungkan dua kartu di sisi kiri dan kanan.');
+    const rail=group(p,'Jalur',44,194,390,192,'surface',16);
+    homeRoute(rail,false).y=5;
+    const sample=screens[13].children.find(n=>n.name==='Papan kanji');
+    p.children.push({...sample,x:64,y:418});
+    text(p,'Posisi dalam sesi',44,736,380,19,'ink',700);
+    const toolSample=group(p,'Contoh posisi',44,748,390,108);
+    tool(toolSample);
+    const art=group(p,'Ilustrasi',484,194,592,634,'surface',16);
+    text(art,'Pengantar dan paket data',28,28,536,19,'ink',700);
+    sign(art,145,86);
+    line(art,304,28);
+    text(art,'Beban hari ini dan akhir sesi',28,338,530,19,'ink',700);
+    const scene=group(art,'Papan hari ini',101,378,390,176,'band');
+    skyline(scene);
+    mid(art,'Garis, jendela, pintu, roda, dan rel tetap bisa diedit.',568,16,'muted',400);
+  }
+  return {screens,boards,library,outcomes};
+}
+if (typeof module!=='undefined') module.exports=createBoards;
+
+</script>
+<script>
+/* Offline playback. Never writes to the app, disk or network. */
+'use strict';
+const el=id=>document.getElementById(id);
+const phone=el('phone'), stage=el('stage'), scroller=el('scroll'), dock=el('dock');
+const wide=matchMedia('(min-width:600px) and (max-height:540px) and (orientation:landscape)');
+const progressWide=matchMedia('(min-width:540px) and (max-height:540px) and (orientation:landscape), (min-width:600px) and (pointer:coarse)');
+const progressTall=matchMedia('(min-width:600px) and (min-height:680px) and (pointer:coarse)');
+const narrow=matchMedia('(max-width:760px), '+wide.media), dark=matchMedia('(prefers-color-scheme:dark)');
+const state={theme:0}, trace=[], known=new Set(), notes=new Map();
+const entries=createBoards(fixtures);
+const playlist=['あそこ','行く','学校','先生','待つ'];
+const extra={22:15,7:42,42:43,43:42};
+const drills=[2,28,30,39,47,86,92];
+const feedback=[3,23,24,34,35];
+const daily=[17,2,...feedback,4,19];
+const deck={
+  '行く':['帰る','行く','来る','歩く'],
+  '駅':['学校','朝','駅','足'],
+  '先生':['先生','学生','図書館','学校']
+};
+function startRun(first,review=false,where=2,kind="daily"){
+  trace.length=0;
+  state.run={kind,first,queue:[...first],at:0,missed:[],review,start:Date.now(),options:deck[first[0]]};
+  delete state.result;
+  if(kind==='daily')delete state.paused;
+  openScreen(where,true);
+}
+function answer(index){
+  const run=state.run;
+  const key=run.queue[run.at];
+  const other=run.options[index]||null;
+  run.choice=index;
+  if(other!==key&&run.at<run.first.length){
+    run.missed.push([key,other]);
+    run.queue.push(key);
+  }
+  const dest=other===key?23:!other?24:[34,3,3,35][index];
+  openScreen(dest,true);
+}
+function advance(){
+  const run=state.run;
+  if(run.at+1<run.queue.length){
+    run.at++;
+    run.options=deck[run.queue[run.at]];
+    delete run.choice;
+    return openScreen(2,true);
+  }
+  state.result={kind:run.kind,count:run.first.length,missed:run.missed,review:run.review,
+    minutes:Math.max(1,Math.round((Date.now()-run.start)/60000))};
+  if(run.kind==='daily'||state.completed)state.completed=(state.completed||0)+run.queue.length;
+  delete state.run;
+  trace.length=0;
+  openScreen(state.result.missed.length?4:19,true);
+}
+let id=1, palette, timeout, graph, note, field, noteCount;
+const word=()=>state.word||'先生';
+const pct=(x,w)=>100*x/w+'%';
+const color=key=>palette[key]||key||'transparent';
+
+function notify(message) {
+  clearTimeout(timeout);
+  el('notice').textContent=message;
+  timeout=setTimeout(()=>el('notice').textContent='',3100);
+}
+function speak(term){
+  const synth=window.speechSynthesis;
+  const voice=synth?.getVoices().find(v=>v.localService&&/^ja\b/.test(v.lang));
+  if(!voice)return notify('Suara Jepang luring belum tersedia di peramban ini.');
+  synth.cancel();
+  const utterance=new SpeechSynthesisUtterance(term);
+  Object.assign(utterance,{lang:'ja-JP',voice,rate:.88});
+  synth.speak(utterance);
+}
+function openScreen(next,replace=false) {
+  if(!entries.screens[next])return;
+  if(!replace&&next!==id)trace.push(id);
+  if(next!==10&&state.playing) {
+    state.playing=false;
+    window.speechSynthesis?.cancel();
+  }
+  const wasWide=wideProgress(id);
+  id=Number(next);
+  if(narrow.matches||wideProgress(id))el('tools').open=false;
+  else if(wasWide)el('tools').open=true;
+  notify('');
+  render();
+}
+let progressReturnOffset;
+function goBack(fallback=1){
+  const fromCheck=quickCheck(id);
+  const trigger=[123,124,125].includes(id)?'more-practice':
+    fromCheck?(id>=132?'particles':'pairs'):id===26?'quit':field?'note:'+note:null;
+  openScreen(trace.pop()||fallback,true);
+  if(!trigger)return;
+  const button=phone.querySelector('[data-action="'+CSS.escape(trigger)+'"]');
+  if(fromCheck&&button&&id===15&&progressReturnOffset!==undefined){
+    // Restore the tapped row, even if the layout changed while answering.
+    const offset=Math.max(0,Math.min(progressReturnOffset,scroller.clientHeight-button.offsetHeight));
+    scroller.scrollTop+=button.getBoundingClientRect().top-scroller.getBoundingClientRect().top-offset;
+    button.focus({preventScroll:true});
+  }else button?.focus();
+  if(fromCheck)progressReturnOffset=undefined;
+}
+function rotate(list,current,delta){
+  return list[(list.indexOf(current)+Number(delta)+list.length)%list.length];
+}
+function act(n){
+  const [a,k,v]=n.action.split(':');
+  if(a==='stats'){
+    state.statsOpen=el('statistics').hidden;
+    const toggle=phone.querySelector('[data-action="stats"]');
+    toggle.setAttribute('aria-expanded',String(state.statsOpen));
+    el('statistics').hidden=!state.statsOpen;
+    if(state.statsOpen)scroller.scrollTop+=toggle.getBoundingClientRect().top-scroller.getBoundingClientRect().top;
+    return;
+  }
+  if(id===15&&(a==='particles'||a==='pairs')){
+    if(a==='particles')state.statsOpen=true;
+    const button=phone.querySelector('[data-action="'+a+'"]');
+    progressReturnOffset=button.getBoundingClientRect().top-scroller.getBoundingClientRect().top;
+  }
+  if(quickCheck(id)){
+    if(a==='back'||n.to===15)return goBack(15);
+    return openScreen(n.to,true);
+  }
+  if(a==='weak')return startRun(['行く','先生'],true,2,'weak');
+  if(a==='bonus'){
+    startRun(Object.keys(deck),false,17);
+    return notify('Contoh tiga kartu. Kuota tambahan hanya berlaku di aplikasi.');
+  }
+  if(a==='start'&&n.to===17)return startRun(Object.keys(deck),false,17);
+  if(a==='resume'){
+    if(!state.paused)return startRun(Object.keys(deck));
+    const frozen=state.paused;
+    state.run=frozen.run;
+    delete state.paused;
+    trace.length=0;
+    return openScreen(frozen.id,true);
+  }
+  if(a==='go'&&n.to===2&&id===17&&!state.run)return startRun(Object.keys(deck));
+  if((a==='answer'||a==='unknown')&&k==='2'){
+    if(!state.run)state.run={kind:'daily',first:Object.keys(deck),queue:Object.keys(deck),at:0,missed:[],review:false,start:Date.now(),options:deck['行く']};
+    return answer(a==='unknown'?-1:Number(v));
+  }
+  if(a==='advance'&&state.run&&feedback.includes(id))return advance();
+  switch(a){
+    case 'back': case 'return': return goBack(n.to);
+    case 'exit': {
+      const origin=trace.at(-1)||2;
+      state.paused={id:origin,run:state.run};
+      delete state.run;
+      trace.length=0;
+      return openScreen(76,true);
+    }
+    case 'filter': delete state.query; break;
+    case 'word': state.word=k;return openScreen(6);
+    case 'symbol': state.symbol=k;return openScreen(13);
+    case 'step': state.word=rotate(entries.library,word(),k);return openScreen(6,true);
+    case 'note': state.noteTerm=k;return openScreen(27);
+    case 'save': {
+      if(!field.value.trim())return field.focus();
+      notes.set(note,field.value.trim());
+      if(id===46){if(trace.at(-1)===31)trace.pop();goBack(6);}
+      else goBack(n.to);
+      return notify('Cerita untuk '+note+' tersimpan di tab ini.');
+    }
+    case 'known':
+      if(known.has(word()))known.delete(word());else known.add(word());
+      return goBack(6);
+    case 'set':
+      if(['script','group','level'].includes(k)&&v!=='0')return notify('Contoh ini memakai Hiragana Dasar dan target N5.');
+      state[k]=Number(v);
+      return render(true,n.action);
+    case 'toggle': state[k]=!n.pressed;return render(true,n.action);
+    case 'speak':return speak(n.action.slice(6));
+    case 'play':
+      state.playing=!state.playing;
+      if(state.playing)speak(state.playWord||playlist[0]);else window.speechSynthesis?.cancel();
+      return render(true,n.action);
+    case 'track':
+      state.playWord=rotate(playlist,state.playWord||playlist[0],k);
+      speak(state.playWord);
+      return render(true,n.action);
+    case 'kana': if(!n.to)return speak(k);break;
+    case 'mnemonic': {
+      const card=fixtures.kanji.find(x=>x.term===(id===41?'一':state.symbol||'待'));
+      return notify(card.mnemonic||'Tidak ada catatan di contoh kartu ini.');
+    }
+    case 'guide':return speak('わ');
+    case 'free':
+      if(n.to===2)startRun(Object.keys(deck),true,2,'free');
+      else openScreen(n.to);
+      return notify('Contoh latihan. Jumlah dan audio sesi lengkap tersedia di aplikasi.');
+    case 'day': case 'clear':
+      goBack(n.to);
+      return notify('Pratinjau target selesai. Tanggal contoh tetap 4 Juli 2027.');
+    case 'key':return notify('Gunakan aplikasi untuk mengatur kunci. Jangan masukkan data pribadi di sini.');
+    case 'export': case 'backup': case 'import': case 'file':return notify('Simulasi saja. Tidak ada file atau data yang diubah.');
+    case 'lessons':return openScreen(5);
+    case 'retry':return startRun(state.result?.missed.length?state.result.missed.map(row=>row[0]):['行く','駅'],true,2,state.result?.kind);
+    case 'go':
+      if(n.to===77&&['free','weak'].includes(state.result?.kind)){trace.length=0;return openScreen(state.paused?76:state.completed?77:1,true);}
+      if(n.current!==undefined||[1,77].includes(n.to)){trace.length=0;return openScreen(n.to===1?(state.paused?76:state.completed?77:1):n.to,true);}
+      break;
+  }
+  if(n.to)return openScreen(n.to);
+  notify(n.name+' hanya ditampilkan sebagai contoh.');
+}
+
+let layoutWidth;
+function node(n,parent,inert=false) {
+  const active=n.action&&!inert;
+  const editor=active&&['editor','search'].includes(n.action);
+  const b=document.createElement(active&&!editor?'button':'span');
+  b.className='layer '+n.type;
+  let x=n.x,w=n.w;
+  if(active&&w<60&&!/^(day:|filter)/.test(n.action)){
+    const min=48*390/layoutWidth;
+    if(w<min){x=Math.max(0,Math.min(parent.w-min,x+(w-min)/2));w=min;}
+  }
+  if(n.action==='filter'&&phone.clientWidth<375){
+    const i=[5,36,16,11,12,37].indexOf(n.to);
+    x=8+[0,63,122,181,253,312][i]; w=[63,59,59,72,59,62][i];
+  }
+  const height=n.type==='circle'&&!phone.classList.contains('home')?n.h*layoutWidth/390:n.h;
+  Object.assign(b.style,{left:pct(x,parent.w),top:n.y+(n.h-height)/2+'px',width:pct(w,parent.w),height:height+'px',
+    borderRadius:n.type==='circle'?'50%':(n.radius||0)+'px',color:color(n.color||'ink'),
+    backgroundColor:color(n.fill)});
+  if(n.type==='circle'&&parent.part==='stops'){
+    Object.assign(b.style,{top:'50%',height:'auto',aspectRatio:'1',transform:'translateY(-50%)'});
+  }
+  if(n.stroke)b.style.boxShadow='inset 0 0 0 1px '+color(n.stroke);
+  if(n.inert||n.name==='Sistem'){b.inert=true;b.setAttribute('aria-hidden','true');}
+  if(n.dismiss)b.onclick=()=>goBack(n.dismiss);
+  if(n.dialog){
+    b.setAttribute('role','dialog');
+    b.setAttribute('aria-modal','true');
+    b.setAttribute('aria-label',n.name);
+  }
+  if(active&&!editor) {
+    b.type='button';
+    b.dataset.action=n.action;
+    if(n.action.startsWith('note:')&&n.w===parent.w&&n.h===parent.h)b.style.borderRadius='inherit';
+    b.setAttribute('aria-label',n.name);
+    if(/^(answer|check):/.test(n.action)&&/^[ぁ-ヿ一-龯]+$/.test(n.name))b.lang='ja';
+    if(n.fill==='primary'||parent.fill==='band')b.classList.add('on-ink');
+    if(n.current)b.setAttribute('aria-current','page');
+    if(n.pressed!==undefined)b.setAttribute('aria-pressed',String(n.pressed));
+    b.disabled=!!n.disabled;
+    b.onclick=()=>act(n);
+  }
+  if(n.name==='Kereta komuter')b.classList.add('train');
+  if(n.type==='text'){
+    b.textContent=n.value;
+    if(n.jp)b.lang='ja';
+    const size=parent.homeAction?n.size:Math.max(12,n.size*Math.min(1,layoutWidth/390));
+    Object.assign(b.style,{fontSize:size+'px',fontWeight:n.weight,textAlign:n.align,lineHeight:n.height+'px',
+      transformOrigin:n.align+' center'});
+    if(n.value==='0/360'&&!inert)noteCount=b;
+  } else if(n.type==='art'){
+    b.style.backgroundColor='transparent';
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 '+n.w+' '+n.h);
+    svg.setAttribute('preserveAspectRatio','none');
+    svg.setAttribute('aria-hidden','true');
+    const art=document.createElementNS(svg.namespaceURI,'path');
+    art.setAttribute('fill',color(n.fill));
+    art.setAttribute('d',n.d);
+    svg.append(art);b.append(svg);
+  } else if(n.type==='icon'){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    const path=document.createElementNS(svg.namespaceURI,'path');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    for(const [key,value] of Object.entries({d:fixtures.icons[n.name],fill:n.name==='Play'?'currentColor':'none',
+      stroke:'currentColor','stroke-width':'1.8','stroke-linejoin':'round','stroke-linecap':'round'}))path.setAttribute(key,value);
+    svg.append(path);b.append(svg);
+  }
+  // Let home copy take intrinsic space. The drawing keeps its own coordinate system.
+  if(n.part&&(phone.classList.contains('home')||phone.classList.contains('progress'))){
+    b.dataset.part=n.part;
+    for(const key of ['left','top','width','height','lineHeight','fontSize'])b.style[key]='';
+    // Align station labels with their native track coordinates at every width.
+    if(n.part==='stop'){
+      b.style.left=pct(n.x,parent.w);
+      b.style.width=pct(n.w,parent.w);
+    }
+    if(n.part==='skyline')b.setAttribute('aria-hidden','true');
+    if(n.part==='practice'){b.setAttribute('aria-haspopup','dialog');}
+  }
+  if((id===15||quickCheck(id))&&(n.flow||parent.flow)&&parent.flow!=='heat'){
+    b.dataset.flow=n.flow||n.type;
+    for(const key of ['left','top','width','height','lineHeight','fontSize'])b.style[key]='';
+    if(n.type==='text')b.style.fontSize=n.size/16+'rem';
+    if(n.fraction!==undefined){
+      b.style.setProperty('--bar',n.h+'px');
+      b.style.setProperty('--fraction',n.fraction);
+    }
+    if(n.name==='Kereta komuter'||n.flow==='heat'){
+      b.style.aspectRatio=n.w+'/'+n.h;
+      b.setAttribute('aria-hidden','true');
+    }
+    if(n.action)b.setAttribute('aria-label',[n.name,...n.children.filter(c=>c.value&&!n.name.includes(c.value)).map(c=>c.value)].join('. '));
+    if(n.flow==='bar'||n.flow==='score'){
+      b.setAttribute('role','group');
+      b.setAttribute('aria-label',n.name);
+    }
+    if(n.type==='text'&&parent.flow==='check-heading'){
+      b.setAttribute('role','heading');
+      b.setAttribute('aria-level','1');
+      b.id='check-title';
+    }
+    if(n.type==='text'&&parent.children[0]===n&&['destination','forecast','particles','activity'].includes(parent.flow)){
+      b.setAttribute('role','heading');
+      b.setAttribute('aria-level',parent.flow==='destination'?'1':'2');
+    }
+  }
+  for(const child of n.children||[]){
+    if(editor&&child.type==='text')continue;
+    const item=node(child,n,inert||n.inert);
+    if(id===15&&(n.flow==='heat'||n.name==='Kereta komuter'&&parent.flow==='destination')){
+      item.style.top=pct(child.y,n.h);
+      item.style.height=pct(child.h,n.h);
+    }
+    b.append(item);
+  }
+  if(editor){
+    const search=n.action==='search';
+    const input=document.createElement(search?'input':'textarea');
+    input.className='field';
+    input.maxLength=search?64:360;
+    input.placeholder=search?n.name:n.children[0].value.replace('\n',' ');
+    input.setAttribute('aria-label',n.name);
+    if(search){
+      input.type='search';
+      input.value=state.query||'';
+      input.oninput=e=>{
+        if(e.isComposing)return;
+        state.query=input.value;
+        const pos=input.selectionStart;
+        if(id!==5){trace.push(id);id=5;}
+        render(true);
+        const fresh=phone.querySelector('input');
+        fresh.focus({preventScroll:true});fresh.setSelectionRange(pos,pos);
+      };
+      input.onkeydown=e=>{if(e.key==='Enter')input.blur();};
+    }else{
+      field=input;
+      input.value=notes.get(note)||'';
+      input.setAttribute('aria-label',n.name+' · '+note);
+      input.oninput=()=>{
+        if(noteCount)noteCount.textContent=input.value.length+'/360';
+        const save=phone.querySelector('[data-action="save"]');
+        if(save)save.disabled=!input.value.trim();
+      };
+    }
+    b.append(input);
+  }
+  return b;
+}
+function quickCheck(id){return id>=126&&id<=134;}
+function wideProgress(id){return (id===15||quickCheck(id))&&progressWide.matches;}
+// Keep the editable board's text and actions. Let content determine the
+// height of the question and give the answer grid its own space to the right.
+function mountCheck(page,footer){
+  const find=name=>page.children.find(n=>n.name===name);
+  const part=(n,flow,parent=page)=>node({...n,flow},parent);
+  if(!narrow.matches&&!progressWide.matches){
+    const status=node(find('Sistem'),page);
+    status.style.position='relative';
+    stage.append(status);
+  }
+  const context=document.createElement('div'),controls=document.createElement('div');
+  context.className='check-context';
+  controls.className='check-controls';
+  context.append(part(find('Judul'),'check-heading'));
+  if(footer){
+    const panel=find('Pembahasan');
+    const [label,word,meaning]=panel.children;
+    const card=part({...panel,children:[label,word]},'check-card');
+    const explanation=part(meaning,'check-meaning',panel);
+    if(progressWide.matches)controls.append(explanation);
+    else card.append(explanation);
+    context.append(card);
+    const next=part(footer.children.find(n=>n.action),'check-next',footer);
+    (progressWide.matches?controls:dock).append(next);
+  }else{
+    const panel=find('Soal');
+    const children=[...panel.children].sort((a,b)=>a.y-b.y);
+    context.append(part({...panel,children},'check-card'));
+    for(const n of page.children.filter(c=>c.action)){
+      controls.append(part(n,n.action==='check:?'?'check-skip':'check-choice'));
+    }
+  }
+  controls.classList.toggle('review',Boolean(footer));
+  const card=context.querySelector('[data-flow="check-card"]');
+  card.id='check-content';
+  const meaning=controls.querySelector('[data-flow="check-meaning"]');
+  if(meaning)meaning.id='check-explanation';
+  scroller.setAttribute('role','group');
+  scroller.setAttribute('aria-labelledby','check-title');
+  scroller.setAttribute('aria-describedby',meaning?'check-content check-explanation':'check-content');
+  stage.append(context,controls);
+}
+function mountProgress(page,nav){
+  if(!narrow.matches&&!progressWide.matches){
+    const status=node(page.children.find(c=>c.name==='Sistem'),page);
+    status.style.position='relative';
+    stage.append(status);
+  }
+  const top=document.createElement('div'),bottom=document.createElement('div');
+  top.className='progress-top';
+  const overview=document.createElement('div'),actions=document.createElement('div');
+  overview.className='progress-overview';
+  actions.className='progress-actions';
+  top.append(overview,actions);
+  bottom.id='statistics';
+  bottom.hidden=!(state.statsOpen??progressTall.matches);
+  bottom.setAttribute('role','region');
+  bottom.setAttribute('aria-label','Statistik latihan');
+  for(const n of page.children.filter(c=>c.flow)){
+    const item=node(n,page);
+    if(n.flow==='mastery'){
+      const table=document.createElement('div');
+      table.setAttribute('role','table');
+      table.setAttribute('aria-label',n.name);
+      const rows=item.querySelectorAll('[data-flow="subject"]');
+      rows.forEach((row,i)=>{
+        row.setAttribute('role','row');
+        for(const cell of row.querySelectorAll('.text')){
+          cell.setAttribute('role',!i?'columnheader':cell===row.querySelector('.text')?'rowheader':'cell');
+        }
+        table.append(row);
+      });
+      item.prepend(table);
+    }
+    (n.action?actions:overview).append(item);
+  }
+  const toggle=top.querySelector('[data-action="stats"]');
+  toggle.setAttribute('aria-expanded',String(!bottom.hidden));
+  toggle.setAttribute('aria-controls',bottom.id);
+  const details=graph.screens[22];
+  for(const n of details.children.filter(c=>c.flow))bottom.append(node(n,details));
+  stage.append(top,bottom);
+  mountTabs(page,nav,false);
+}
+function mountTabs(page,nav,behind){
+  const tabs=node({...nav,part:'tabs',children:nav.children.filter(n=>n.action).map(n=>({
+    ...n,part:'tab',children:n.children.map(c=>({...c,part:'tab-'+c.type}))
+  }))},page,behind);
+  tabs.setAttribute('role','navigation');
+  tabs.setAttribute('aria-label',nav.name);
+  dock.append(tabs);
+}
+// Reflow the editable board's content without changing its destinations.
+function mountHome(page,menu){
+  const behind=Boolean(menu);
+  const board=menu?graph.screens[menu.dismiss]:page;
+  const part=(n,key,parent=board)=>node({...n,part:key},parent,behind);
+  const find=name=>board.children.find(n=>n.name===name);
+  const day=board.children.find(n=>n.part==='day');
+  if(!narrow.matches)stage.append(part(find('Sistem'),'clock'));
+  const banner=node(day,board,behind);
+  stage.append(banner);
+  const route=board.children.find(n=>n.part==='route');
+  const track=node(route,board,behind);
+  (wide.matches?dock:stage).append(track);
+  dock.append(node(board.children.find(n=>n.part==='practice'),board,behind));
+  const launch=find('Mulai sesi').children[0];
+  const primary=part({...launch,children:launch.children.map(n=>({...n,part:n.type==='text'?'action-label':'action-arrow'}))},'primary');
+  dock.append(primary);
+  const nav=find('Navigasi utama');
+  mountTabs(board,nav,behind);
+  banner.style.setProperty('--ratio',banner.clientWidth/day.w);
+  if(!menu)return;
+
+  const overlay=document.createElement('div');
+  overlay.id='practice-menu';
+  overlay.style.backgroundColor=menu.fill;
+  overlay.onclick=e=>{if(e.target===overlay)goBack(menu.dismiss);};
+  const sheet=page.children.find(n=>n.dialog);
+  const dialog=node({...sheet,radius:0,part:'sheet',children:[]},page);
+  dialog.style.borderRadius='';
+  const heading=document.createElement('div');
+  heading.className='sheet-heading';
+  const list=document.createElement('div');
+  list.className='sheet-list';
+  for(const n of sheet.children){
+    if(n.type==='text')heading.append(node({...n,part:'sheet-title'},sheet));
+    else if(n.action==='return')heading.append(node({...n,part:'close'},sheet));
+    else if(n.action){
+      const children=n.children.filter(c=>c.type!=='rect').map(c=>({...c,
+        part:c.type==='icon'?(c.name==='ChevronRight'?'chevron':'symbol'):
+          c.value===n.name?'choice-title':'choice-detail'}));
+      const item=node({...n,part:'choice',children},sheet);
+      const detail=item.querySelector('[data-part=choice-detail]');
+      if(detail)item.setAttribute('aria-description',detail.textContent);
+      list.append(item);
+    }
+  }
+  dialog.append(heading,list);
+  overlay.append(dialog);
+  phone.append(overlay);
+}
+
+// Interpolate vertical spacing without reducing the touch targets.
+function fitPanel(panel,ratio,height,positions){
+  const fit=(full,small)=>Math.round(full+(small-full)*ratio);
+  panel.h=fit(panel.h,height);
+  for(const child of panel.children){
+    if(positions[child.y]!==undefined)child.y=fit(child.y,positions[child.y]);
+  }
+}
+function fitDetail(panel,ratio){
+  if(panel.name===fixtures.labels.DETAIL_USER_NOTE_EYEBROW){
+    fitPanel(panel,ratio,72,{});
+    const row=panel.children[0];
+    const dy=Math.round((row.h-panel.h)/2);
+    row.h=panel.h;
+    for(const c of row.children)c.y-=dy;
+  }else{
+    // Leave a full line for the reading above the Japanese example.
+    fitPanel(panel,ratio,100,{15:5,34:24,54:42,89:74});
+  }
+}
+function fitIntro(panel,ratio,height,termY,size){
+  fitPanel(panel,ratio,height,{65:termY,178:height-38,192:height-29});
+  const term=panel.children.find(c=>c.size===72);
+  term.size=Math.round(72+(size-72)*ratio);
+  term.height=term.h=Math.ceil(term.size*1.32);
+}
+// Reuse the same nodes in landscape so rotation never restarts a session.
+function mountSession(page,footer){
+  const left=document.createElement('div'),right=document.createElement('div');
+  left.className='session-context';
+  right.className='session-detail';
+  stage.append(left,right);
+  const pane=(n,where)=>{
+    const element=node(n,page);
+    element.style.left=element.style.top='';
+    element.style.position='relative';
+    element.style.flexShrink='0';
+    where.append(element);
+    return element;
+  };
+  const question=page.id===2;
+  const summary=page.id===4||page.id===19;
+  const intro=page.id===17;
+  const room=left.clientHeight-parseFloat(getComputedStyle(left).paddingBottom);
+  const compact=(normal,min)=>Math.min(1,Math.max(0,(normal-room)/(normal-min)));
+  if(intro||feedback.includes(page.id))right.classList.add('lesson');
+  if(question)right.classList.add('answers');
+  if(summary)left.classList.add('score');
+  for(const n of page.children){
+    if(n===footer||n.y<48||n.name==='Sistem')continue;
+    if(question&&n.action){
+      const choice=pane(n,right);
+      choice.classList.add(n.action.startsWith('unknown')?'skip':'answer');
+      continue;
+    }
+    // Each board has a different semantic split between task and detail.
+    const leading=summary?n.name==='Judul'||n.name==='Hasil sesi'||n.name==='Kemajuan':
+      intro?n.y<=354:n.y<=208;
+    // Fit the comparison and progress card above the lower edge on short phones.
+    if(intro&&n.y===112){
+      fitIntro(n,compact(406,268),136,43,42);
+    }else if(intro&&n.y===354){
+      fitPanel(n,compact(406,268),60,{15:4,14:3,51:30,66:35,63:33});
+    }else if(!leading&&(intro||feedback.includes(page.id))){
+      fitDetail(n,compact(306,260));
+    }else if(n.name==='Hasil jawaban'){
+      fitPanel(n,compact(284,268),80,{25:23,29:27,14:9,17:12,45:39});
+    }
+    if(n.name==='Perbandingan'||n.name==='Kartu yang diingat'){
+      const positions=n.name==='Perbandingan'
+        ? {15:4,45:23,100:66,144:92}
+        : {20:0,22:8,94:60,126:84,114:68};
+      const ratio=compact(346,276);
+      n.h-=70*ratio;
+      for(const c of n.children){
+        if(c.name==='Pemisah')c.h-=70*ratio;
+        else if(positions[c.y]!==undefined)c.y+=(positions[c.y]-c.y)*ratio;
+      }
+    }
+    const element=pane(n,leading?left:right);
+    if(n.type==='text')element.classList.add('session-note');
+    if(n.name==='Kemajuan')element.classList.add('gain');
+  }
+  if(footer){
+    const bar=document.createElement('div');
+    bar.className='session-actions';
+    for(const action of footer.children.filter(n=>n.action))pane(action,bar);
+    stage.append(bar);
+  }
+}
+
+// Keep the example and note action together on compact portrait phones.
+function fitLesson(p,available){
+  const intro=p.id===17;
+  const limit=intro?652:596;
+  const ratio=Math.min(1,Math.max(0,(limit+12-available)/(limit-(intro?500:478))));
+  if(!ratio)return;
+  const fit=(full,small)=>Math.round(full+(small-full)*ratio);
+  let end=104,previous=104;
+  for(const n of p.children){
+    if(n.y<104||n.name==='Aksi sesi')continue;
+    const top=n.y;
+    const gap=top-previous;
+    previous=top+n.h;
+    const resize=(height,positions)=>fitPanel(n,ratio,height,positions);
+    if(intro&&top===112){
+      fitIntro(n,ratio,164,50,52);
+    }else if(intro&&top===354){
+      resize(76,{15:8,14:8,51:37,66:46,63:45});
+    }else if(n.name==='Hasil jawaban'){
+      resize(72,{25:20,29:24,16:12,14:8,17:12,45:39});
+    }else if(n.name==='Perbandingan'){
+      resize(154,{15:10,45:34,100:82,144:119});
+      for(const c of n.children)if(c.name==='Pemisah')c.h=n.h-32;
+    }else if(n.name==='Kartu yang diingat'){
+      resize(154,{20:10,22:12,94:79,126:109,114:94});
+    }else{
+      fitDetail(n,ratio);
+    }
+    n.y=end+fit(gap,top===104?0:8);
+    end=n.y+n.h;
+  }
+  p.contentEnd=end+10;
+}
+
+function render(keep=false,focus){
+  const y=scroller.scrollTop;
+  const draft=keep&&field?field.value:null;
+  const focused=keep&&phone.contains(document.activeElement)?document.activeElement:null;
+  const night=state.theme===2||(!state.theme&&dark.matches);
+  palette=night?fixtures.dusk:fixtures.washi;
+  document.documentElement.style.colorScheme=night?'dark':'light';
+  for(const [key,val] of Object.entries(palette))document.documentElement.style.setProperty('--'+key,val);
+  if([74,75,83].includes(id))state.word=({74:'行く',75:'待つ',83:'駅'})[id];
+  state.known=known.has(word());
+  note=({70:'行く',71:'待',72:'待つ',73:'一',81:'行く',82:'待つ',85:'駅',46:word()})[id]||state.noteTerm||word();
+  const practiceMenu=[123,124,125].includes(id);
+  const home=practiceMenu||[1,76,77,78].includes(id);
+  phone.classList.toggle('home',home);
+  phone.classList.toggle('progress',id===15);
+  const check=quickCheck(id);
+  phone.classList.toggle('quick',check);
+  phone.classList.toggle('wide',home?wide.matches:wideProgress(id));
+  const split=wide.matches&&daily.includes(id);
+  phone.classList.toggle('split',split);
+  layoutWidth=split?phone.clientWidth/2:phone.clientWidth;
+  const oldMenu=el('practice-menu');
+  const menuOffset=oldMenu?.querySelector('.sheet-list').scrollTop||0;
+  oldMenu?.remove();
+  scroller.inert=dock.inert=el('tools').inert=practiceMenu;
+  graph=createBoards(fixtures,home?{...state,homeOnly:true}:state);
+  const p=graph.screens[id];
+  const modal=p.children.some(n=>n.dialog);
+  const footer=p.children.find(n=>['Navigasi utama','Aksi sesi'].includes(n.name));
+  const origin=trace.at(-1);
+  if(!practiceMenu&&modal&&origin&&!graph.screens[origin].children.some(n=>n.dialog)){
+    p.children[0].children=graph.screens[origin].children;
+  }
+  const session=daily.includes(id);
+  const small=home?narrow.matches:phone.clientHeight<795||session&&narrow.matches;
+  const hideStatus=small&&!modal?48:0;
+  const inset=parseFloat(getComputedStyle(phone).getPropertyValue('--gesture-inset'))||0;
+  const trim=session&&small&&footer?footer.h-(id===4?120:68)-Math.max(12,inset):small&&!modal?30:0;
+  if(!split&&(id===17||feedback.includes(id))){
+    fitLesson(p,phone.clientHeight-footer.h+trim+hideStatus-48);
+  }
+  if(id===33&&phone.clientWidth<345){
+    const cal=p.children.at(-1).children.find(n=>n.name==='Kalender');
+    cal.x=4;cal.w=382;
+    for(const n of cal.children){n.x*=382/350;n.w*=382/350;}
+  }
+  // Fit every answer and the skip action above the gesture area on short phones.
+  const shortfall=Math.min(1,Math.max(0,(758-phone.clientHeight)/162));
+  const shrink=(value,limit)=>Math.round(value-(value-limit)*shortfall);
+  if(shortfall&&(id===20||id===21)){
+    // Preserve a tappable strip of backdrop as well as the close button.
+    const sheet=p.children.find(n=>n.dialog);
+    const height=shrink(sheet.h,id===20?526:536);
+    sheet.y+=sheet.h-height;
+    sheet.h=height;
+    for(const n of sheet.children){
+      if(id===20&&n.action==='free')n.y=shrink(n.y,420);
+      if(id===21&&n.y>=212){
+        const offset=n.y>=464?78:n.y>=369?54:n.y>=318?42:20;
+        n.y=shrink(n.y,n.y-offset);
+      }
+    }
+  }
+  if(shortfall&&drills.includes(id)){
+    const particle=id===39,grid=![2,28,86,92].includes(id);
+    const q=p.children.find(n=>n.y===(particle?116:112));
+    q.h=shrink(q.h,176);
+    if(particle){
+      for(const n of q.children)n.y=shrink(n.y,n.y<40?12:n.y<80?40:n.y===108?78:n.y===128?96:n.y===149?117:136);
+    }else{
+      q.children.at(-1).y=shrink(222,143);
+      q.children.at(-3).y=shrink(200,136);
+      const prompt=q.children.at(-2);
+      prompt.y=shrink(prompt.y,prompt.size>=72?37:61);
+      if(prompt.size>=72){
+        prompt.size=shrink(prompt.size,62);
+        prompt.height=prompt.h=Math.ceil(prompt.size*1.32);
+      }
+    }
+    const options=p.children.filter(n=>n.y>=400);
+    options.slice(0,4).forEach((b,i)=>{
+      b.y=shrink(b.y,300+(grid?Math.floor(i/2)*134:i*67));
+      b.h=shrink(b.h,grid?122:59);
+      if(!grid)for(const n of b.children)n.y=Math.round((b.h-n.h)/2);
+    });
+    const skip=options.at(-1);
+    skip.y=shrink(skip.y,570);
+    p.h=skip.y+skip.h+38;
+  }
+  if(split&&(id===4||id===19)&&phone.clientHeight<336){
+    const result=p.children.find(n=>n.name==='Hasil sesi');
+    const progress=p.children.find(n=>n.name==='Kemajuan');
+    result.h=144;
+    result.children[0].y=2;
+    result.children[1].y=64;
+    result.children.at(-1).y=96;
+    progress.h=88;
+    for(const n of progress.children)n.y-=n.y>65?14:n.y>30?12:6;
+  }else if(!split&&shortfall&&id===4){
+    const result=p.children.find(n=>n.name==='Hasil sesi');
+    const progress=p.children.find(n=>n.name==='Kemajuan');
+    const list=p.children.find(n=>n.name===fixtures.labels.SUMMARY_MISSED_HEADER);
+    const message=p.children.find(n=>n.type==='text');
+    result.h=shrink(174,112);
+    result.children[0].y=shrink(12,2);
+    result.children[0].size=shrink(48,32);
+    result.children[0].height=result.children[0].h=shrink(64,42);
+    result.children[1].y=shrink(76,44);
+    result.children[2].y=shrink(12,0);
+    result.children.at(-1).y=shrink(115,80);
+    progress.y=shrink(258,212);
+    progress.h=shrink(114,80);
+    for(const n of progress.children)n.y=shrink(n.y,n.y>65?44:n.y>30?n.y-14:6);
+    list.y=shrink(384,296);
+    const rows=list.children.filter(n=>n.action);
+    if(rows.length===3){
+      const rowHeight=shrink(60,50);
+      const first=shrink(44,38);
+      list.children[0].y=shrink(12,8);
+      rows.forEach((row,i)=>{
+        row.y=first+i*rowHeight;
+        row.h=rowHeight;
+        for(const c of row.children)if(c.y)c.y-=Math.round((60-rowHeight)/2);
+      });
+      list.h=first+rowHeight*rows.length+2;
+    }
+    if(message)message.y=list.y+list.h+8;
+    p.contentEnd=(message?message.y+message.h:list.y+list.h)+8;
+  }
+  field=null;noteCount=null;
+  stage.replaceChildren();dock.replaceChildren();
+  for(const attr of ['role','aria-labelledby','aria-describedby'])scroller.removeAttribute(attr);
+  const extent=p.contentEnd||footer?.y||p.h;
+  const reflow=home||id===15||check;
+  stage.style.height=reflow?'auto':(extent-hideStatus-(footer?0:trim))+'px';
+  dock.style.height=reflow?'auto':(footer?footer.h-trim:0)+'px';
+  if(check){
+    mountCheck(p,footer);
+  }else if(id===15){
+    mountProgress(p,footer);
+  }else if(home){
+    const shade=practiceMenu?p.children.find(n=>n.dismiss):null;
+    const base=shade&&[1,76,77,78].includes(origin)?{...shade,dismiss:origin}:shade;
+    mountHome(p,base);
+    if(practiceMenu&&keep)el('practice-menu').querySelector('.sheet-list').scrollTop=menuOffset;
+  }else if(split){
+    stage.style.height='100%';
+    dock.style.height='0';
+    mountSession(p,footer);
+  }else for(const n of p.children){
+    if(n===footer)dock.append(node({...n,y:0},p));
+    else if(n.name!=='Sistem'||!hideStatus)stage.append(node({...n,y:n.y-hideStatus},p));
+  }
+  if(field){
+    if(draft!==null)field.value=draft;
+    field.oninput();
+  }
+  for(const row of phone.querySelectorAll('[data-action^="note:"]')){
+    const term=row.dataset.action.slice(5);
+    if(!notes.has(term))continue;
+    const copy=row.querySelectorAll('.text');
+    if(copy.length<3)continue;
+    copy[1].textContent=notes.get(term).replace(/\s+/g,' ');
+    copy[1].classList.add('note-preview');
+    copy[2].textContent=fixtures.labels.DETAIL_STORY_CHANGE;
+    row.setAttribute('aria-label',copy[2].textContent+' cerita untuk '+term);
+  }
+  for(const t of phone.querySelectorAll('.text:not([data-part],[data-flow],.note-preview)')){
+    if(t.scrollWidth>t.clientWidth+1)t.style.transform='scaleX('+t.clientWidth/t.scrollWidth+')';
+  }
+  scroller.scrollTop=keep||practiceMenu?y:modal?scroller.scrollHeight:0;
+  el('pick').value=id;
+  el('theme').selectedIndex=state.theme;
+  el('previous').disabled=!trace.length;
+  el('more').hidden=!extra[id];
+  if(extra[id])el('more').textContent='Lihat '+entries.screens[extra[id]].name.slice(3);
+  document.title=p.name+' · Kotodama';
+  phone.setAttribute('aria-label',p.name);
+  if(focused?.tagName==='TEXTAREA'&&field){
+    field.focus({preventScroll:true});
+    field.setSelectionRange(focused.selectionStart,focused.selectionEnd);
+  }
+  else if(focused?.dataset.action){
+    const candidates=phone.querySelectorAll('[data-action="'+CSS.escape(focused.dataset.action)+'"]');
+    const same=[...candidates].find(item=>item.ariaLabel===focused.ariaLabel);
+    (same||candidates[0])?.focus({preventScroll:true});
+  }
+  else if(modal)phone.querySelector('[role="dialog"] [data-action="return"]')?.focus({preventScroll:true});
+  else if(focus)phone.querySelector('[data-action="'+focus+'"]')?.focus({preventScroll:true});
+  else if(!keep&&phone.contains(document.activeElement)===false&&document.activeElement===document.body)
+    scroller.focus({preventScroll:true});
+}
+for(const p of Object.values(entries.screens))el('pick').add(new Option(p.name,p.id));
+el('version').textContent='Prototipe v'+fixtures.labels.APP_VERSION;
+el('tools').open=!narrow.matches;
+el('theme').onchange=e=>{state.theme=e.target.selectedIndex;render(true);};
+el('safe').onclick=e=>e.target.setAttribute('aria-pressed',String(phone.classList.toggle('guides')));
+el('pick').onchange=e=>{
+  delete state.symbol;delete state.word;delete state.noteTerm;delete state.query;
+  delete state.paused;delete state.completed;delete state.run;delete state.result;trace.length=0;
+  openScreen(+e.target.value);
+};
+el('previous').onclick=()=>goBack();
+el('restart').onclick=()=>location.reload();
+el('more').onclick=()=>openScreen(extra[id]);
+document.addEventListener('keydown',e=>{
+  const dialog=phone.querySelector('[role="dialog"]');
+  if(e.key==='Tab'&&dialog){
+    const controls=dialog.querySelectorAll('button:enabled,input,textarea');
+    const first=controls[0],last=controls[controls.length-1];
+    if(document.activeElement===(e.shiftKey?first:last)){
+      e.preventDefault();
+      (e.shiftKey?last:first).focus();
+    }
+  }
+  if(e.repeat||e.isComposing)return;
+  if(e.key==='Escape'){
+    if(phone.querySelector('[data-action="quit"]'))openScreen(26);
+    else goBack();
+    return;
+  }
+  if(e.target.matches('input,textarea,select'))return;
+  if(/^[1-4]$/.test(e.key))phone.querySelectorAll('[data-action^="answer:"],[data-action^="particle:"],[data-action^="check:"]:not([data-action="check:?"])')[Number(e.key)-1]?.click();
+  if(e.altKey&&e.key==='ArrowDown'&&extra[id])openScreen(extra[id]);
+});
+narrow.onchange=()=>el('tools').open=!narrow.matches&&!wideProgress(id);
+progressWide.onchange=()=>{
+  if(id!==15&&!quickCheck(id))return;
+  el('tools').open=!narrow.matches&&!wideProgress(id);
+  render(true);
+};
+dark.onchange=()=>render(true);
+let lastWidth=phone.clientWidth,lastHeight=phone.clientHeight;
+new ResizeObserver(()=>{
+  if(lastWidth===phone.clientWidth&&lastHeight===phone.clientHeight)return;
+  lastWidth=phone.clientWidth;lastHeight=phone.clientHeight;
+  if(field&&field===document.activeElement)field.scrollIntoView({block:'nearest'});
+  else if(!document.activeElement.matches('input,textarea'))render(true);
+}).observe(phone);
+render();
+
+
+</script>
+</body>
+</html>

@@ -1,0 +1,866 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T13:41:05.744Z",
+  "title": "Design System: Kotodama · Papan Stasiun",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Tombol utama · Terang",
+        "canonical": "#2B57B8",
+        "tonalRamp": [
+          "#000729",
+          "#031C5B",
+          "#143A90",
+          "#2D59BA",
+          "#527FDD",
+          "#7BA3F3",
+          "#B0CBFE",
+          "#E6EFFF"
+        ]
+      },
+      "on-primary": {
+        "role": "primary",
+        "displayName": "Teks di atas indigo · Terang",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#242424",
+          "#424242",
+          "#606060",
+          "#838383",
+          "#A4A4A4",
+          "#CACACA",
+          "#EEEEEE"
+        ]
+      },
+      "band": {
+        "role": "primary",
+        "displayName": "Pita stasiun · Terang",
+        "canonical": "#234AA0",
+        "tonalRamp": [
+          "#010727",
+          "#061E57",
+          "#193C8A",
+          "#325BB2",
+          "#5680D5",
+          "#7FA4EC",
+          "#B3CBFA",
+          "#E6EFFF"
+        ]
+      },
+      "on-primary-muted": {
+        "role": "primary",
+        "displayName": "Keterangan di atas indigo · Terang",
+        "canonical": "#D9E2F5",
+        "tonalRamp": [
+          "#090B11",
+          "#1F242E",
+          "#3C4250",
+          "#596071",
+          "#7C8393",
+          "#9EA5B2",
+          "#C6CBD4",
+          "#EDEEF1"
+        ]
+      },
+      "indicator": {
+        "role": "primary",
+        "displayName": "Penanda aktif · Terang",
+        "canonical": "#3666CF",
+        "tonalRamp": [
+          "#00062B",
+          "#021A5F",
+          "#103895",
+          "#2958BF",
+          "#4E7EE3",
+          "#79A3F7",
+          "#B1CBFD",
+          "#E7EFFE"
+        ]
+      },
+      "accent-text": {
+        "role": "primary",
+        "displayName": "Teks aksi · Terang",
+        "canonical": "#234AA0",
+        "tonalRamp": [
+          "#010727",
+          "#061E57",
+          "#193C8A",
+          "#325BB2",
+          "#5680D5",
+          "#7FA4EC",
+          "#B3CBFA",
+          "#E6EFFF"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Kanvas · Terang",
+        "canonical": "#F4F6FA",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#232426",
+          "#414245",
+          "#5F6064",
+          "#818386",
+          "#A3A4A7",
+          "#C9CACC",
+          "#EEEEEF"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Permukaan · Terang",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#242424",
+          "#424242",
+          "#606060",
+          "#838383",
+          "#A4A4A4",
+          "#CACACA",
+          "#EEEEEE"
+        ]
+      },
+      "alt": {
+        "role": "neutral",
+        "displayName": "Jalur kosong · Terang",
+        "canonical": "#E8EDF5",
+        "tonalRamp": [
+          "#0A0B0D",
+          "#222428",
+          "#3F4348",
+          "#5C6167",
+          "#7F838A",
+          "#A1A5AB",
+          "#C8CBCE",
+          "#EEEEF0"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta · Terang",
+        "canonical": "#111827",
+        "tonalRamp": [
+          "#080B11",
+          "#1E242F",
+          "#3B4252",
+          "#576173",
+          "#7A8396",
+          "#9DA5B4",
+          "#C6CBD5",
+          "#EDEEF2"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Keterangan · Terang",
+        "canonical": "#526077",
+        "tonalRamp": [
+          "#070B13",
+          "#1C2433",
+          "#374357",
+          "#536178",
+          "#76849B",
+          "#99A5B9",
+          "#C3CBD8",
+          "#ECEFF3"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Pemisah · Terang",
+        "canonical": "#DCE3EE",
+        "tonalRamp": [
+          "#090B0E",
+          "#21242A",
+          "#3D434B",
+          "#5B616A",
+          "#7E848D",
+          "#A0A5AD",
+          "#C7CBD0",
+          "#EDEEF0"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Batas tombol · Terang",
+        "canonical": "#C7D2E3",
+        "tonalRamp": [
+          "#080B10",
+          "#1E242E",
+          "#3B4350",
+          "#586170",
+          "#7A8493",
+          "#9DA5B2",
+          "#C6CBD3",
+          "#EDEEF1"
+        ]
+      },
+      "learn-bg": {
+        "role": "primary",
+        "displayName": "Latar belajar · Terang",
+        "canonical": "#EBF1FD",
+        "tonalRamp": [
+          "#090B0F",
+          "#21242A",
+          "#3E424B",
+          "#5B616B",
+          "#7E838D",
+          "#A0A5AD",
+          "#C8CAD0",
+          "#EDEEF0"
+        ]
+      },
+      "ok-bg": {
+        "role": "status",
+        "displayName": "Latar benar · Terang",
+        "canonical": "#E4F4ED",
+        "tonalRamp": [
+          "#080C0A",
+          "#1E2623",
+          "#394640",
+          "#56645E",
+          "#798781",
+          "#9CA8A3",
+          "#C5CCC9",
+          "#EDEFEE"
+        ]
+      },
+      "ok-text": {
+        "role": "status",
+        "displayName": "Teks benar · Terang",
+        "canonical": "#14533A",
+        "tonalRamp": [
+          "#000F07",
+          "#012C1C",
+          "#154E37",
+          "#336E53",
+          "#5A9176",
+          "#84B19A",
+          "#B6D2C3",
+          "#E8F1EC"
+        ]
+      },
+      "err-bg": {
+        "role": "status",
+        "displayName": "Latar salah · Terang",
+        "canonical": "#FBEAEA",
+        "tonalRamp": [
+          "#0F0A0A",
+          "#2A2122",
+          "#4B3F3F",
+          "#6B5C5C",
+          "#8D7F7F",
+          "#ADA1A1",
+          "#D0C8C8",
+          "#F0EEEE"
+        ]
+      },
+      "err-text": {
+        "role": "status",
+        "displayName": "Teks salah · Terang",
+        "canonical": "#8F1F1F",
+        "tonalRamp": [
+          "#1E0101",
+          "#490407",
+          "#7B1416",
+          "#A43430",
+          "#C95D55",
+          "#E3877F",
+          "#F6B9B2",
+          "#FEE9E6"
+        ]
+      },
+      "st0": {
+        "role": "primary",
+        "displayName": "Tahap 0 · Terang",
+        "canonical": "#DCE3EE",
+        "tonalRamp": [
+          "#090B0E",
+          "#21242A",
+          "#3D434B",
+          "#5B616A",
+          "#7E848D",
+          "#A0A5AD",
+          "#C7CBD0",
+          "#EDEEF0"
+        ]
+      },
+      "st1": {
+        "role": "primary",
+        "displayName": "Tahap 1 · Terang",
+        "canonical": "#B9C8E6",
+        "tonalRamp": [
+          "#070B14",
+          "#1C2434",
+          "#374259",
+          "#54607B",
+          "#76839D",
+          "#9AA5BB",
+          "#C3CBD9",
+          "#ECEEF3"
+        ]
+      },
+      "st2": {
+        "role": "primary",
+        "displayName": "Tahap 2 · Terang",
+        "canonical": "#86A2DA",
+        "tonalRamp": [
+          "#040A1C",
+          "#132243",
+          "#2B416E",
+          "#465F93",
+          "#6A83B5",
+          "#8FA5D0",
+          "#BCCBE7",
+          "#EAEFF8"
+        ]
+      },
+      "st3": {
+        "role": "primary",
+        "displayName": "Tahap 3 · Terang",
+        "canonical": "#3666CF",
+        "tonalRamp": [
+          "#00062B",
+          "#021A5F",
+          "#103895",
+          "#2958BF",
+          "#4E7EE3",
+          "#79A3F7",
+          "#B1CBFD",
+          "#E7EFFE"
+        ]
+      },
+      "st4": {
+        "role": "primary",
+        "displayName": "Tahap 4 · Terang",
+        "canonical": "#234AA0",
+        "tonalRamp": [
+          "#010727",
+          "#061E57",
+          "#193C8A",
+          "#325BB2",
+          "#5680D5",
+          "#7FA4EC",
+          "#B3CBFA",
+          "#E6EFFF"
+        ]
+      },
+      "primary-dusk": {
+        "role": "primary",
+        "displayName": "Tombol utama · Gelap",
+        "canonical": "#3D6EE6",
+        "tonalRamp": [
+          "#00042F",
+          "#021665",
+          "#0F349E",
+          "#2754CA",
+          "#4B7CED",
+          "#7AA2F9",
+          "#B1CBFE",
+          "#E7EFFF"
+        ]
+      },
+      "on-primary-dusk": {
+        "role": "primary",
+        "displayName": "Teks di atas indigo · Gelap",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#242424",
+          "#424242",
+          "#606060",
+          "#838383",
+          "#A4A4A4",
+          "#CACACA",
+          "#EEEEEE"
+        ]
+      },
+      "band-dusk": {
+        "role": "primary",
+        "displayName": "Pita stasiun · Gelap",
+        "canonical": "#2B57B8",
+        "tonalRamp": [
+          "#000729",
+          "#031C5B",
+          "#143A90",
+          "#2D59BA",
+          "#527FDD",
+          "#7BA3F3",
+          "#B0CBFE",
+          "#E6EFFF"
+        ]
+      },
+      "on-primary-muted-dusk": {
+        "role": "primary",
+        "displayName": "Keterangan di atas indigo · Gelap",
+        "canonical": "#D9E2F5",
+        "tonalRamp": [
+          "#090B11",
+          "#1F242E",
+          "#3C4250",
+          "#596071",
+          "#7C8393",
+          "#9EA5B2",
+          "#C6CBD4",
+          "#EDEEF1"
+        ]
+      },
+      "indicator-dusk": {
+        "role": "primary",
+        "displayName": "Penanda aktif · Gelap",
+        "canonical": "#6B9BFF",
+        "tonalRamp": [
+          "#010728",
+          "#051D5A",
+          "#163A8E",
+          "#305AB7",
+          "#547FDB",
+          "#7DA3F0",
+          "#B1CBFD",
+          "#E7EFFE"
+        ]
+      },
+      "accent-text-dusk": {
+        "role": "primary",
+        "displayName": "Teks aksi · Gelap",
+        "canonical": "#8AB0FF",
+        "tonalRamp": [
+          "#020922",
+          "#0D204E",
+          "#223E7E",
+          "#3C5DA5",
+          "#6081C8",
+          "#87A4E0",
+          "#B7CBF2",
+          "#E8EFFC"
+        ]
+      },
+      "bg-dusk": {
+        "role": "neutral",
+        "displayName": "Kanvas · Gelap",
+        "canonical": "#0E131D",
+        "tonalRamp": [
+          "#090B0F",
+          "#20242C",
+          "#3D424E",
+          "#5A616D",
+          "#7D8390",
+          "#9FA5B0",
+          "#C7CBD2",
+          "#EDEEF1"
+        ]
+      },
+      "surface-dusk": {
+        "role": "neutral",
+        "displayName": "Permukaan · Gelap",
+        "canonical": "#161E2E",
+        "tonalRamp": [
+          "#080B12",
+          "#1E2430",
+          "#3A4253",
+          "#576174",
+          "#7A8397",
+          "#9CA5B5",
+          "#C5CBD5",
+          "#EDEEF2"
+        ]
+      },
+      "alt-dusk": {
+        "role": "neutral",
+        "displayName": "Jalur kosong · Gelap",
+        "canonical": "#202B40",
+        "tonalRamp": [
+          "#070B13",
+          "#1C2433",
+          "#374257",
+          "#546179",
+          "#77849B",
+          "#9AA5B9",
+          "#C4CBD8",
+          "#ECEEF3"
+        ]
+      },
+      "ink-dusk": {
+        "role": "neutral",
+        "displayName": "Tinta · Gelap",
+        "canonical": "#F1F5FB",
+        "tonalRamp": [
+          "#0A0B0D",
+          "#222427",
+          "#404347",
+          "#5D6166",
+          "#808388",
+          "#A2A5A9",
+          "#C9CBCD",
+          "#EEEEEF"
+        ]
+      },
+      "muted-dusk": {
+        "role": "neutral",
+        "displayName": "Keterangan · Gelap",
+        "canonical": "#96A6C0",
+        "tonalRamp": [
+          "#070B13",
+          "#1B2433",
+          "#364357",
+          "#536179",
+          "#76849B",
+          "#99A5B9",
+          "#C3CBD8",
+          "#ECEFF3"
+        ]
+      },
+      "border-dusk": {
+        "role": "neutral",
+        "displayName": "Pemisah · Gelap",
+        "canonical": "#26334B",
+        "tonalRamp": [
+          "#070B14",
+          "#1B2435",
+          "#36435A",
+          "#52617B",
+          "#75849E",
+          "#99A5BC",
+          "#C3CBDA",
+          "#ECEFF3"
+        ]
+      },
+      "line-strong-dusk": {
+        "role": "neutral",
+        "displayName": "Batas tombol · Gelap",
+        "canonical": "#34415E",
+        "tonalRamp": [
+          "#070B15",
+          "#1B2437",
+          "#36425D",
+          "#52607F",
+          "#7583A2",
+          "#98A5BF",
+          "#C3CBDC",
+          "#ECEEF4"
+        ]
+      },
+      "learn-bg-dusk": {
+        "role": "primary",
+        "displayName": "Latar belajar · Gelap",
+        "canonical": "#1B2945",
+        "tonalRamp": [
+          "#060B16",
+          "#1A2438",
+          "#34425E",
+          "#506080",
+          "#7384A3",
+          "#97A5C0",
+          "#C2CBDC",
+          "#EBEFF4"
+        ]
+      },
+      "ok-bg-dusk": {
+        "role": "status",
+        "displayName": "Latar benar · Gelap",
+        "canonical": "#132B23",
+        "tonalRamp": [
+          "#050D0A",
+          "#182822",
+          "#314840",
+          "#4D675D",
+          "#718A80",
+          "#95AAA2",
+          "#C1CEC9",
+          "#EBF0EE"
+        ]
+      },
+      "ok-text-dusk": {
+        "role": "status",
+        "displayName": "Teks benar · Gelap",
+        "canonical": "#7BE0B3",
+        "tonalRamp": [
+          "#000F07",
+          "#002C1C",
+          "#0A4F37",
+          "#167150",
+          "#369770",
+          "#6DB695",
+          "#AAD7C0",
+          "#E4F3EB"
+        ]
+      },
+      "err-bg-dusk": {
+        "role": "status",
+        "displayName": "Latar salah · Gelap",
+        "canonical": "#2D171A",
+        "tonalRamp": [
+          "#110809",
+          "#2F1F21",
+          "#533B3E",
+          "#73585B",
+          "#967B7E",
+          "#B59EA0",
+          "#D5C6C8",
+          "#F2EDED"
+        ]
+      },
+      "err-text-dusk": {
+        "role": "status",
+        "displayName": "Teks salah · Gelap",
+        "canonical": "#FFA0A0",
+        "tonalRamp": [
+          "#1C0204",
+          "#440D13",
+          "#70252A",
+          "#964245",
+          "#BB6768",
+          "#D68E8E",
+          "#ECBDBC",
+          "#FAEAEA"
+        ]
+      },
+      "st0-dusk": {
+        "role": "primary",
+        "displayName": "Tahap 0 · Gelap",
+        "canonical": "#26334B",
+        "tonalRamp": [
+          "#070B14",
+          "#1B2435",
+          "#36435A",
+          "#52617B",
+          "#75849E",
+          "#99A5BC",
+          "#C3CBDA",
+          "#ECEFF3"
+        ]
+      },
+      "st1-dusk": {
+        "role": "primary",
+        "displayName": "Tahap 1 · Gelap",
+        "canonical": "#2E4470",
+        "tonalRamp": [
+          "#040A1A",
+          "#152340",
+          "#2D416A",
+          "#48608E",
+          "#6B83B1",
+          "#90A5CC",
+          "#BDCBE4",
+          "#EAEFF7"
+        ]
+      },
+      "st2-dusk": {
+        "role": "primary",
+        "displayName": "Tahap 2 · Gelap",
+        "canonical": "#4A6BB0",
+        "tonalRamp": [
+          "#020921",
+          "#0E214C",
+          "#233F7B",
+          "#3E5EA1",
+          "#6182C4",
+          "#88A4DD",
+          "#B8CBF0",
+          "#E8EFFB"
+        ]
+      },
+      "st3-dusk": {
+        "role": "primary",
+        "displayName": "Tahap 3 · Gelap",
+        "canonical": "#6B9BFF",
+        "tonalRamp": [
+          "#010728",
+          "#051D5A",
+          "#163A8E",
+          "#305AB7",
+          "#547FDB",
+          "#7DA3F0",
+          "#B1CBFD",
+          "#E7EFFE"
+        ]
+      },
+      "st4-dusk": {
+        "role": "primary",
+        "displayName": "Tahap 4 · Gelap",
+        "canonical": "#8AB0FF",
+        "tonalRamp": [
+          "#020922",
+          "#0D204E",
+          "#223E7E",
+          "#3C5DA5",
+          "#6081C8",
+          "#87A4E0",
+          "#B7CBF2",
+          "#E8EFFC"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "question": {
+        "displayName": "Soal",
+        "purpose": "Satu huruf atau kata pendek saat latihan."
+      },
+      "term": {
+        "displayName": "Kartu baru",
+        "purpose": "Kata Jepang sebelum diuji."
+      },
+      "load": {
+        "displayName": "Jumlah kartu",
+        "purpose": "Beban hari ini di Beranda."
+      },
+      "title": {
+        "displayName": "Judul",
+        "purpose": "Judul tab utama."
+      },
+      "action": {
+        "displayName": "Tindakan",
+        "purpose": "Tombol utama dan sekunder."
+      },
+      "body": {
+        "displayName": "Isi",
+        "purpose": "Keterangan dan arti kartu."
+      },
+      "filter": {
+        "displayName": "Pilihan",
+        "purpose": "Filter aktif dan tombol Dengar."
+      },
+      "meta": {
+        "displayName": "Rincian",
+        "purpose": "Jumlah kartu per stasiun."
+      },
+      "tab": {
+        "displayName": "Tab aktif",
+        "purpose": "Nama tab di menu bawah."
+      }
+    },
+    "shadows": [
+      {
+        "name": "focus-visible",
+        "value": "0 0 0 2px var(--surface)",
+        "purpose": "Memisahkan garis fokus dari latar."
+      },
+      {
+        "name": "pressed",
+        "value": "inset 0 0 0 60px #52607720",
+        "purpose": "Menandai tombol yang sedang ditekan di prototipe."
+      }
+    ],
+    "motion": [
+      {
+        "name": "enter",
+        "value": "140ms ease-out",
+        "purpose": "Peralihan antarlayar di FigCraft. Di HTML, perubahan opasitas hanya aktif bila pengguna mengizinkan gerak."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "max-width-tools",
+        "value": "760px"
+      },
+      {
+        "name": "max-height-phone",
+        "value": "844px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Mulai latihan",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Mulai sesi dari Beranda.",
+      "html": "<button type=\"button\" class=\"ds-button-primary\">Mulai latihan<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><path d=\"M5 12H19M12 5L19 12L12 19\"/></svg></button>",
+      "css": ".ds-button-primary{position:relative;box-sizing:border-box;width:min(350px,100%);height:56px;background:var(--primary,#2B57B8);color:var(--on-primary,#FFFFFF);border:0;border-radius:16px;padding:0;text-align:center;font:700 16px/22px Roboto,\"Segoe UI\",Arial,\"Yu Gothic UI\",sans-serif}.ds-button-primary svg{position:absolute;right:22px;top:18px}.ds-button-primary:hover{cursor:pointer}.ds-button-primary:focus-visible{outline:3px solid var(--indicator,#3666CF);outline-offset:-3px;box-shadow:0 0 0 2px var(--surface,#FFFFFF)}.ds-button-primary:active:not(:disabled){filter:brightness(.93);box-shadow:inset 0 0 0 60px #52607720}.ds-button-primary:disabled{opacity:.56;cursor:default}"
+    },
+    {
+      "name": "Tandai hafal",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Tindakan tambahan dengan garis tepi.",
+      "html": "<button type=\"button\" class=\"ds-button-outline\">Tandai hafal</button>",
+      "css": ".ds-button-outline{position:relative;box-sizing:border-box;width:min(350px,100%);height:56px;background:var(--surface,#FFFFFF);color:var(--accent-text,#234AA0);border:1px solid var(--line-strong,#C7D2E3);border-radius:16px;padding:0;text-align:center;font:700 16px/22px Roboto,\"Segoe UI\",Arial,\"Yu Gothic UI\",sans-serif}.ds-button-outline:hover{cursor:pointer}.ds-button-outline:focus-visible{outline:3px solid var(--indicator,#3666CF);outline-offset:-3px;box-shadow:0 0 0 2px var(--surface,#FFFFFF)}.ds-button-outline:active:not(:disabled){filter:brightness(.93);box-shadow:inset 0 0 0 60px #52607720}.ds-button-outline:disabled{opacity:.56;cursor:default}"
+    },
+    {
+      "name": "Saya belum tahu",
+      "kind": "button",
+      "refersTo": "button-link",
+      "description": "Buka jawaban saat belum tahu.",
+      "html": "<button type=\"button\" class=\"ds-button-link\">Saya belum tahu</button>",
+      "css": ".ds-button-link{position:relative;box-sizing:border-box;width:min(350px,100%);height:56px;background:transparent;color:var(--accent-text,#234AA0);border:0;border-radius:16px;padding:0;text-align:center;font:700 16px/22px Roboto,\"Segoe UI\",Arial,\"Yu Gothic UI\",sans-serif}.ds-button-link:hover{cursor:pointer}.ds-button-link:focus-visible{outline:3px solid var(--indicator,#3666CF);outline-offset:-3px;box-shadow:0 0 0 2px var(--surface,#FFFFFF)}.ds-button-link:active:not(:disabled){filter:brightness(.93);box-shadow:inset 0 0 0 60px #52607720}.ds-button-link:disabled{opacity:.56;cursor:default}"
+    },
+    {
+      "name": "Dengar",
+      "kind": "button",
+      "refersTo": "listen",
+      "description": "Dengarkan pelafalan kartu.",
+      "html": "<button type=\"button\" class=\"ds-listen\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><path d=\"M11 5L6 9H2V15H6L11 19V5ZM15.54 8.46A5 5 0 0 1 15.54 15.54M19.07 4.93A10 10 0 0 1 19.07 19.07\"/></svg>Dengar</button>",
+      "css": ".ds-listen{box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;width:104px;height:48px;background:var(--learn-bg,#EBF1FD);color:var(--accent-text,#234AA0);border:0;border-radius:24px;padding:0 14px;font:700 14px/19px Roboto,\"Segoe UI\",Arial,\"Yu Gothic UI\",sans-serif}.ds-listen:hover{cursor:pointer}.ds-listen:focus-visible{outline:3px solid var(--indicator,#3666CF);outline-offset:-3px;box-shadow:0 0 0 2px var(--surface,#FFFFFF)}.ds-listen:active:not(:disabled){filter:brightness(.93);box-shadow:inset 0 0 0 60px #52607720}.ds-listen:disabled{opacity:.56;cursor:default}"
+    },
+    {
+      "name": "Dengar di atas indigo",
+      "kind": "button",
+      "refersTo": "listen-inverse",
+      "description": "Varian untuk latar pita.",
+      "html": "<div class=\"ds-band\"><button type=\"button\" class=\"ds-listen-inverse\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><path d=\"M11 5L6 9H2V15H6L11 19V5ZM15.54 8.46A5 5 0 0 1 15.54 15.54M19.07 4.93A10 10 0 0 1 19.07 19.07\"/></svg>Dengar</button></div>",
+      "css": ".ds-band{background:var(--band,#234AA0);padding:16px;border-radius:14px}.ds-listen-inverse{box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;width:104px;height:48px;background:var(--on-primary,#FFFFFF);color:var(--band,#234AA0);border:0;border-radius:24px;padding:0 14px;font:700 14px/19px Roboto,\"Segoe UI\",Arial,\"Yu Gothic UI\",sans-serif}.ds-listen-inverse:hover{cursor:pointer}.ds-listen-inverse:focus-visible{outline:3px solid var(--indicator,#3666CF);outline-offset:-3px;box-shadow:0 0 0 2px var(--surface,#FFFFFF)}.ds-listen-inverse:active:not(:disabled){filter:brightness(.93);box-shadow:inset 0 0 0 60px #52607720}.ds-listen-inverse:disabled{opacity:.56;cursor:default}"
+    },
+    {
+      "name": "Cari kartu",
+      "kind": "input",
+      "refersTo": "search",
+      "description": "Cari kartu di Telusuri.",
+      "html": "<label class=\"ds-search\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><path d=\"M11 19A8 8 0 1 0 11 3A8 8 0 1 0 11 19ZM21 21L16.65 16.65\"/></svg><input class=\"ds-field\" type=\"search\" maxlength=\"64\" aria-label=\"Cari kata, bacaan, romaji, arti\" placeholder=\"Cari kata, bacaan, romaji, arti\"></label>",
+      "css": ".ds-search{position:relative;display:block;width:min(350px,100%);color:var(--muted,#526077)}.ds-search svg{position:absolute;left:16px;top:14px;pointer-events:none}.ds-field{box-sizing:border-box;width:100%;height:48px;border:1px solid var(--line-strong,#C7D2E3);border-radius:12px;background:var(--surface,#FFFFFF);color:var(--ink,#111827);padding:0 8px 0 44px;font:400 16px/1.5 Roboto,\"Segoe UI\",Arial,\"Yu Gothic UI\",sans-serif}.ds-field::placeholder{color:var(--muted,#526077);opacity:1}.ds-field:hover,.ds-field:active{cursor:text}.ds-field:focus-visible{outline:3px solid var(--indicator,#3666CF);outline-offset:-3px}"
+    },
+    {
+      "name": "Filter aktif",
+      "kind": "chip",
+      "refersTo": "filter-active",
+      "description": "Pilih satu kelompok kartu di Telusuri.",
+      "html": "<button type=\"button\" class=\"ds-chip\" aria-pressed=\"true\"><span>Semua</span></button>",
+      "css": ".ds-chip{background:none;border:0;padding:6px 0;box-sizing:border-box;width:64px;height:48px;font:700 14px/19px Roboto,\"Segoe UI\",Arial,\"Yu Gothic UI\",sans-serif;color:var(--on-primary,#FFFFFF)}.ds-chip span{display:grid;place-items:center;height:36px;background:var(--band,#234AA0);border-radius:18px}.ds-chip:hover{cursor:pointer}.ds-chip:focus-visible{outline:3px solid var(--indicator,#3666CF);outline-offset:-3px;box-shadow:0 0 0 2px var(--surface,#FFFFFF)}.ds-chip:active:not(:disabled){filter:brightness(.93);box-shadow:inset 0 0 0 60px #52607720}.ds-chip:disabled{opacity:.56;cursor:default}"
+    },
+    {
+      "name": "Tab Beranda",
+      "kind": "nav",
+      "refersTo": "tab-active",
+      "description": "Penanda posisi di menu bawah.",
+      "html": "<nav aria-label=\"Navigasi utama\"><button class=\"ds-tab\" type=\"button\" aria-current=\"page\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><path d=\"M3 10.5L12 3L21 10.5V20A1 1 0 0 1 20 21H15V14H9V21H4A1 1 0 0 1 3 20Z\"/></svg>Beranda</button></nav>",
+      "css": ".ds-tab{box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;width:96px;height:68px;border:0;padding:11px 0 0;font:700 12px/16px Roboto,\"Segoe UI\",Arial,\"Yu Gothic UI\",sans-serif;color:var(--accent-text,#234AA0);background:var(--surface,#FFFFFF)}.ds-tab::before{content:\"\";position:absolute;top:6px;left:19px;width:58px;height:32px;background:var(--learn-bg,#EBF1FD);border-radius:16px}.ds-tab svg{position:relative}.ds-tab:hover{cursor:pointer}.ds-tab:focus-visible{outline:3px solid var(--indicator,#3666CF);outline-offset:-3px;box-shadow:0 0 0 2px var(--surface,#FFFFFF)}.ds-tab:active:not(:disabled){filter:brightness(.93);box-shadow:inset 0 0 0 60px #52607720}.ds-tab:disabled{opacity:.56;cursor:default}"
+    },
+    {
+      "name": "Soal bacaan",
+      "kind": "card",
+      "refersTo": "question",
+      "description": "Beri ruang bagi kata yang sedang diuji.",
+      "html": "<div class=\"ds-question\"><span class=\"ds-stage\">Tahap 1 dari 5<i></i></span><span class=\"ds-term\" lang=\"ja\">行く</span>Bagaimana cara membacanya?</div>",
+      "css": ".ds-question{position:relative;box-sizing:border-box;width:min(350px,100%);height:272px;border-radius:16px;background:var(--surface,#FFFFFF);color:var(--muted,#526077);text-align:center;font:500 16px/22px Roboto,\"Segoe UI\",Arial,\"Yu Gothic UI\",sans-serif;padding-top:64px}.ds-stage{position:absolute;left:0;top:22px;width:108px;text-align:right;font:500 12px/16px Roboto,\"Segoe UI\",Arial,\"Yu Gothic UI\",sans-serif}.ds-stage i{display:block;margin:6px 0 0 40px;width:11px;height:7px;border-radius:2px;background:var(--st4,#234AA0);box-shadow:14px 0 var(--st0,#DCE3EE),28px 0 var(--st0,#DCE3EE),42px 0 var(--st0,#DCE3EE),56px 0 var(--st0,#DCE3EE)}.ds-term{display:block;color:var(--ink,#111827);font:500 72px/96px Roboto,\"Segoe UI\",Arial,\"Yu Gothic UI\",sans-serif;margin-bottom:62px}"
+    },
+    {
+      "name": "Jalur ujian",
+      "kind": "custom",
+      "refersTo": "route",
+      "description": "Empat stasiun menunjukkan kemajuan dan tujuan di Beranda.",
+      "html": "<section class=\"ds-route\"><div><strong>Jalur ke JLPT N5</strong><b><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><path d=\"M12 22A10 10 0 1 0 12 2A10 10 0 1 0 12 22ZM8.5 12.5L11 15L15.5 9.5\"/></svg> Sesuai jadwal</b></div><ol><li>Kana</li><li aria-current=\"step\">Kanji</li><li>Kotoba</li><li>Ujian</li></ol></section>",
+      "css": ".ds-route{box-sizing:border-box;width:min(390px,100%);min-height:182px;background:var(--surface,#fff);color:var(--ink,#111827);font:500 14px/1.35 Roboto,\"Segoe UI\",Arial,sans-serif;padding-block:28px 34px}.ds-route div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-inline:5.128%;min-height:48px}.ds-route strong{font-size:20px}.ds-route b{color:var(--ok-text,#14533A)}.ds-route svg{vertical-align:middle}.ds-route ol{list-style:none;position:relative;display:grid;grid-template-columns:80fr 18fr 80fr 28fr 80fr 24fr 80fr;margin:26px 0 0;padding:22px 0 0;color:var(--muted,#526077)}.ds-route ol:before,.ds-route ol:after{content:\"\";position:absolute;top:0;left:10.2564%;right:10.2564%;height:4px;background:var(--st1,#B9C8E6)}.ds-route ol:after{height:6px;top:-1px;width:25.1282%;background:var(--indicator,#3666CF)}.ds-route li{position:relative;text-align:center}.ds-route li:nth-child(2){grid-column:3}.ds-route li:nth-child(3){grid-column:5}.ds-route li:last-child{grid-column:7}.ds-route li:before{content:\"\";position:absolute;z-index:1;top:-28px;left:50%;transform:translateX(-50%);box-sizing:border-box;width:16px;height:16px;border-radius:50%;border:4px solid var(--st2,#86A2DA);background:var(--surface,#FFFFFF)}.ds-route li:first-child:before{border:0;background:var(--indicator,#3666CF)}.ds-route li[aria-current]{color:var(--accent-text,#234AA0);font-weight:700}.ds-route li[aria-current]:before{width:22px;height:22px;top:-31px;border-color:var(--indicator,#3666CF);box-shadow:inset 0 0 0 4px var(--surface,#FFFFFF);background:var(--indicator,#3666CF)}.ds-route li:last-child:before{border-radius:4px;background:var(--st2,#86A2DA)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Papan keberangkatan",
+    "overview": "Beranda menampilkan jumlah kartu, komposisi dan durasi sesi di atas ilustrasi kereta. Jalur JLPT menampilkan empat stasiun dan status jadwal. Rincian per stasiun, tanggal ujian dan perbandingan hari ada di Progres. Latihan lain membuka empat pilihan. Tombol utama tetap tepat di atas tab bawah.\n\nSaat latihan, jalur itu menyusut menjadi penanda nomor soal. Kata Jepang menempati pusat layar. Di Ringkasan, jalur memperlihatkan perubahan sejak awal sesi dan daftar di bawahnya menunjukkan kartu yang perlu diulang.",
+    "keyCharacteristics": [
+      "Satu tombol utama untuk langkah berikutnya.",
+      "Posisi ditandai dengan bentuk dan angka.",
+      "Baris rapat untuk daftar, ruang lapang untuk membaca huruf Jepang."
+    ],
+    "rules": [],
+    "dos": [
+      "Do · Pertahankan urutan Jawaban di kiri dan Pilihanmu di kanan saat membandingkan dua kartu.",
+      "Do · Periksa label, bacaan Jepang, dan jangkauan ibu jari pada 320 × 640 serta 390 × 844 dalam kedua tema."
+    ],
+    "donts": [
+      "Don't · Jangan tampilkan empat pilihan lagi setelah pengguna menjawab.",
+      "Don't · Jangan beri label “Belum tepat” untuk “Saya belum tahu”. Tampilkan “Ini jawabannya” dan satu jawaban di tengah."
+    ]
+  }
+}

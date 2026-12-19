@@ -4,7 +4,7 @@
 
 ## Platform
 
-web
+android
 
 (Rust/Leptos WASM UI inside an Android WebView via Capacitor 8; portrait phone, 390×844 reference, must hold at 320×640. The design language is the app's own, not Material.)
 
@@ -45,7 +45,8 @@ A personal study companion built for exactly one learner and one exam date: ever
 ## Evidence on Hand
 
 - Real content in crates/app/assets/content.json and content-src/seed/.
-- Current design: design/kotodama.figcraft, 16 exports in design/exports/screens/, prototype design/prototype/index.html.
+- Use [kotodama.html](design/exports/kotodama.html) as the visual and interaction reference for the next Android UI. The daily workload precedes the JLPT route. The main action stays above the bottom tabs.
+- [FigCraft](design/kotodama.figcraft) and the offline prototype share [boards.js](design/prototype/boards.js). The 125 frames include 25 additional result variants. Use the [coverage map](design/redesign/REDESIGN.md) and [implementation plan](design/redesign/PLAN-IMPLEMENTASI.md) to preserve existing app behavior. The original mockup is archived.
 - Audit 2026-12-07 (.impeccable/critique/): 54 findings, 19/40.
 - No testimonials, users beyond Kautsar, or usage analytics exist; none may be invented.
 
@@ -59,4 +60,4 @@ A personal study companion built for exactly one learner and one exam date: ever
 
 ## Accessibility & Inclusion
 
-WCAG 2.1 AA contrast in both themes, 44 px targets, TalkBack-readable states (aria-pressed, role=switch, live feedback), reduced-motion respected, layouts hold at 320 px and larger text.
+The Android redesign targets 48 × 48 touch areas and 56 px primary buttons on the reference board. Preserve the existing 44 px minimum on compact layouts. Check WCAG 2.1 AA contrast in both themes, TalkBack-readable states (aria-pressed, role=switch, live feedback), reduced motion, 320 px layouts and larger text.
