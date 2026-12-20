@@ -1,5 +1,5 @@
 use crate::card::ReviewEvent;
-use crate::srs::local_day_index;
+use crate::srs::study_day_index;
 use std::collections::BTreeSet;
 
 /// True for real study activity (SRS, free practice, retries, Mode Motor), false for the manual
@@ -15,7 +15,7 @@ fn practice_days(events: &[ReviewEvent], tz_offset_minutes: i32) -> BTreeSet<i64
     events
         .iter()
         .filter(|e| is_practice(e))
-        .map(|e| local_day_index(e.ts, tz_offset_minutes))
+        .map(|e| study_day_index(e.ts, tz_offset_minutes))
         .collect()
 }
 
@@ -35,7 +35,7 @@ pub fn compute_streak(
     rest: &[i64],
 ) -> u32 {
     let days = practice_days(events, tz_offset_minutes);
-    let today = local_day_index(now_ms, tz_offset_minutes);
+    let today = study_day_index(now_ms, tz_offset_minutes);
     // Today is still open, so an unpractised today does not break anything yet.
     let mut cursor = if days.contains(&today) {
         today

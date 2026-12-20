@@ -117,7 +117,7 @@ Didefinisikan di `migrations/001_init.sql` dan `migrations/002_custom_cards.sql`
 ## 7. Algoritma SRS & Mode Belajar (`crates/core/src/srs.rs`)
 
 Kedua algoritma diturunkan **100% deterministik** dari event log `reviews` (`srs_counted = 1`):
-1. **SRS Klasik (Default):** `INTERVAL_DAYS = [1, 3, 7, 14, 30]`, `MAX_STAGE = 5`, `MASTERED_STAGE = 3`. Salah menjawab mengatur ulang ke `stage = 1`.
+1. **SRS Klasik (Default):** `INTERVAL_DAYS = [1, 3, 7, 14, 30]`, `MAX_STAGE = 5`, `MASTERED_STAGE = 3`. Salah menjawab mengatur ulang ke `stage = 1`. Kartu jatuh tempo pukul 04.00 waktu lokal pada hari ke-*interval* setelah hari belajar jawaban terakhir (hari belajar berganti pukul 04.00, D-071). Kuota kartu baru, streak, dan heatmap memakai hari belajar yang sama (D-072).
 2. **FSRS Adaptif:** model *Difficulty–Stability–Retrievability* (target retensi 90%) dengan keluaran `stability_days`, `difficulty`, dan `retrievability_pct`.
 3. **Aksi Manual & Mode Motor:**
    - `qtype = "mark_known"` (`correct = 1`): mengangkat kartu ke `stage = MAX_STAGE` (`known_suspended = true`) agar tidak masuk antrean *due*, tanpa mengotori streak.

@@ -3,7 +3,7 @@
 use crate::card::{Card, Kind, ReviewEvent};
 use crate::drill::group_reviews_by_card;
 use crate::particles::ParticleItem;
-use crate::srs::{SrsMode, derive_state_with_mode, local_day_index};
+use crate::srs::{SrsMode, derive_state_with_mode, local_day_index, study_day_index};
 use crate::streak::{best_streak, compute_streak, is_practice};
 use std::collections::BTreeMap;
 
@@ -107,7 +107,14 @@ pub fn jlpt_plan(
         }
         total += 1;
         let evs = by_card.get(card.guid.as_str()).map(Vec::as_slice);
-        if derive_state_with_mode(evs.unwrap_or(&[]), now_ms, SrsMode::Classic).is_new {
+        if derive_state_with_mode(
+            evs.unwrap_or(&[]),
+            now_ms,
+            SrsMode::Classic,
+            tz_offset_minutes,
+        )
+        .is_new
+        {
             unstudied += 1;
         }
     }
@@ -142,7 +149,7 @@ pub fn new_cards_last_week(
     now_ms: i64,
     tz_offset_minutes: i32,
 ) -> [u32; 7] {
-    let today = local_day_index(now_ms, tz_offset_minutes);
+    let today = study_day_index(now_ms, tz_offset_minutes);
     let mut first: BTreeMap<&str, i64> = BTreeMap::new();
     for ev in reviews
         .iter()
@@ -153,7 +160,7 @@ pub fn new_cards_last_week(
     }
     let mut out = [0_u32; 7];
     for ts in first.into_values() {
-        let age = today - local_day_index(ts, tz_offset_minutes);
+        let age = today - study_day_index(ts, tz_offset_minutes);
         if (0..PACE_WINDOW_DAYS).contains(&age) {
             out[(PACE_WINDOW_DAYS - 1 - age) as usize] += 1;
         }
@@ -209,11 +216,11 @@ pub fn avg_seconds_per_question(reviews: &[ReviewEvent], now_ms: i64) -> u32 {
 /// Minutes spent answering today, from the gaps inside each session (capped like the pace).
 /// 0 when nothing can be measured.
 pub fn minutes_today(reviews: &[ReviewEvent], now_ms: i64, tz_offset_minutes: i32) -> u32 {
-    let today = local_day_index(now_ms, tz_offset_minutes);
+    let today = study_day_index(now_ms, tz_offset_minutes);
     let mut by_session: BTreeMap<&str, Vec<i64>> = BTreeMap::new();
     for ev in reviews
         .iter()
-        .filter(|e| is_practice(e) && local_day_index(e.ts, tz_offset_minutes) == today)
+        .filter(|e| is_practice(e) && study_day_index(e.ts, tz_offset_minutes) == today)
     {
         by_session
             .entry(ev.session_id.as_str())
@@ -239,11 +246,11 @@ pub fn answers_on_day(
     tz_offset_minutes: i32,
     days_ago: i64,
 ) -> usize {
-    let day = local_day_index(now_ms, tz_offset_minutes) - days_ago;
+    let day = study_day_index(now_ms, tz_offset_minutes) - days_ago;
     reviews
         .iter()
         .filter(|e| {
-            is_practice(e) && e.srs_counted == 1 && local_day_index(e.ts, tz_offset_minutes) == day
+            is_practice(e) && e.srs_counted == 1 && study_day_index(e.ts, tz_offset_minutes) == day
         })
         .count()
 }
@@ -266,7 +273,9 @@ pub fn kind_mastery(
         }
         total += 1;
         let evs = by_card.get(card.guid.as_str()).map(Vec::as_slice);
-        mastered += usize::from(derive_state_with_mode(evs.unwrap_or(&[]), now_ms, mode).mastered);
+        // Only stage and mastery are read, so the day boundary does not matter.
+        mastered +=
+            usize::from(derive_state_with_mode(evs.unwrap_or(&[]), now_ms, mode, 0).mastered);
     }
     (mastered, total)
 }
@@ -293,14 +302,14 @@ pub fn compute_progress(
     mode: SrsMode,
     rest_days: &[i64],
 ) -> ProgressStats {
-    let today = local_day_index(now_ms, tz_offset_minutes);
+    let today = study_day_index(now_ms, tz_offset_minutes);
     let mut heat = vec![0_u32; HEAT_PAST_WEEKS * 7 + weekday_mon0(today) + 1];
     let first_day = today - (heat.len() as i64 - 1);
     let (mut answered, mut correct) = (0_u32, 0_u32);
     let mut has_practice = false;
     for ev in reviews.iter().filter(|e| is_practice(e)) {
         has_practice = true;
-        let day = local_day_index(ev.ts, tz_offset_minutes);
+        let day = study_day_index(ev.ts, tz_offset_minutes);
         if let Ok(i) = usize::try_from(day - first_day)
             && let Some(slot) = heat.get_mut(i)
         {
@@ -325,13 +334,13 @@ pub fn compute_progress(
             .get(card.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let st = derive_state_with_mode(evs, now_ms, mode);
+        let st = derive_state_with_mode(evs, now_ms, mode, tz_offset_minutes);
         if let Some(m) = mastery.iter_mut().find(|m| m.0 == card.kind) {
             m.1 += usize::from(st.mastered);
             m.2 += 1;
         }
         if let Some(due) = st.due_at {
-            let ahead = (local_day_index(due, tz_offset_minutes) - today).max(0);
+            let ahead = (study_day_index(due, tz_offset_minutes) - today).max(0);
             if let Some(slot) = forecast.get_mut(ahead as usize) {
                 *slot += 1;
             }

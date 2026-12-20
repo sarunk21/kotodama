@@ -59,6 +59,8 @@ public class CommuteAudioService extends Service {
     public static final String EXTRA_VOICE_JP = "voiceJp";
     public static final String EXTRA_VOICE_ID = "voiceId";
     public static final String EXTRA_QUIZ_MODE = "quizMode";
+    // Same wording as i18n::COMMUTE_QUIZ_HIDDEN in the app.
+    private static final String QUIZ_HIDDEN_TITLE = "Apa bahasa Jepangnya?";
     public static final String EXTRA_FOLLOW_MODE = "followMode";
 
     private static final String CHANNEL_ID = "kotodama_commute";
@@ -784,7 +786,7 @@ public class CommuteAudioService extends Service {
             if (!t.readingKana.isEmpty() && !t.readingKana.equals(t.term)) {
                 title = t.term + " (" + t.readingKana + ")";
             }
-            if (isAnswerHidden()) title = "?";
+            if (isAnswerHidden()) title = QUIZ_HIDDEN_TITLE;
             mediaSession.setMetadata(
                     new MediaMetadata.Builder()
                             .putString(MediaMetadata.METADATA_KEY_TITLE, title)
@@ -811,7 +813,7 @@ public class CommuteAudioService extends Service {
         if (!tracks.isEmpty()) {
             Track t = tracks.get(currentIndex);
             title = t.term + (t.readingKana.isEmpty() || t.readingKana.equals(t.term) ? "" : " · " + t.readingKana);
-            if (isAnswerHidden()) title = "?";
+            if (isAnswerHidden()) title = QUIZ_HIDDEN_TITLE;
             text = t.meaningDisplay + "  (" + (currentIndex + 1) + "/" + tracks.size() + ")";
         }
 

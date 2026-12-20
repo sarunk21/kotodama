@@ -25,8 +25,9 @@ fn sheet(
     children: impl IntoView + 'static,
 ) -> impl IntoView + 'static {
     view! {
-        <div class="sheet-backdrop" on:click=move |_| on_close()>
-            <div class="sheet-panel" role="dialog" aria-modal="true" on:click=move |ev| ev.stop_propagation()>
+        <div class="sheet-backdrop">
+            <div class="sheet-scrim" aria-hidden="true" on:click=move |_| on_close()></div>
+            <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="ai-sheet-title" on:click=move |ev| ev.stop_propagation()>
                 {children}
             </div>
         </div>
@@ -40,7 +41,7 @@ fn sheet_row(
 ) -> impl IntoView + 'static {
     view! {
         <button class="mod-row" on:click=move |_| on_tap()>
-            <span><div class="t">{title}</div><div class="s">{sub}</div></span>
+            <span><div class="t">{title}</div><div class="s">{crate::components::mixed_text(sub)}</div></span>
             <span class="go">{i18n::LESSON_ROW_MAKE}</span>
         </button>
     }
@@ -58,7 +59,7 @@ pub fn help_sheet(
     sheet(
         on_close,
         view! {
-            <div class="sheet-title">{i18n::ai_help_title(&term)}</div>
+            <div class="sheet-title" id="ai-sheet-title">{i18n::ai_help_title(&term)}</div>
             <div class="sheet-rows">
                 {sheet_row(i18n::AI_HELP_STORY, i18n::AI_HELP_STORY_SUB.to_string(), on_story)}
                 {sheet_row(i18n::AI_HELP_EXAMPLE, i18n::AI_HELP_EXAMPLE_SUB.to_string(), on_example)}
@@ -77,7 +78,7 @@ pub fn need_key_sheet(
     sheet(
         on_close,
         view! {
-            <div class="sheet-title">{i18n::AI_KEY_SHEET_TITLE}</div>
+            <div class="sheet-title" id="ai-sheet-title">{i18n::AI_KEY_SHEET_TITLE}</div>
             <p class="sheet-text">{i18n::AI_KEY_SHEET_BODY}</p>
             <button class="btn btn-primary" on:click=move |_| on_open()>{i18n::AI_KEY_SHEET_OPEN}</button>
             <button class="btn btn-link" on:click=move |_| on_close()>{i18n::WEAK_NOTE_LATER}</button>
@@ -92,7 +93,7 @@ pub fn delete_key_sheet(
     sheet(
         on_close,
         view! {
-            <div class="sheet-title">{i18n::AI_KEY_DELETE_TITLE}</div>
+            <div class="sheet-title" id="ai-sheet-title">{i18n::AI_KEY_DELETE_TITLE}</div>
             <p class="sheet-text">{i18n::AI_KEY_DELETE_BODY}</p>
             <button class="btn btn-secondary danger-text" on:click=move |_| on_delete()>{i18n::SETTINGS_AI_CLEAR}</button>
             <button class="btn btn-link" on:click=move |_| on_close()>{i18n::ACTION_CANCEL}</button>
@@ -117,7 +118,7 @@ pub fn story_screen(
         {tool_bar(i18n::DETAIL_USER_NOTE_EYEBROW, on_back)}
         <main class="content">
             <section class="mod mod-pad">
-                <div class="term-line"><span class="w jp">{term}</span><span class="r">{sub}</span></div>
+                <div class="term-line"><span lang="ja" class="w jp">{term}</span><span class="r">{sub}</span></div>
             </section>
             <section class="mod mod-pad">
                 <div class="row-between">
@@ -301,7 +302,7 @@ pub fn cards_screen(
                             >
                                 <span class=move || if on() { "check on" } else { "check" } inner_html=ICON_CHECK></span>
                                 <span class="pick-text">
-                                    <div class="term-line"><span class="w jp">{c.term.clone()}</span><span class="r jp">{reading}</span></div>
+                                    <div class="term-line"><span lang="ja" class="w jp">{c.term.clone()}</span><span lang="ja" class="r jp">{reading}</span></div>
                                     <div class="s">{meaning}</div>
                                 </span>
                                 {have.then(|| view! { <span class="st-wait">{i18n::AI_CARDS_EXISTS}</span> })}
@@ -380,7 +381,7 @@ pub fn batch_screen(
                         };
                         view! {
                             <div class="mod-row static">
-                                <div class="term-line"><span class="w jp">{term}</span><span class="r">{meaning}</span></div>
+                                <div class="term-line"><span lang="ja" class="w jp">{term}</span><span class="r">{meaning}</span></div>
                                 {state}
                             </div>
                         }

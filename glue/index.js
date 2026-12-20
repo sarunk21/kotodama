@@ -608,6 +608,42 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   }
 }
 
+// While a sheet is open, everything behind it is inert, so TalkBack and Tab stay inside it
+// (Android WebView ignores aria-modal). Focus moves into the sheet and back to its opener.
+if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
+  let openSheet = null;
+  let opener = null;
+  const release = () => {
+    document.querySelectorAll('[data-kd-inert]').forEach((el) => {
+      el.inert = false;
+      el.removeAttribute('data-kd-inert');
+    });
+  };
+  const syncSheet = () => {
+    const sheet = document.querySelector('.sheet-backdrop');
+    if (sheet === openSheet) return;
+    release();
+    if (!sheet) {
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+      openSheet = opener = null;
+      return;
+    }
+    if (!openSheet) opener = document.activeElement;
+    openSheet = sheet;
+    for (let n = sheet; n.parentElement && n !== document.body; n = n.parentElement) {
+      for (const sib of n.parentElement.children) {
+        if (sib !== n && !sib.inert && sib.tagName !== 'SCRIPT') {
+          sib.inert = true;
+          sib.setAttribute('data-kd-inert', '');
+        }
+      }
+    }
+    const first = sheet.querySelector('[role=dialog] button, [role=dialog] input, button');
+    if (first) first.focus({ preventScroll: true });
+  };
+  new MutationObserver(syncSheet).observe(document.documentElement, { childList: true, subtree: true });
+}
+
 const app = {
   async onPause(cb) {
     if (!isNative) return;
