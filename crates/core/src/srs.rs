@@ -1,10 +1,14 @@
 use crate::card::{CardState, ReviewEvent};
 use serde::{Deserialize, Serialize};
+use std::borrow::Borrow;
 
 pub const INTERVAL_DAYS: [i64; 5] = [1, 3, 7, 14, 30];
 pub const MAX_STAGE: u8 = 5;
 pub const MASTERED_STAGE: u8 = 3;
 pub const MS_PER_DAY: i64 = 86_400_000;
+/// A study day starts at 04:00 local time, so late-night answers belong to the day before.
+pub const DAY_ROLLOVER_HOURS: i64 = 4;
+const ROLLOVER_MS: i64 = DAY_ROLLOVER_HOURS * 3_600_000;
 
 /// Selectable SRS scheduler algorithm (v0.6.0).
 /// Both modes derive 100% deterministically from the exact same `reviews` event log.
@@ -33,17 +37,37 @@ impl SrsMode {
     }
 }
 
-/// Derives deterministic Classic SRS state (SPEC.md §7).
-pub fn derive_state(events: &[ReviewEvent], now_ms: i64) -> CardState {
-    derive_state_with_mode(events, now_ms, SrsMode::Classic)
+/// Derives deterministic Classic SRS state (SPEC.md §7) with days counted in UTC.
+pub fn derive_state<E: Borrow<ReviewEvent>>(events: &[E], now_ms: i64) -> CardState {
+    derive_state_with_mode(events, now_ms, SrsMode::Classic, 0)
 }
 
 /// Derives deterministic SRS state using either Classic Stage 0–5 or FSRS DSR (v0.6.0).
-pub fn derive_state_with_mode(events: &[ReviewEvent], now_ms: i64, mode: SrsMode) -> CardState {
+/// A scheduled card falls due at the start (04:00 local) of its due day (D-071).
+/// Takes events or references to them, so callers can group the log without copying it.
+pub fn derive_state_with_mode<E: Borrow<ReviewEvent>>(
+    events: &[E],
+    now_ms: i64,
+    mode: SrsMode,
+    tz_offset_minutes: i32,
+) -> CardState {
     match mode {
-        SrsMode::Classic => derive_classic(events, now_ms),
-        SrsMode::Fsrs => derive_fsrs(events, now_ms),
+        SrsMode::Classic => derive_classic(events, now_ms, tz_offset_minutes),
+        SrsMode::Fsrs => derive_fsrs(events, now_ms, tz_offset_minutes),
     }
+}
+
+/// Start (04:00 local) of the study day `days` after the study day of `last_ts`.
+pub fn due_day_start(last_ts: i64, days: i64, tz_offset_minutes: i32) -> i64 {
+    let day = study_day_index(last_ts, tz_offset_minutes).saturating_add(days);
+    day.saturating_mul(MS_PER_DAY)
+        .saturating_sub((tz_offset_minutes as i64) * 60_000)
+        .saturating_add(ROLLOVER_MS)
+}
+
+/// Study day of a moment: like `local_day_index`, but the day turns at 04:00.
+pub fn study_day_index(ts_ms: i64, tz_offset_minutes: i32) -> i64 {
+    local_day_index(ts_ms.saturating_sub(ROLLOVER_MS), tz_offset_minutes)
 }
 
 /// Answered questions only: manual actions (mark known, reschedule) are not practice.
@@ -54,8 +78,16 @@ fn practice_count(counted: &[&ReviewEvent]) -> u32 {
         .count() as u32
 }
 
-fn derive_classic(events: &[ReviewEvent], now_ms: i64) -> CardState {
-    let mut counted: Vec<&ReviewEvent> = events.iter().filter(|e| e.srs_counted == 1).collect();
+fn derive_classic<E: Borrow<ReviewEvent>>(
+    events: &[E],
+    now_ms: i64,
+    tz_offset_minutes: i32,
+) -> CardState {
+    let mut counted: Vec<&ReviewEvent> = events
+        .iter()
+        .map(Borrow::borrow)
+        .filter(|e| e.srs_counted == 1)
+        .collect();
     counted.sort_by_key(|e| e.ts);
 
     let mut stage: u8 = 0;
@@ -100,7 +132,7 @@ fn derive_classic(events: &[ReviewEvent], now_ms: i64) -> CardState {
         let idx = (stage as usize)
             .saturating_sub(1)
             .min(INTERVAL_DAYS.len() - 1);
-        last_ts.map(|ts| ts.saturating_add(INTERVAL_DAYS[idx] * MS_PER_DAY))
+        last_ts.map(|ts| due_day_start(ts, INTERVAL_DAYS[idx], tz_offset_minutes))
     } else {
         None
     };
@@ -135,8 +167,16 @@ fn derive_classic(events: &[ReviewEvent], now_ms: i64) -> CardState {
 
 /// FSRS-4.5 DSR (Difficulty, Stability, Retrievability) scheduler targeting 90% retention.
 /// Computed purely from the existing binary (`correct = 0 | 1`) event-sourced review log.
-fn derive_fsrs(events: &[ReviewEvent], now_ms: i64) -> CardState {
-    let mut counted: Vec<&ReviewEvent> = events.iter().filter(|e| e.srs_counted == 1).collect();
+fn derive_fsrs<E: Borrow<ReviewEvent>>(
+    events: &[E],
+    now_ms: i64,
+    tz_offset_minutes: i32,
+) -> CardState {
+    let mut counted: Vec<&ReviewEvent> = events
+        .iter()
+        .map(Borrow::borrow)
+        .filter(|e| e.srs_counted == 1)
+        .collect();
     counted.sort_by_key(|e| e.ts);
 
     if counted.is_empty() {
@@ -250,7 +290,7 @@ fn derive_fsrs(events: &[ReviewEvent], now_ms: i64) -> CardState {
     } else if manual_due {
         last_ts
     } else {
-        last_ts.map(|ts| ts.saturating_add(interval_days * MS_PER_DAY))
+        last_ts.map(|ts| due_day_start(ts, interval_days, tz_offset_minutes))
     };
 
     let elapsed_now = last_ts

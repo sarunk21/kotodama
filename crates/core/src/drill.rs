@@ -7,7 +7,7 @@ use crate::particles::{
 };
 use crate::prng::Prng;
 use crate::romaji_ime::check_reading_answer;
-use crate::srs::{SrsMode, derive_state_with_mode, local_day_index};
+use crate::srs::{SrsMode, derive_state_with_mode, study_day_index};
 use crate::stats::level_rank;
 use crate::streak::is_practice;
 use serde::{Deserialize, Serialize};
@@ -93,12 +93,11 @@ pub struct HomeSummary {
     pub leech_count: usize,
 }
 
-pub fn group_reviews_by_card(reviews: &[ReviewEvent]) -> HashMap<&str, Vec<ReviewEvent>> {
-    let mut map: HashMap<&str, Vec<ReviewEvent>> = HashMap::new();
+/// Groups by reference: copying a year of answers cost most of a progress refresh.
+pub fn group_reviews_by_card(reviews: &[ReviewEvent]) -> HashMap<&str, Vec<&ReviewEvent>> {
+    let mut map: HashMap<&str, Vec<&ReviewEvent>> = HashMap::new();
     for ev in reviews {
-        map.entry(ev.card_guid.as_str())
-            .or_default()
-            .push(ev.clone());
+        map.entry(ev.card_guid.as_str()).or_default().push(ev);
     }
     map
 }
@@ -188,7 +187,7 @@ pub fn new_cards_learned_today(
 
 /// Cards behind `new_cards_learned_today`.
 fn introduced_today(reviews: &[ReviewEvent], now_ms: i64, tz_offset_minutes: i32) -> HashSet<&str> {
-    let today = local_day_index(now_ms, tz_offset_minutes);
+    let today = study_day_index(now_ms, tz_offset_minutes);
     let mut first_ts: HashMap<&str, i64> = HashMap::new();
     for ev in reviews {
         if ev.srs_counted != 1
@@ -211,7 +210,7 @@ fn introduced_today(reviews: &[ReviewEvent], now_ms: i64, tz_offset_minutes: i32
     }
     first_ts
         .into_iter()
-        .filter(|&(_, ts)| local_day_index(ts, tz_offset_minutes) == today)
+        .filter(|&(_, ts)| study_day_index(ts, tz_offset_minutes) == today)
         .map(|(guid, _)| guid)
         .collect()
 }
@@ -251,7 +250,7 @@ fn contrast_look_alike(
     q: &mut DrillQuestion,
     card: &Card,
     all_cards: &[Card],
-    by_card: &HashMap<&str, Vec<ReviewEvent>>,
+    by_card: &HashMap<&str, Vec<&ReviewEvent>>,
     now_ms: i64,
     mode: SrsMode,
     prng: &mut Prng,
@@ -261,7 +260,8 @@ fn contrast_look_alike(
             .get(c.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        derive_state_with_mode(evs, now_ms, mode).mastered
+        // Only stage and mastery are read, so the day boundary does not matter.
+        derive_state_with_mode(evs, now_ms, mode, 0).mastered
     };
     if card.kind != Kind::Kanji || !mastered(card) {
         return;
@@ -293,10 +293,10 @@ fn offer_partner(q: &mut DrillQuestion, card: &Card, partner: &Card, prng: &mut 
 /// Returns true if the user completed at least 1 real drill question today
 /// (SRS or Free Practice), excluding manual `mark_known` / `unmark_known` / `reset_due` actions (v0.8.0).
 pub fn has_studied_today(reviews: &[ReviewEvent], now_ms: i64, tz_offset_minutes: i32) -> bool {
-    let today = local_day_index(now_ms, tz_offset_minutes);
+    let today = study_day_index(now_ms, tz_offset_minutes);
     reviews
         .iter()
-        .any(|ev| is_practice(ev) && local_day_index(ev.ts, tz_offset_minutes) == today)
+        .any(|ev| is_practice(ev) && study_day_index(ev.ts, tz_offset_minutes) == today)
 }
 
 pub fn compute_home_summary(
@@ -323,7 +323,7 @@ pub fn compute_home_summary(
             .get(card.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let st = derive_state_with_mode(evs, now_ms, config.srs_mode);
+        let st = derive_state_with_mode(evs, now_ms, config.srs_mode, config.tz_offset_minutes);
         if st.is_due {
             due_count += 1;
         }
@@ -380,7 +380,7 @@ pub fn build_session(
             .get(card.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let st = derive_state_with_mode(evs, now_ms, config.srs_mode);
+        let st = derive_state_with_mode(evs, now_ms, config.srs_mode, config.tz_offset_minutes);
         if st.is_due {
             due_cards.push((card, st));
         } else if st.is_new {
@@ -469,7 +469,7 @@ pub fn build_session(
             .get(card.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let st = derive_state_with_mode(evs, now_ms, config.srs_mode);
+        let st = derive_state_with_mode(evs, now_ms, config.srs_mode, config.tz_offset_minutes);
         if let Some(mut q) =
             build_question_for_stage(card, cards, st.stage, config.typing_mode, &mut prng)
         {
@@ -1340,7 +1340,8 @@ pub fn build_free_practice_session(
             .get(card.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let st = derive_state_with_mode(evs, now_ms, SrsMode::Classic);
+        // Only stage and mastery are read, so the day boundary does not matter.
+        let st = derive_state_with_mode(evs, now_ms, SrsMode::Classic, 0);
         if is_known_suspended(&st) {
             continue;
         }
@@ -1391,6 +1392,7 @@ pub fn build_free_practice_session(
 }
 
 /// Builds a focused drill session for all leech cards (`derive_state.is_leech`, D-020).
+/// Days are counted in UTC; the app calls `build_leech_session_with_mode`.
 pub fn build_leech_session(
     cards: &[Card],
     reviews: &[ReviewEvent],
@@ -1407,10 +1409,12 @@ pub fn build_leech_session(
         seed,
         session_id,
         SrsMode::Classic,
+        0,
     )
 }
 
 /// Builds a focused drill session for all leech cards using the selected `SrsMode`.
+#[allow(clippy::too_many_arguments)]
 pub fn build_leech_session_with_mode(
     cards: &[Card],
     reviews: &[ReviewEvent],
@@ -1419,6 +1423,7 @@ pub fn build_leech_session_with_mode(
     seed: u64,
     session_id: String,
     srs_mode: SrsMode,
+    tz_offset_minutes: i32,
 ) -> Option<SessionState> {
     let by_card = group_reviews_by_card(reviews);
     let mut leeches: Vec<(&Card, bool)> = cards
@@ -1428,7 +1433,7 @@ pub fn build_leech_session_with_mode(
                 .get(c.guid.as_str())
                 .map(Vec::as_slice)
                 .unwrap_or(&[]);
-            let st = derive_state_with_mode(evs, now_ms, srs_mode);
+            let st = derive_state_with_mode(evs, now_ms, srs_mode, tz_offset_minutes);
             st.is_leech.then_some((c, st.is_due))
         })
         .collect();
@@ -1535,7 +1540,7 @@ pub fn make_reset_due_event(card_guid: String, now_ms: i64) -> ReviewEvent {
 }
 
 /// Builds a real SRS drill session scoped to `lesson_cards` (due first, then all new cards
-/// in the lesson), while drawing rich distractors from `all_cards`.
+/// in the lesson), while drawing rich distractors from `all_cards`. Days are counted in UTC.
 pub fn build_lesson_srs_session(
     lesson_cards: &[Card],
     all_cards: &[Card],
@@ -1555,6 +1560,7 @@ pub fn build_lesson_srs_session(
         session_id,
         SrsMode::Classic,
         false,
+        0,
     )
 }
 
@@ -1570,6 +1576,7 @@ pub fn build_lesson_srs_session_with_mode(
     session_id: String,
     srs_mode: SrsMode,
     typing_mode: bool,
+    tz_offset_minutes: i32,
 ) -> Option<SessionState> {
     let by_card = group_reviews_by_card(reviews);
     let mut due_cards: Vec<(&Card, CardState)> = Vec::new();
@@ -1580,7 +1587,7 @@ pub fn build_lesson_srs_session_with_mode(
             .get(card.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let st = derive_state_with_mode(evs, now_ms, srs_mode);
+        let st = derive_state_with_mode(evs, now_ms, srs_mode, tz_offset_minutes);
         if st.is_due {
             due_cards.push((card, st));
         } else if st.is_new {
@@ -1616,7 +1623,7 @@ pub fn build_lesson_srs_session_with_mode(
             .get(card.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let stage = derive_state_with_mode(evs, now_ms, srs_mode).stage;
+        let stage = derive_state_with_mode(evs, now_ms, srs_mode, tz_offset_minutes).stage;
         if let Some(q) =
             build_question_for_stage(card, distractor_pool, stage, typing_mode, &mut prng)
         {
@@ -1641,8 +1648,9 @@ pub fn build_lesson_srs_session_with_mode(
     })
 }
 
-/// Builds a unified SRS drill session scoped to `subset_cards` (Kotoba lesson, Kana group,
-/// or Kanji N5/N4/All filter) that ALWAYS counts toward SRS progress (`srs_counted = 1`, v0.8.0).
+/// Builds an SRS drill session scoped to `subset_cards` (Kotoba lesson, Kana group,
+/// or Kanji N5/N4/All filter). Only due cards and new cards within `daily_new` (minus the
+/// cards already introduced today) move the schedule; the rest is practice (D-045, D-072).
 ///
 /// Cards permanently marked known (`mastered && due_at.is_none()`) are ALWAYS excluded.
 /// Priority order up to `session_size`:
@@ -1663,6 +1671,7 @@ pub fn build_subset_srs_session(
     srs_mode: SrsMode,
     typing_mode: bool,
     tz_offset_minutes: i32,
+    daily_new: usize,
 ) -> Option<SessionState> {
     if subset_cards.is_empty() {
         return None;
@@ -1678,7 +1687,7 @@ pub fn build_subset_srs_session(
             .get(card.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let st = derive_state_with_mode(evs, now_ms, srs_mode);
+        let st = derive_state_with_mode(evs, now_ms, srs_mode, tz_offset_minutes);
         // Permanently skip cards explicitly marked known (`mark_known` -> mastered && due_at == None)
         if st.mastered && st.due_at.is_none() {
             continue;
@@ -1715,17 +1724,30 @@ pub fn build_subset_srs_session(
         selected.push((c, stage, false));
     }
     let met = introduced_today(reviews, now_ms, tz_offset_minutes);
-    for c in spread_look_alikes(new_cards, all_cards, &met) {
-        if selected.len() >= limit {
-            break;
+    let quota = daily_new.saturating_sub(met.len());
+    let mut over_quota = Vec::new();
+    for (i, c) in spread_look_alikes(new_cards, all_cards, &met)
+        .into_iter()
+        .enumerate()
+    {
+        if i >= quota {
+            over_quota.push(c);
+        } else if selected.len() < limit {
+            selected.push((c, 0, false));
         }
-        selected.push((c, 0, false));
     }
     for (c, stage) in learning_cards {
         if selected.len() >= limit {
             break;
         }
         selected.push((c, stage, true));
+    }
+    // Past the daily quota, new cards are still asked but stay new.
+    for c in over_quota {
+        if selected.len() >= limit {
+            break;
+        }
+        selected.push((c, 0, true));
     }
     if selected.is_empty() {
         for (c, stage) in drill_mastered_cards {
@@ -1854,7 +1876,7 @@ pub fn build_listening_session(
             .get(c.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let st = derive_state_with_mode(evs, now_ms, config.srs_mode);
+        let st = derive_state_with_mode(evs, now_ms, config.srs_mode, config.tz_offset_minutes);
         if is_known_suspended(&st) {
             continue;
         }
@@ -1972,7 +1994,8 @@ pub fn build_commute_playlist(
             .get(c.guid.as_str())
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let st = derive_state_with_mode(evs, now_ms, srs_mode);
+        // Only stage and mastery are read, so the day boundary does not matter.
+        let st = derive_state_with_mode(evs, now_ms, srs_mode, 0);
         if is_known_suspended(&st) {
             continue;
         }

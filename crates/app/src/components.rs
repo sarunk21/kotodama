@@ -1,7 +1,7 @@
 //! Shared building blocks of the "Papan Stasiun" redesign (REDESIGN.md section 5e).
 //! Text always comes from the caller, which reads it from `i18n.rs`.
 
-// station_plate, band_*, and route_line are first used by the phase 3 and 4 screens (PLAN-IMPLEMENTASI.md).
+// station_plate and band_* are first used by the phase 3 and 4 screens (PLAN-IMPLEMENTASI.md).
 #![allow(dead_code)]
 
 use leptos::prelude::*;
@@ -66,7 +66,7 @@ pub fn band_step(
             on:click=move |_| on_tap()
         >
             {(!forward).then(|| view! { <span inner_html=ARROW_LEFT></span> })}
-            <span>{text}</span>
+            <span lang="ja">{text}</span>
             {forward.then(|| view! { <span inner_html=ARROW_RIGHT></span> })}
         </button>
     }
@@ -85,47 +85,94 @@ pub enum StopKind {
     End,
 }
 
-/// One station on the exam route. `at` is the position in percent (the first and last stop are pinned to the ends).
+/// One station on the exam route.
 pub struct RouteStop {
     pub name: String,
     pub detail: String,
-    pub at: u32,
+    /// What a screen reader says in place of `detail`.
+    pub spoken: String,
     pub kind: StopKind,
 }
 
-/// Exam route: filled line up to `done_pct`, a station for each stop.
-pub fn route_line(done_pct: u32, stops: Vec<RouteStop>) -> impl IntoView {
-    let last = stops.len().saturating_sub(1);
+/// Exam route: stations spread across the width, the line filled up to the current one.
+pub fn route_rail(stops: Vec<RouteStop>) -> impl IntoView {
+    const FIRST: f32 = 10.26;
+    const LAST: f32 = 89.74;
+    let n = stops.len();
+    let at = |i: usize| FIRST + (LAST - FIRST) * i as f32 / n.saturating_sub(1).max(1) as f32;
+    let reach = stops
+        .iter()
+        .position(|s| s.kind != StopKind::Done)
+        .unwrap_or(n.saturating_sub(1));
+    let fill = format!("left:{FIRST}%;width:{}%", at(reach) - FIRST);
     view! {
-        <div class="route">
-            <div class="route-line"></div>
-            <div class="route-done" style=format!("width:{}%", done_pct.min(100))></div>
+        <div class="rail">
+            <div class="rail-line"></div>
+            // Hidden text with the labels' shape: Android grows text, not em lengths, so this sets the height.
+            <div class="rail-size" aria-hidden="true"><b>"0"</b>"0"</div>
+            <div class="rail-done" style=fill></div>
             {stops.into_iter().enumerate().map(|(i, s)| {
-                let left = if i == 0 {
-                    "left:9px".to_string()
-                } else if i == last {
-                    "left:calc(100% - 9px)".to_string()
-                } else {
-                    format!("left:{}%", s.at)
-                };
-                let st_class = match s.kind {
-                    StopKind::Done => "route-st ok",
-                    StopKind::Now => "route-st now",
-                    StopKind::Todo => "route-st",
-                    StopKind::End => "route-st end",
-                };
-                let lb_class = if i == 0 {
-                    "route-lb first"
-                } else if i == last {
-                    "route-lb last"
-                } else {
-                    "route-lb"
+                let left = format!("left:{}%", at(i));
+                let (dot, now) = match s.kind {
+                    StopKind::Done => ("rail-st ok", false),
+                    StopKind::Now => ("rail-st now", true),
+                    StopKind::Todo => ("rail-st", false),
+                    StopKind::End => ("rail-st end", false),
                 };
                 view! {
-                    <div class=st_class style=left.clone()></div>
-                    <div class=lb_class style=left><b>{s.name}</b>{s.detail}</div>
+                    <div class=dot style=left.clone()></div>
+                    <div class=if now { "rail-lb now" } else { "rail-lb" } style=left>
+                        <b>{s.name}</b><span aria-hidden="true">{s.detail}</span><span class="sr-only">{s.spoken}</span>
+                    </div>
                 }
             }).collect_view()}
         </div>
+    }
+}
+
+fn is_japanese(c: char) -> bool {
+    matches!(c, '\u{3005}' | '\u{3040}'..='\u{30FF}' | '\u{3400}'..='\u{4DBF}' | '\u{4E00}'..='\u{9FFF}' | '\u{FF66}'..='\u{FF9F}')
+}
+
+/// Splits text into runs, each flagged true when it is Japanese.
+fn japanese_runs(text: &str) -> Vec<(bool, String)> {
+    let mut runs: Vec<(bool, String)> = Vec::new();
+    for c in text.chars() {
+        let ja = is_japanese(c);
+        match runs.last_mut() {
+            Some((last, run)) if *last == ja => run.push(c),
+            _ => runs.push((ja, c.to_string())),
+        }
+    }
+    runs
+}
+
+/// Indonesian text with Japanese words inside: each Japanese run gets `lang="ja"`
+/// so a screen reader reads it with a Japanese voice.
+pub fn mixed_text(text: String) -> impl IntoView {
+    japanese_runs(&text)
+        .into_iter()
+        .map(|(ja, run)| {
+            if ja {
+                view! { <span lang="ja">{run}</span> }.into_any()
+            } else {
+                run.into_any()
+            }
+        })
+        .collect_view()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::japanese_runs;
+
+    #[test]
+    fn japanese_runs_split_mixed_text() {
+        let runs = japanese_runs("あ dikira こ · 食べる");
+        let flags: Vec<bool> = runs.iter().map(|r| r.0).collect();
+        assert_eq!(flags, [true, false, true, false, true]);
+        assert_eq!(runs[4].1, "食べる");
+        assert_eq!(japanese_runs("コーヒー")[0].1, "コーヒー");
+        assert!(japanese_runs("").is_empty());
     }
 }

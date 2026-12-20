@@ -8,7 +8,7 @@ use crate::card::{Card, Kind, QType, ReviewEvent, SessionKind};
 use crate::conjugation::{Form, VerbClass, WordClass, classify_verb, conjugate};
 use crate::drill::{DrillConfig, DrillOption, DrillQuestion, SessionState, group_reviews_by_card};
 use crate::prng::Prng;
-use crate::srs::{derive_state_with_mode, local_day_index};
+use crate::srs::{derive_state_with_mode, study_day_index};
 use std::collections::HashSet;
 
 pub const CONJ_PREFIX: &str = "kotodama:conj:";
@@ -539,7 +539,7 @@ fn build_virtual_session(
         GRAMMAR_PREFIX
     };
     let by_card = group_reviews_by_card(reviews);
-    let today = local_day_index(now_ms, config.tz_offset_minutes);
+    let today = study_day_index(now_ms, config.tz_offset_minutes);
     let learned_today = by_card
         .iter()
         .filter(|(guid, evs)| {
@@ -549,7 +549,7 @@ fn build_virtual_session(
                     .filter(|e| e.srs_counted == 1)
                     .map(|e| e.ts)
                     .min()
-                    .is_some_and(|ts| local_day_index(ts, config.tz_offset_minutes) == today)
+                    .is_some_and(|ts| study_day_index(ts, config.tz_offset_minutes) == today)
         })
         .count();
     let quota = config
@@ -562,7 +562,7 @@ fn build_virtual_session(
     let mut rest: Vec<String> = Vec::new();
     for guid in guids {
         let evs = by_card.get(guid.as_str()).map(Vec::as_slice).unwrap_or(&[]);
-        let st = derive_state_with_mode(evs, now_ms, config.srs_mode);
+        let st = derive_state_with_mode(evs, now_ms, config.srs_mode, config.tz_offset_minutes);
         if st.is_due {
             due.push((st.due_at, guid));
         } else if st.is_new {
@@ -599,7 +599,9 @@ fn build_virtual_session(
             // Same threshold as vocabulary typing.
             q.allow_typing = config.typing_mode
                 && !practice
-                && derive_state_with_mode(evs, now_ms, config.srs_mode).stage >= 2;
+                && derive_state_with_mode(evs, now_ms, config.srs_mode, config.tz_offset_minutes)
+                    .stage
+                    >= 2;
             Some(q)
         })
         .collect();

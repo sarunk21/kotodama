@@ -9,7 +9,8 @@ use kotodama_core::drill::{
 use kotodama_core::load_kana_seed;
 use kotodama_core::srs::SrsMode;
 use kotodama_core::srs::{
-    INTERVAL_DAYS, MASTERED_STAGE, MAX_STAGE, MS_PER_DAY, derive_state, local_day_index,
+    INTERVAL_DAYS, MASTERED_STAGE, MAX_STAGE, MS_PER_DAY, derive_state, due_day_start,
+    local_day_index,
 };
 use kotodama_core::streak::compute_streak;
 use std::collections::{BTreeMap, HashSet};
@@ -52,7 +53,7 @@ fn golden_srs_progression_reset_cap_and_retry_ignored() {
     let g = "kotodama:kana:hira:あ";
 
     // New card
-    let st0 = derive_state(&[], base);
+    let st0 = derive_state::<ReviewEvent>(&[], base);
     assert_eq!(st0.stage, 0);
     assert!(st0.is_new);
     assert!(!st0.is_due);
@@ -62,7 +63,7 @@ fn golden_srs_progression_reset_cap_and_retry_ignored() {
     let e1 = ev(g, base, 1, 1, "s1");
     let st1 = derive_state(std::slice::from_ref(&e1), base);
     assert_eq!(st1.stage, 1);
-    assert_eq!(st1.due_at, Some(base + INTERVAL_DAYS[0] * MS_PER_DAY));
+    assert_eq!(st1.due_at, Some(due_day_start(base, INTERVAL_DAYS[0], 0)));
     assert!(!st1.mastered);
 
     // 2nd & 3rd correct -> stage 3 (mastered), due +7 days
@@ -73,7 +74,7 @@ fn golden_srs_progression_reset_cap_and_retry_ignored() {
     assert!(st3.mastered);
     assert_eq!(
         st3.due_at,
-        Some(base + 4 * MS_PER_DAY + INTERVAL_DAYS[2] * MS_PER_DAY)
+        Some(due_day_start(base + 4 * MS_PER_DAY, INTERVAL_DAYS[2], 0))
     );
 
     // Wrong answer resets stage to 1, due +1 day
@@ -92,7 +93,7 @@ fn golden_srs_progression_reset_cap_and_retry_ignored() {
         t_wrong + 10_000,
     );
     assert_eq!(st_after_wrong.stage, 1);
-    assert_eq!(st_after_wrong.due_at, Some(t_wrong + MS_PER_DAY));
+    assert_eq!(st_after_wrong.due_at, Some(due_day_start(t_wrong, 1, 0)));
     assert!(!st_after_wrong.is_due);
 
     // Next day: now due!
@@ -116,8 +117,89 @@ fn golden_srs_progression_reset_cap_and_retry_ignored() {
     assert_eq!(st_max.stage, MAX_STAGE);
     assert_eq!(
         st_max.due_at,
-        Some(base + 7 * MS_PER_DAY + INTERVAL_DAYS[4] * MS_PER_DAY)
+        Some(due_day_start(base + 7 * MS_PER_DAY, INTERVAL_DAYS[4], 0))
     );
+}
+
+#[test]
+fn golden_chapter_session_new_cards_follow_daily_quota() {
+    use kotodama_core::drill::build_subset_srs_session;
+    let cards = load_kana_seed().expect("kana");
+    let chapter: Vec<_> = cards.iter().skip(10).take(12).cloned().collect();
+    let now = 1_795_700_000_000_i64;
+    // Two other cards were already introduced today.
+    let revs = vec![
+        ev(&cards[0].guid, now - 60_000, 1, 1, "t"),
+        ev(&cards[1].guid, now - 50_000, 1, 1, "t"),
+    ];
+    let sess = build_subset_srs_session(
+        &chapter,
+        &cards,
+        &revs,
+        SessionKind::Kana,
+        now,
+        20,
+        3,
+        "ch".into(),
+        SrsMode::Classic,
+        false,
+        420,
+        5,
+    )
+    .expect("chapter session");
+    assert_eq!(sess.questions.len(), 12, "over-quota cards are still asked");
+    let counted = sess.questions.iter().filter(|q| !q.practice).count();
+    assert_eq!(counted, 3, "5 per day minus 2 already introduced");
+}
+
+#[test]
+fn golden_study_day_turns_at_four_for_quota_and_streak() {
+    use kotodama_core::drill::new_cards_learned_today;
+    const HOUR: i64 = 3_600_000;
+    let tz = 420; // WIB
+    let midnight = 20_442 * MS_PER_DAY - i64::from(tz) * 60_000;
+    // 23:00 and 01:00 the next night are one study day.
+    let evs = [
+        ev("a", midnight + 23 * HOUR, 1, 1, "s1"),
+        ev("b", midnight + MS_PER_DAY + HOUR, 1, 1, "s2"),
+    ];
+    let next_morning = midnight + MS_PER_DAY + 10 * HOUR;
+    assert_eq!(compute_streak(&evs, next_morning, tz, &[]), 1);
+    assert_eq!(new_cards_learned_today(&evs, next_morning, tz), 0);
+    assert_eq!(
+        new_cards_learned_today(&evs, midnight + MS_PER_DAY + 3 * HOUR, tz),
+        2
+    );
+}
+
+#[test]
+fn golden_due_at_starts_study_day_at_four_local() {
+    use kotodama_core::srs::derive_state_with_mode;
+    const HOUR: i64 = 3_600_000;
+    let tz = 420; // WIB
+    // 00:00 WIB of some local day.
+    let midnight = 20_442 * MS_PER_DAY - i64::from(tz) * 60_000;
+    let g = "kotodama:kana:hira:あ";
+    for mode in [SrsMode::Classic, SrsMode::Fsrs] {
+        // Answered 21:00: due at 04:00 on a later morning, never at 21:00.
+        let night = [ev(g, midnight + 21 * HOUR, 1, 1, "n")];
+        let next_four = midnight + MS_PER_DAY + 4 * HOUR;
+        let due = derive_state_with_mode(&night, next_four, mode, tz)
+            .due_at
+            .unwrap_or(0);
+        assert!(due >= next_four, "{mode:?} due before the next morning");
+        assert_eq!((due - next_four) % MS_PER_DAY, 0, "{mode:?} not at 04:00");
+        assert!(!derive_state_with_mode(&night, due - 1, mode, tz).is_due);
+        assert!(derive_state_with_mode(&night, due, mode, tz).is_due);
+        // Answered 02:00 still belongs to the previous study day: due at 04:00 today.
+        let late = [ev(g, midnight + 2 * HOUR, 0, 1, "l")];
+        let st = derive_state_with_mode(&late, midnight + 2 * HOUR, mode, tz);
+        assert_eq!(
+            st.due_at,
+            Some(midnight + 4 * HOUR),
+            "{mode:?} late-night answer"
+        );
+    }
 }
 
 #[test]
@@ -569,7 +651,7 @@ fn golden_v060_fsrs_interval_growth_and_lapse_recovery() {
     let t0 = 1_795_700_000_000_i64;
     // 1. First correct answer initializes FSRS stability > 1 day and retrievability ~100%
     let e1 = vec![ev("kanji:学", t0, 1, 1, "s1")];
-    let st1 = derive_state_with_mode(&e1, t0, SrsMode::Fsrs);
+    let st1 = derive_state_with_mode(&e1, t0, SrsMode::Fsrs, 0);
     assert!(st1.stability_days.unwrap_or(0.0) >= 2.0);
     assert_eq!(st1.retrievability_pct, Some(100));
     assert!(!st1.is_due);
@@ -581,7 +663,7 @@ fn golden_v060_fsrs_interval_growth_and_lapse_recovery() {
         ev("kanji:学", t0 + 7 * MS_PER_DAY, 1, 1, "s3"),
         ev("kanji:学", t0 + 18 * MS_PER_DAY, 1, 1, "s4"),
     ];
-    let st3 = derive_state_with_mode(&e3, t0 + 18 * MS_PER_DAY, SrsMode::Fsrs);
+    let st3 = derive_state_with_mode(&e3, t0 + 18 * MS_PER_DAY, SrsMode::Fsrs, 0);
     assert!(
         st3.mastered,
         "FSRS should reach mastered after consistent reviews"
@@ -591,13 +673,13 @@ fn golden_v060_fsrs_interval_growth_and_lapse_recovery() {
     // 3. Lapse drops stability proportionally but recovers cleanly on next successes (no ease hell)
     let mut e_lapse = e3;
     e_lapse.push(ev("kanji:学", t0 + 35 * MS_PER_DAY, 0, 1, "s5"));
-    let st_lapse = derive_state_with_mode(&e_lapse, t0 + 35 * MS_PER_DAY, SrsMode::Fsrs);
+    let st_lapse = derive_state_with_mode(&e_lapse, t0 + 35 * MS_PER_DAY, SrsMode::Fsrs, 0);
     assert!(st_lapse.stability_days.unwrap_or(99.0) < st3.stability_days.unwrap_or(0.0));
     assert_eq!(st_lapse.total_wrong, 1);
 
     e_lapse.push(ev("kanji:学", t0 + 37 * MS_PER_DAY, 1, 1, "s6"));
     e_lapse.push(ev("kanji:学", t0 + 42 * MS_PER_DAY, 1, 1, "s7"));
-    let st_rec = derive_state_with_mode(&e_lapse, t0 + 42 * MS_PER_DAY, SrsMode::Fsrs);
+    let st_rec = derive_state_with_mode(&e_lapse, t0 + 42 * MS_PER_DAY, SrsMode::Fsrs, 0);
     assert!(
         st_rec.stability_days.unwrap_or(0.0) > st_lapse.stability_days.unwrap_or(0.0) * 1.5,
         "FSRS should recover stability smoothly after lapse"
@@ -763,16 +845,16 @@ fn golden_v070_mark_and_unmark_known_classic_fsrs_and_backup() {
 
     // 1. Mark known -> mastered in both Classic & FSRS
     let e_mark = make_mark_known_event(guid.clone(), t0);
-    let st_c1 = derive_state_with_mode(std::slice::from_ref(&e_mark), t0, SrsMode::Classic);
-    let st_f1 = derive_state_with_mode(std::slice::from_ref(&e_mark), t0, SrsMode::Fsrs);
+    let st_c1 = derive_state_with_mode(std::slice::from_ref(&e_mark), t0, SrsMode::Classic, 0);
+    let st_f1 = derive_state_with_mode(std::slice::from_ref(&e_mark), t0, SrsMode::Fsrs, 0);
     assert!(st_c1.mastered && st_c1.stage >= 3);
     assert!(st_f1.mastered && st_f1.stage >= 3);
 
     // 2. Unmark known -> reverts cleanly to Stage 0 (New), zero wrong count, not leech
     let e_unmark = make_unmark_known_event(guid.clone(), t0 + 1_000);
     let seq = vec![e_mark.clone(), e_unmark.clone()];
-    let st_c2 = derive_state_with_mode(&seq, t0 + 2_000, SrsMode::Classic);
-    let st_f2 = derive_state_with_mode(&seq, t0 + 2_000, SrsMode::Fsrs);
+    let st_c2 = derive_state_with_mode(&seq, t0 + 2_000, SrsMode::Classic, 0);
+    let st_f2 = derive_state_with_mode(&seq, t0 + 2_000, SrsMode::Fsrs, 0);
     assert_eq!(st_c2.stage, 0);
     assert!(st_c2.is_new && !st_c2.mastered && !st_c2.is_leech && st_c2.total_wrong == 0);
     assert_eq!(st_f2.stage, 0);
@@ -781,8 +863,8 @@ fn golden_v070_mark_and_unmark_known_classic_fsrs_and_backup() {
     // 3. Subsequent normal review after unmark grows normally
     let mut seq3 = seq.clone();
     seq3.push(ev(&guid, t0 + 5_000, 1, 1, "s_after"));
-    let st_c3 = derive_state_with_mode(&seq3, t0 + 5_000, SrsMode::Classic);
-    let st_f3 = derive_state_with_mode(&seq3, t0 + 5_000, SrsMode::Fsrs);
+    let st_c3 = derive_state_with_mode(&seq3, t0 + 5_000, SrsMode::Classic, 0);
+    let st_f3 = derive_state_with_mode(&seq3, t0 + 5_000, SrsMode::Fsrs, 0);
     assert_eq!(st_c3.stage, 1);
     assert!(!st_c3.is_new);
     assert!(!st_f3.is_new && st_f3.stability_days.unwrap_or(0.0) >= 2.0);
@@ -839,8 +921,8 @@ fn golden_v080_has_studied_today_and_subset_srs() {
     // 4. mark_known permanently skips SRS even +365 days later in both Classic & FSRS
     let mk_only = vec![make_mark_known_event("kotodama:kanji:学".into(), t0)];
     let future_365 = t0 + 365 * MS_PER_DAY;
-    let st_c_365 = derive_state_with_mode(&mk_only, future_365, SrsMode::Classic);
-    let st_f_365 = derive_state_with_mode(&mk_only, future_365, SrsMode::Fsrs);
+    let st_c_365 = derive_state_with_mode(&mk_only, future_365, SrsMode::Classic, 0);
+    let st_f_365 = derive_state_with_mode(&mk_only, future_365, SrsMode::Fsrs, 0);
     assert!(st_c_365.mastered && st_c_365.due_at.is_none() && !st_c_365.is_due);
     assert!(st_f_365.mastered && st_f_365.due_at.is_none() && !st_f_365.is_due);
 
@@ -869,6 +951,7 @@ fn golden_v080_has_studied_today_and_subset_srs() {
         SrsMode::Classic,
         false,
         420,
+        usize::MAX,
     )
     .expect("practice subset session");
     assert!(early.questions.iter().all(|q| q.practice));
@@ -886,6 +969,7 @@ fn golden_v080_has_studied_today_and_subset_srs() {
         SrsMode::Classic,
         false,
         420,
+        usize::MAX,
     )
     .expect("subset SRS session should be built");
 
@@ -913,7 +997,7 @@ fn golden_v080_has_studied_today_and_subset_srs() {
         .filter(|e| e.card_guid == target_guid)
         .cloned()
         .collect();
-    let st = derive_state_with_mode(&card_revs, due_at + 10_000, SrsMode::Classic);
+    let st = derive_state_with_mode(&card_revs, due_at + 10_000, SrsMode::Classic, 0);
     assert_eq!(st.stage, 2);
 
     // 6. If ALL cards in subset are marked known, build_subset_srs_session returns None
@@ -934,6 +1018,7 @@ fn golden_v080_has_studied_today_and_subset_srs() {
             SrsMode::Classic,
             false,
             420,
+            usize::MAX,
         )
         .is_none()
     );
@@ -985,12 +1070,12 @@ fn golden_v082_mark_known_full_stage5_excluded_everywhere_and_quota_safe() {
         make_mark_known_event(g0.clone(), t0 - 1_000),
     ];
     for mode in [SrsMode::Classic, SrsMode::Fsrs] {
-        let st = derive_state_with_mode(&seq, t0, mode);
+        let st = derive_state_with_mode(&seq, t0, mode, 0);
         assert_eq!(st.stage, MAX_STAGE);
         assert!(st.mastered && st.due_at.is_none() && !st.is_due && !st.is_leech);
     }
     assert!(
-        build_leech_session_with_mode(&cards, &seq, t0, 10, 1, "leech".into(), SrsMode::Classic)
+        build_leech_session_with_mode(&cards, &seq, t0, 10, 1, "leech".into(), SrsMode::Classic, 0)
             .is_none()
     );
 
@@ -1039,6 +1124,7 @@ fn golden_v082_mark_known_full_stage5_excluded_everywhere_and_quota_safe() {
             SrsMode::Classic,
             false,
             420,
+            usize::MAX,
         )
         .is_none()
     );
@@ -1125,8 +1211,12 @@ fn golden_v090_smart_anti_manja_commute_playlist_and_shadowing_streak() {
         t0 + 6_000,
         420
     ));
-    let st_only_sh =
-        derive_state_with_mode(std::slice::from_ref(&sh_ev), t0 + 6_000, SrsMode::Classic);
+    let st_only_sh = derive_state_with_mode(
+        std::slice::from_ref(&sh_ev),
+        t0 + 6_000,
+        SrsMode::Classic,
+        0,
+    );
     assert_eq!(st_only_sh.stage, 0);
 }
 
@@ -1959,7 +2049,7 @@ fn golden_v0117_manual_actions_are_not_counted_as_practice() {
         ev(4, 1, "reset_due"),
     ];
     for mode in [SrsMode::Classic, SrsMode::Fsrs] {
-        let st = derive_state_with_mode(&events, 10, mode);
+        let st = derive_state_with_mode(&events, 10, mode, 0);
         assert_eq!((st.total_reviews, st.total_wrong), (1, 1));
     }
 }

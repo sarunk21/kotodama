@@ -1,10 +1,10 @@
 //! Progres tab (v0.10.0, D-033). Pure view over `kotodama_core::stats`.
 
-use crate::components::empty_state;
+use crate::components::{empty_state, mixed_text};
 use crate::i18n::{self, fmt_num};
 use crate::{illustrations, platform};
 use kotodama_core::card::{Card, Kind, ReviewEvent};
-use kotodama_core::srs::{SrsMode, local_day_index};
+use kotodama_core::srs::{SrsMode, local_day_index, study_day_index};
 use kotodama_core::stats::{
     ParticleAccuracy, ProgressStats, civil_from_days, jlpt_plan, kind_mastery, level_in_target,
     parse_iso_day, weekday_mon0,
@@ -201,6 +201,13 @@ where
     }
 }
 
+/// Exam level, days left and exam date for the board at the top of Progres.
+pub struct RouteHead {
+    pub title: String,
+    pub countdown: Option<String>,
+    pub date: Option<String>,
+}
+
 /// Station-by-station progress for the exam level, counted the same way as Beranda,
 /// and one row folding the level outside it.
 pub fn route_summary<B>(
@@ -209,49 +216,46 @@ pub fn route_summary<B>(
     settings: &BTreeMap<String, String>,
     mode: SrsMode,
     on_browse: B,
-) -> (String, AnyView, Option<AnyView>)
+) -> (RouteHead, AnyView, Option<AnyView>)
 where
     B: Fn() + Copy + Send + 'static,
 {
     let (level, exam_day) = exam_target(settings);
     let (now, tz) = (platform::now_ms(), platform::tz_offset_minutes());
-    let title = match exam_day {
-        Some(day) => format!(
-            "{} · {}",
-            i18n::route_title(level),
-            i18n::jlpt_countdown(day - local_day_index(now, tz))
-        ),
-        None => i18n::route_title(level),
+    let head = RouteHead {
+        title: format!("JLPT {level}"),
+        countdown: exam_day.map(|day| i18n::jlpt_countdown(day - local_day_index(now, tz))),
+        date: exam_day.map(|day| {
+            let (y, m, d) = civil_from_days(day);
+            i18n::route_date(d, m, y)
+        }),
     };
     let rows = [
-        (Kind::Kana, i18n::MODE_KANA.to_string()),
-        (Kind::Kanji, i18n::route_station(i18n::MODE_KANJI, kanji_level(level))),
-        (Kind::Kotoba, i18n::route_station(i18n::MODE_KOTOBA, level)),
+        (Kind::Kana, i18n::MODE_KANA),
+        (Kind::Kanji, i18n::MODE_KANJI),
+        (Kind::Kotoba, i18n::MODE_KOTOBA),
     ]
     .map(|(kind, name)| {
         let (done, total) = kind_mastery(cards, reviews, kind, level, now, mode);
-        let counts = format!("{}/{}", fmt_num(done), fmt_num(total));
-        let line = if total > 0 && done >= total {
-            i18n::route_line_done(&counts)
-        } else if let Some(day) = exam_day {
-            let of_kind: Vec<Card> = cards.iter().filter(|c| c.kind == kind).cloned().collect();
-            let plan = jlpt_plan(&of_kind, reviews, level, now, tz, day);
-            if plan.days_left > 0 && plan.per_day > 0 {
-                i18n::route_line_pace(&counts, plan.per_day)
-            } else {
-                counts
+        let finished = total > 0 && done >= total;
+        let pace = match exam_day {
+            Some(day) if !finished => {
+                let of_kind: Vec<Card> = cards.iter().filter(|c| c.kind == kind).cloned().collect();
+                let plan = jlpt_plan(&of_kind, reviews, level, now, tz, day);
+                (plan.days_left > 0 && plan.per_day > 0).then(|| plan.per_day.to_string())
             }
-        } else {
-            counts
+            _ => None,
         };
-        let pct = (done * 100).checked_div(total).unwrap_or(0);
         view! {
-            <div class="cat">
-                <div class="cat-head">
-                    <span>{name}</span>
-                    <span class="muted-sm">{line}</span>
-                </div>
-                <div class="progress-track"><div class="progress-fill" style=format!("width:{pct}%;")></div></div>
+            <div class="ptab-row" role="row">
+                <span class="ptab-name" role="rowheader">{name}</span>
+                <span class="ptab-num" role="cell" aria-label=i18n::count_of(done, total)>{format!("{}/{}", fmt_num(done), fmt_num(total))}</span>
+                {if finished {
+                    view! { <span class="ptab-pace ok" role="cell">{i18n::PROGRESS_DONE}</span> }.into_any()
+                } else {
+                    let spoken = pace.clone().unwrap_or_else(|| i18n::PROGRESS_NO_PACE.to_string());
+                    view! { <span class="ptab-pace" role="cell" aria-label=spoken>{pace.unwrap_or_else(|| "-".to_string())}</span> }.into_any()
+                }}
             </div>
         }
     })
@@ -277,16 +281,15 @@ where
     };
     let others = (kotoba.1 + kanji.1 > 0).then(|| {
         view! {
-            <section class="mod">
-                <button class="mod-row" on:click=move |_| on_browse()>
-                    <span><div class="t">{i18n::PROGRESS_OTHER_LEVELS}</div><div class="s">{i18n::other_levels_line(&span, kotoba, kanji)}</div></span>
-                    <span class="go">{i18n::PROGRESS_OTHER_GO}</span>
-                </button>
-            </section>
+            <button class="ptab-more" on:click=move |_| on_browse()>
+                <b>{i18n::PROGRESS_BROWSE_ALL}</b>
+                <span>{i18n::other_levels_line(&span, kotoba, kanji)}</span>
+                <span class="ptab-go" inner_html=crate::ICON_CHEVRON></span>
+            </button>
         }
         .into_any()
     });
-    (title, rows, others)
+    (head, rows, others)
 }
 
 /// `(card, mistaken_for)` guid pairs recorded under `confused:` settings keys.
@@ -313,7 +316,7 @@ pub fn view<S, L, P, C>(
     cards: &[Card],
     settings: &BTreeMap<String, String>,
     particles: Vec<ParticleAccuracy>,
-    (route_title, route_rows, other_levels): (String, AnyView, Option<AnyView>),
+    (head, route_rows, other_levels): (RouteHead, AnyView, Option<AnyView>),
     srs_mode: SrsMode,
     on_start: S,
     on_leech_all: L,
@@ -350,7 +353,7 @@ where
         .into_any();
     }
 
-    let today = local_day_index(platform::now_ms(), platform::tz_offset_minutes());
+    let today = study_day_index(platform::now_ms(), platform::tz_offset_minutes());
     let active_days = stats.heat.iter().filter(|&&c| c > 0).count();
     let heat_label = i18n::heat_label(active_days, stats.heat.len());
     let heat_cells = stats
@@ -404,9 +407,9 @@ where
             None => i18n::weak_top(&top),
         };
         view! {
-            <button class="mod-row" on:click=move |_| on_leech_all()>
-                <span><div class="t">{i18n::leech_banner_title(leech_total)}</div><div class="s">{sub}</div></span>
-                <span class="go">{i18n::ROW_PRACTICE}</span>
+            <button class="ptile primary" on:click=move |_| on_leech_all()>
+                <span><b>{i18n::leech_banner_title(leech_total)}</b><small>{mixed_text(sub)}</small></span>
+                <span class="ptile-go" inner_html=crate::ICON_NEXT></span>
             </button>
         }
     });
@@ -419,14 +422,12 @@ where
             .collect::<Vec<_>>()
             .join(" · ");
         view! {
-            <button class="mod-row" on:click=move |_| on_pairs()>
-                <span><div class="t">{format!("{} ({})", i18n::PROGRESS_PAIRS, pairs.len())}</div><div class="s">{sample}</div></span>
-                <span class="go">{i18n::ROW_PRACTICE}</span>
+            <button class="ptile" on:click=move |_| on_pairs()>
+                <span><b>{format!("{} ({})", i18n::PROGRESS_PAIRS, pairs.len())}</b><small>{mixed_text(sample)}</small></span>
+                <span class="ptile-go" inner_html=crate::ICON_NEXT></span>
             </button>
         }
     });
-    let weak_card = (weak_row.is_some() || pairs_row.is_some())
-        .then(|| view! { <section class="mod">{weak_row}{pairs_row}</section> });
 
     let particle_card = particles.first().map(|p| p.particle.clone()).map(|weakest| {
         let rows = particles
@@ -449,43 +450,65 @@ where
         }
     });
 
+    let (stats_open, set_stats_open) = signal(false);
     view! {
-        {header}
-        <main class="content">
-            <section class="mod">
-                <span class="mod-tab">{route_title}</span>
-                {route_rows}
-                <div class="cat">
-                    <div class="cat-head last">
-                        <span>{i18n::PROGRESS_RETENTION}</span>
-                        <span class="muted-sm">{retention}</span>
+        <main class="content prog">
+            <section class="sum-board">
+                <div class="prog-top">
+                    <h1 class="sum-title">{i18n::NAV_PROGRESS}</h1>
+                    <span class="prog-date">{head.date}</span>
+                </div>
+                <div class="sum-row">
+                    <div class="sum-score">
+                        <b>{head.title}</b>
+                        <span>{head.countdown}</span>
                     </div>
+                    <div class="sum-train" inner_html=illustrations::ILL_TRAIN_NIGHT></div>
                 </div>
             </section>
-            <div class="card">
-                <div class="eyebrow">{i18n::PROGRESS_FORECAST}</div>
-                <div class="fc-row mt-10">{bars}</div>
-            </div>
-            {weak_card}
-            {particle_card}
-            {other_levels}
-            <div class="card">
-                <div class="row-between">
-                    <span class="eyebrow">{i18n::PROGRESS_ACTIVITY}</span>
-                    <span class="muted-sm accent-text">{i18n::streak_best(stats.streak, stats.best_streak)}</span>
-                </div>
-                <div class="heat-wrap mt-10">
-                    <div class="heat-days" aria-hidden="true">
-                        <span>{i18n::HEAT_DAY_MON}</span><span></span><span>{i18n::HEAT_DAY_WED}</span><span></span><span>{i18n::HEAT_DAY_FRI}</span><span></span><span></span>
+            <section class="ptab">
+                <div role="table" aria-label=i18n::PROGRESS_TABLE_LABEL>
+                    <div class="ptab-row ptab-head" role="row">
+                        <span class="ptab-name" role="columnheader">{i18n::PROGRESS_COL_SUBJECT}</span>
+                        <span class="ptab-num" role="columnheader">{i18n::PROGRESS_COL_MASTERED}</span>
+                        <span class="ptab-pace" role="columnheader">{i18n::PROGRESS_COL_PACE}</span>
                     </div>
-                    <div class="heat-grid" role="img" aria-label=heat_label>{heat_cells}</div>
+                    {route_rows}
                 </div>
-                <div class="heat-legend" aria-hidden="true">
-                    <span>{i18n::HEAT_LESS}</span>
-                    <i class="heat-cell"></i><i class="heat-cell heat-1"></i><i class="heat-cell heat-2"></i><i class="heat-cell heat-3"></i><i class="heat-cell heat-4"></i>
-                    <span>{i18n::HEAT_MORE}</span>
-                </div>
-            </div>
+                {other_levels}
+            </section>
+            {weak_row}
+            {pairs_row}
+            <section class="pfold">
+                <button class="pfold-head" aria-expanded=move || stats_open.get().to_string() on:click=move |_| set_stats_open.update(|v| *v = !*v)>
+                    <span class="pfold-ic" inner_html=crate::ICON_CHART></span>
+                    <span><b>{i18n::PROGRESS_STATS}</b><small>{i18n::PROGRESS_STATS_SUB}</small></span>
+                    <span class=move || if stats_open.get() { "pfold-go open" } else { "pfold-go" } inner_html=crate::ICON_CHEVRON></span>
+                </button>
+                {move || stats_open.get().then(|| view! {
+                    <div class="pfold-body">
+                        <div class="row-between"><span class="eyebrow">{i18n::PROGRESS_RETENTION}</span><span class="muted-sm">{retention.clone()}</span></div>
+                        <div class="eyebrow mt-10">{i18n::PROGRESS_FORECAST}</div>
+                        <div class="fc-row mt-10">{bars.clone()}</div>
+                        {particle_card.clone()}
+                        <div class="row-between mt-10">
+                            <span class="eyebrow">{i18n::PROGRESS_ACTIVITY}</span>
+                            <span class="muted-sm accent-text">{i18n::streak_best(stats.streak, stats.best_streak)}</span>
+                        </div>
+                        <div class="heat-wrap mt-10">
+                            <div class="heat-days" aria-hidden="true">
+                                <span>{i18n::HEAT_DAY_MON}</span><span></span><span>{i18n::HEAT_DAY_WED}</span><span></span><span>{i18n::HEAT_DAY_FRI}</span><span></span><span></span>
+                            </div>
+                            <div class="heat-grid" role="img" aria-label=heat_label.clone()>{heat_cells.clone()}</div>
+                        </div>
+                        <div class="heat-legend" aria-hidden="true">
+                            <span>{i18n::HEAT_LESS}</span>
+                            <i class="heat-cell"></i><i class="heat-cell heat-1"></i><i class="heat-cell heat-2"></i><i class="heat-cell heat-3"></i><i class="heat-cell heat-4"></i>
+                            <span>{i18n::HEAT_MORE}</span>
+                        </div>
+                    </div>
+                })}
+            </section>
         </main>
     }
     .into_any()
